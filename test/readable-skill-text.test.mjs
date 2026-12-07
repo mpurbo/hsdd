@@ -42,7 +42,7 @@ test("Writing for the Reader names the reader, five rules and one before-and-aft
   const t = norm(section(skill("hsdd-spec"), READER));
   for (const s of [
     "breaks work into tickets by hand",
-    "reads English as a second language",
+    "may read English as a second language",
     "has not read this skill, the source documents, or the conversation",
     "**Use common words.**",
     "**Write full sentences that say one thing.**",

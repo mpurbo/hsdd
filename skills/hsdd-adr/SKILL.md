@@ -100,10 +100,10 @@ several parts, they follow as a numbered list, one rule per item.
 
 Two readers use this document. An agent builds from it. An engineer reviews
 it first, and you write for the engineer. That engineer breaks work into
-tickets by hand, reads English as a second language, and has not read this
-skill, the source documents, or the conversation that produced the document.
-Each sentence must be clear to that engineer on the first reading. Plain and
-boring is the goal.
+tickets by hand, may read English as a second language, and has not read
+this skill, the source documents, or the conversation that produced the
+document. Each sentence must be clear to that engineer on the first reading.
+Plain and boring is the goal.
 
 - **Use common words.** Choose the word an engineer writes in a ticket:
   "when the backend is unreachable", "use", "because". A term of this method

@@ -27,13 +27,12 @@ a named reader, and three templates change shape. No script changes.
 
 - **Writing for the Reader**, one section carried word for word by
   `hsdd-spec`, `hsdd-phase-plan`, `hsdd-adr` and `hsdd-contract`. It names
-  the reader (an engineer who breaks work into tickets by hand, reads
+  the reader (an engineer who breaks work into tickets by hand, may read
   English as a second language, and has not read the skill, the sources or
   the conversation) and gives five rules: common words, full sentences that
   say one thing, cases and steps as lists, every reference with its place,
   and only what the reader does not have yet. Each of the four skills gates
   on it.
-- The user's guide section "How the documents are written".
 
 ### Changed
 
