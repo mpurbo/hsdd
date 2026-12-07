@@ -206,13 +206,13 @@ must not read the same fact twice. Short, plain and boring is the goal.
   returns". A term of this method (axis, leaf-parent, sizing floor, merge
   candidate, append mode) appears only where a template puts it: as a field
   name, a field value or a section heading.
-- **Write an id bare, and list once where it is defined.** In the text an id
-  stands alone: "(US-1)", "D3", "ADR-002". An id that this document defines,
-  such as one of its decisions or phases, needs nothing more. For each kind
-  of id that the document uses and another file defines, `## References` has
-  one line with the place. A line gives the place only, never whether the
-  file exists yet. `## References` is the last section of the document and
-  has no line for an id that the document does not use.
+- **Write an id bare.** In the text an id stands alone: "(US-1)", "D3",
+  "ADR-002". No document carries a list of where its ids are defined,
+  because each kind of id has one place. A decision (`D3`) is defined in the
+  node spec that cites it, and a phase id carries the id of its node. An ADR
+  is a file in `hsdd/adr/`, and a contract is a file in `hsdd/contract/`.
+  `## Sources` of the root spec names the ids that each source document
+  defines (`US-1`, `AC-2.3`, `RFC §4`).
 
 Before:
 
@@ -228,13 +228,6 @@ After:
 >   - If the cart has items, the page shows Checkout.
 >   - If the stock service is unreachable, the page shows Catalog with an
 >     error message (D3, ADR-002).
-
-D3 is a decision of the same document, so it has no line. Another file
-defines ADR-002, so the last section of the document has a line for it:
-
-> ## References
->
-> - ADR-002: `hsdd/adr/002-stock-service.md`.
 
 ## Phase Summary Table
 
@@ -301,11 +294,8 @@ source document or the node's Overview states is written in the item,
 because the phase context carries neither. This is the one place where a
 fact is stated a second time.
 
-**The plan writes ids bare.** `## References` is the last section of the
-node spec and says where each kind of id from another file is defined. Write
-the plan's sections before it, so that it stays last. Add a line to it for
-each kind of id that the plan uses and the section lacks. An id of this node
-spec (a `D{n}`, a phase of this node) gets no line.
+**`## Sources` stays last.** When the node spec has a `## Sources` section
+(a root that is planned as one node), write the plan's sections before it.
 
 **Verification is a description, not a document.** The plan's only output is
 the phase sections in `hsdd/spec/{node-id}.md`. Never create files under
@@ -547,11 +537,11 @@ When your arguments contain `--unattended {step}`, you run as step
       starts with a verb, on one line of the file.
 - [ ] A Scope has about as many items as the phase has tasks, and no item
       is longer than two sentences.
-- [ ] `## References` is still the last section of the node spec, and it
-      covers every kind of id from another file that the plan uses.
+- [ ] When the node spec has a `## Sources` section, it is still the last
+      section.
 - [ ] The text follows Writing for the Reader: each fact once, facts as short
       labelled items, behaviour as full sentences, the project's own words
-      introduced, and ids bare with a References list.
+      introduced, and ids bare.
 - [ ] Every contingent phase names the OQ id it waits on; no contingency
             without a minted OQ.
 - [ ] The plan names the ordering policy it followed, matching the

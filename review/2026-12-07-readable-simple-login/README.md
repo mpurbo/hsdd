@@ -23,25 +23,29 @@ folder still belong to the second sample.
 
 What changed in the structure:
 
-- `## References` is the last section of the document. It lists only what
-  another file defines (ADRs, contracts, source documents, other specs). An
-  id that the document defines itself, such as D1, has no line.
-- At the root, `## Sources` sits directly above `## References` and names
-  the ids that each source document defines.
+- No document has a `## References` section. Each kind of id has one place.
+  An ADR is in `hsdd/adr/` and a contract is in `hsdd/contract/`, as the
+  method fixes them. The root's `## Sources` says which source document
+  defines a source id (US-1, AC-2.3, RFC §4).
+- `## Sources` is the last section of the root. Each source is a labelled
+  item: Authority, Governs, and Defines, which names its ids.
+- A node below the root has no `## Sources` section. Its `Sources` field
+  names the documents that govern it.
 - The root no longer copies each child's field block. The child-node table
   has the columns Node, Team, Purpose, Consumes, Produces and Spec file.
 - `## Dependencies` holds the diagram and the order of work. The edge table
   and the contract matrix are gone.
 
-The root spec is 848 words (published: 1,172; second sample: 1,113).
+The root spec is 838 words (published: 1,172; second sample: 1,113).
 
-Two things to look at in these files:
+Two things to know about these files:
 
 - Behaviour moved from the Overview into decisions. The web Overview says
   "D2 states which one the app shows", and D2 holds the list of "If ..."
   sentences. Each rule is stated once, and a phase can cite D2.
-- The `## Sources` items are written as nested lists (Authority, Governs,
-  Defines). The skill now asks for one line per source.
+- One change was made by hand. The run wrote a `## References` section at
+  the end of each of the four files. The owner dropped that section after
+  the run, and it was removed from the files. Nothing else was edited.
 
 ## What to read first (second sample)
 
@@ -66,6 +70,7 @@ The ADRs are in `hsdd/adr/` and the contract is `hsdd/contract/login-api.md`.
 - An id is written bare ("US-1", "D3"). A References list says once where
   each kind of id is defined. It is at the end of the Overview in a node
   spec, at the end of Context in an ADR, and after Validation in a contract.
+  (The skills no longer have this list. The second sample still shows it.)
 - A phase's Scope has about as many items as the phase has tasks. An item
   is one or two sentences.
 

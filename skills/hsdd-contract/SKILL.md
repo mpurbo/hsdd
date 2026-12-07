@@ -76,10 +76,6 @@ phase_ids: provisional  # provisional | final; flipped only by hsdd-reconcile
 ## Validation
 - schema: hsdd/contract/schema/auth-token.schema.json
 - fixture: hsdd/contract/fixture/auth-token/
-
-## References
-- ADR-001: `hsdd/adr/001-auth-provider.md`
-- AC-2.1 to AC-2.4: `hsdd/context/prd-auth.md`
 ```
 
 Keep the frontmatter complete and accurate: it is the source of truth for the
@@ -99,9 +95,6 @@ never by its filename.
 it. Each bullet under `## Guarantees / invariants` opens `G{n}:` so fixtures
 and phase gates can cite one guarantee by id. The `Breaking:` line under
 `## Versioning` names what counts as breaking for this contract.
-`## References` is the last section and follows Writing for the Reader: one
-line for each kind of id that the contract uses and another file defines.
-Leave the section out when the contract uses no such id.
 
 ## Writing for the Reader
 
@@ -141,13 +134,13 @@ must not read the same fact twice. Short, plain and boring is the goal.
   returns". A term of this method (axis, leaf-parent, sizing floor, merge
   candidate, append mode) appears only where a template puts it: as a field
   name, a field value or a section heading.
-- **Write an id bare, and list once where it is defined.** In the text an id
-  stands alone: "(US-1)", "D3", "ADR-002". An id that this document defines,
-  such as one of its decisions or phases, needs nothing more. For each kind
-  of id that the document uses and another file defines, `## References` has
-  one line with the place. A line gives the place only, never whether the
-  file exists yet. `## References` is the last section of the document and
-  has no line for an id that the document does not use.
+- **Write an id bare.** In the text an id stands alone: "(US-1)", "D3",
+  "ADR-002". No document carries a list of where its ids are defined,
+  because each kind of id has one place. A decision (`D3`) is defined in the
+  node spec that cites it, and a phase id carries the id of its node. An ADR
+  is a file in `hsdd/adr/`, and a contract is a file in `hsdd/contract/`.
+  `## Sources` of the root spec names the ids that each source document
+  defines (`US-1`, `AC-2.3`, `RFC §4`).
 
 Before:
 
@@ -163,13 +156,6 @@ After:
 >   - If the cart has items, the page shows Checkout.
 >   - If the stock service is unreachable, the page shows Catalog with an
 >     error message (D3, ADR-002).
-
-D3 is a decision of the same document, so it has no line. Another file
-defines ADR-002, so the last section of the document has a line for it:
-
-> ## References
->
-> - ADR-002: `hsdd/adr/002-stock-service.md`.
 
 ## Provisional Phase Ids and the Writer Rule
 
@@ -469,7 +455,7 @@ to it" reads "in this step's changes".
 - [ ] At least one guarantee/invariant is stated.
 - [ ] The text follows Writing for the Reader: each fact once, facts as short
       labelled items, behaviour as full sentences, the project's own words
-      introduced, and ids bare with a References list.
+      introduced, and ids bare.
 - [ ] A breaking change bumped the version in a new file beside the old one
       (`{slug}.v{n}.md`, its schema and fixtures likewise), and its migration
       note names the mode; under `lockstep` the old version is `deprecated`

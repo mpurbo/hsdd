@@ -84,18 +84,28 @@ intermediate internal node (a "feature") rather than forcing a fixed tier.
    documents (PRD, RFC, design doc, ticket), list each in a `## Sources`
    section of the root spec — path or URL, its authority (accepted RFC |
    approved PRD | draft | braindump | ticket | incident), and one line on
-   what it governs. Each source is one list item in the form below. Its
-   last part names the ids that the document defines (its user stories, its
-   acceptance criteria, its section numbers), so that a reader can place
-   such an id:
+   what it governs. Each source is one list item in the form below.
+   **Defines** names the ids that the document defines (its user stories,
+   its acceptance criteria, its section numbers). It is the one place in
+   the tree that says where such an id is defined. Leave Defines out for a
+   document that defines no ids:
 
    ```markdown
    ## Sources
 
-   - `docs/rfc-042-ingestion-api.md` — accepted RFC — ingestion API: batch
-     endpoint, idempotency, pagination, error envelope, rate limits, retention
-   - `docs/prd-fieldlog.md` — approved PRD — product scope, teams, v1 features
+   - `docs/rfc-042-ingestion-api.md`
+     - **Authority:** accepted RFC.
+     - **Governs:** ingestion API: batch endpoint, idempotency, pagination,
+       error envelope, rate limits, retention.
+     - **Defines:** RFC §1 to §9.
+   - `docs/prd-fieldlog.md`
+     - **Authority:** approved PRD.
+     - **Governs:** product scope, teams, v1 features.
+     - **Defines:** US-1 to US-6, AC-1.1 to AC-6.3.
    ```
+
+   A root that already lists each source on one line keeps that form, and a
+   new entry follows the form the section has.
 
    Sources trickle down: when a node is split, each child's `Sources` field
    lists the subset of the parent's sources (or named sections of them)
@@ -325,13 +335,13 @@ must not read the same fact twice. Short, plain and boring is the goal.
   returns". A term of this method (axis, leaf-parent, sizing floor, merge
   candidate, append mode) appears only where a template puts it: as a field
   name, a field value or a section heading.
-- **Write an id bare, and list once where it is defined.** In the text an id
-  stands alone: "(US-1)", "D3", "ADR-002". An id that this document defines,
-  such as one of its decisions or phases, needs nothing more. For each kind
-  of id that the document uses and another file defines, `## References` has
-  one line with the place. A line gives the place only, never whether the
-  file exists yet. `## References` is the last section of the document and
-  has no line for an id that the document does not use.
+- **Write an id bare.** In the text an id stands alone: "(US-1)", "D3",
+  "ADR-002". No document carries a list of where its ids are defined,
+  because each kind of id has one place. A decision (`D3`) is defined in the
+  node spec that cites it, and a phase id carries the id of its node. An ADR
+  is a file in `hsdd/adr/`, and a contract is a file in `hsdd/contract/`.
+  `## Sources` of the root spec names the ids that each source document
+  defines (`US-1`, `AC-2.3`, `RFC §4`).
 
 Before:
 
@@ -347,13 +357,6 @@ After:
 >   - If the cart has items, the page shows Checkout.
 >   - If the stock service is unreachable, the page shows Catalog with an
 >     error message (D3, ADR-002).
-
-D3 is a decision of the same document, so it has no line. Another file
-defines ADR-002, so the last section of the document has a line for it:
-
-> ## References
->
-> - ADR-002: `hsdd/adr/002-stock-service.md`.
 
 ## Node Spec Template
 
@@ -413,8 +416,7 @@ Write a section only when its last column holds:
 | `## Dependencies` | The Mermaid diagram, each edge labelled with its type and what it carries. Then the dev flow as a list, one line per lane: which nodes run in parallel and which wait. | the node is internal |
 | `## Decisions` | Proposed ADRs by id, and node-local `D{n}` entries. A `D{n}` entry states its rule in full, with any text it takes from a source document: `hsdd-config` copies the entry into phase contexts, which do not carry the sources. | any exist |
 | `## Open questions` | The table and detail subsections (format below). | any exist |
-| `## Sources` | The source inventory of step 1. | at the root, when the input has source documents |
-| `## References` | One line for each kind of id that the document uses and another file defines (rule below). | any such id is used |
+| `## Sources` | The source inventory of step 1. It is the last section. | at the root, when the input has source documents |
 
 A split that follows the teams or deploy targets the sources name needs no
 explanation: the child-node table already states it. An integration node
@@ -452,32 +454,10 @@ most about 150 words at the root and about 120 words in any other node.
 - **Assumptions:** The catalog does not change during a checkout.
 ```
 
-**Sources and References end the document.** `## References` is the last
-section and follows Writing for the Reader. It covers the whole document,
-the phase plan included. At the root, `## Sources` sits directly above it
-and already places the ids of the source documents, and the child-node
-table places the child nodes, so the root's `## References` has no line for
-either:
-
-```markdown
-## References
-
-- ADR-001, ADR-002: `hsdd/adr/`.
-- `checkout-api@v1`: `hsdd/contract/checkout-api.md`.
-```
-
-A node below the root has no `## Sources` section, so its `## References`
-also has a line for each source document it cites:
-
-```markdown
-## References
-
-- US-1 to US-3, AC-1.1 to AC-3.2: `hsdd/context/prd-checkout.md`.
-- RFC §1 to §8: `hsdd/context/rfc-checkout.md`.
-- ADR-001: `hsdd/adr/`.
-- `checkout-api@v1`: `hsdd/contract/checkout-api.md`.
-- `checkout.backend`: `hsdd/spec/checkout.backend.md`.
-```
+**`## Sources` ends the root.** It is the one place that says which
+document defines a source id, so no node spec, ADR or contract carries a
+list of references. A node below the root has no `## Sources` section: its
+`Sources` field names the documents that govern it.
 
 **Headings in a standalone node spec file:** one `#` title (`# {node-id}:
 {Node Name}`), `##` for document sections; do not repeat the title as an
@@ -576,8 +556,8 @@ its words, whatever separator the project's prose rules put between them.
       contract says in its label what it carries.
 - [ ] A new parent holds no copy of a child's field block, no edge table and
       no contract matrix.
-- [ ] `## References` is the last section, and it has no line for an id that
-      this document defines or does not use.
+- [ ] `## Sources` is the last section of the root, and each source names
+      the ids it defines.
 - [ ] `conventions.md` exists/updated at the root.
 - [ ] The decomposition axis at each level matches ownership stated by the
       human, not assumed — no node is owned by two teams.
@@ -589,7 +569,7 @@ its words, whatever separator the project's prose rules put between them.
 - [ ] Field blocks are bullet lists and empty lists say "none".
 - [ ] The text follows Writing for the Reader: each fact once, facts as short
       labelled items, behaviour as full sentences, the project's own words
-      introduced, and ids bare with a References list.
+      introduced, and ids bare.
 - [ ] Every open question is defined once, in its owning spec, with a table
       row and a `### {ID}` detail subsection; child views carry
       `[inherits …]`; no cited ID lacks a definition.

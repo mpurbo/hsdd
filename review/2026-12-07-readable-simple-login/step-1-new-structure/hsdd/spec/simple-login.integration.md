@@ -24,10 +24,3 @@
 
 - **D1. Owner** (owner proxy). The sources name no owner for the end-to-end tests. The owner is the developer whose API client the tests run and whose screens the user sees.
 - **D2. The 3-second check** (owner proxy). The PRD requires that a user of a built-in demo account reaches the Home screen in under 3 seconds after pressing Sign in. It names no way to measure this. The test measures the time of one `POST /api/login` followed by one `GET /api/me`, both through the API client of the web app, on a developer laptop.
-
-## References
-
-- US-1 to US-3, PRD sections: `hsdd/context/prd-simple-login.md`.
-- RFC §7: `hsdd/context/rfc-simple-login.md`.
-- ADR-002, ADR-003: `hsdd/adr/`.
-- `login-api@v1`: `hsdd/contract/login-api.md`.

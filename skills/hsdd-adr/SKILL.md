@@ -79,10 +79,6 @@ Use provider X with rotating asymmetric keys.
 
 ## Alternatives considered            # optional
 - Provider Y: rejected because ...
-
-## References
-- RFC §4: `hsdd/context/rfc-auth.md`
-- `auth-token@v1`: `hsdd/contract/auth-token.md`
 ```
 
 Keep `## Decision` and `## Consequences` clean and self-contained: `hsdd-config`
@@ -95,9 +91,7 @@ paragraph. The decision ids of an unattended run follow as a list, one per
 item, each saying what it covers. `## Decision`
 opens with one sentence that states the decision. When the decision has
 several parts, they follow as a numbered list, one rule per item.
-`## Consequences` is a list, one consequence per item. `## References` is
-the last section of the ADR and follows Writing for the Reader: one line for
-each kind of id that the ADR uses and another file defines.
+`## Consequences` is a list, one consequence per item.
 
 `id`, `status`, `affects`, and `date` are always present. Omit `supersedes` /
 `superseded_by` (and `## Alternatives considered`) when empty.
@@ -140,13 +134,13 @@ must not read the same fact twice. Short, plain and boring is the goal.
   returns". A term of this method (axis, leaf-parent, sizing floor, merge
   candidate, append mode) appears only where a template puts it: as a field
   name, a field value or a section heading.
-- **Write an id bare, and list once where it is defined.** In the text an id
-  stands alone: "(US-1)", "D3", "ADR-002". An id that this document defines,
-  such as one of its decisions or phases, needs nothing more. For each kind
-  of id that the document uses and another file defines, `## References` has
-  one line with the place. A line gives the place only, never whether the
-  file exists yet. `## References` is the last section of the document and
-  has no line for an id that the document does not use.
+- **Write an id bare.** In the text an id stands alone: "(US-1)", "D3",
+  "ADR-002". No document carries a list of where its ids are defined,
+  because each kind of id has one place. A decision (`D3`) is defined in the
+  node spec that cites it, and a phase id carries the id of its node. An ADR
+  is a file in `hsdd/adr/`, and a contract is a file in `hsdd/contract/`.
+  `## Sources` of the root spec names the ids that each source document
+  defines (`US-1`, `AC-2.3`, `RFC §4`).
 
 Before:
 
@@ -162,13 +156,6 @@ After:
 >   - If the cart has items, the page shows Checkout.
 >   - If the stock service is unreachable, the page shows Catalog with an
 >     error message (D3, ADR-002).
-
-D3 is a decision of the same document, so it has no line. Another file
-defines ADR-002, so the last section of the document has a line for it:
-
-> ## References
->
-> - ADR-002: `hsdd/adr/002-stock-service.md`.
 
 ## Numbering and Filename
 
@@ -342,7 +329,7 @@ When your arguments contain `--unattended {step}`, you run as step
 - [ ] `## Decision` and `## Consequences` are self-contained (no reliance on Context).
 - [ ] The text follows Writing for the Reader: each fact once, facts as short
       labelled items, behaviour as full sentences, the project's own words
-      introduced, and ids bare with a References list.
+      introduced, and ids bare.
 - [ ] Every id in `affects` carries a matching `Governed by: [ADR-NNN]`.
 - [ ] A superseding ADR set both `supersedes` and the old ADR's `superseded_by`.
 - [ ] No invented decision was written as `accepted`; an unknown decision is `proposed` with a TODO.

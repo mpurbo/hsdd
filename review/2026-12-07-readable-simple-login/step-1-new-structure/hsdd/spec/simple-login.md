@@ -102,8 +102,3 @@ Proposed ADRs. Each one records a decision of the accepted RFC, so the owner pro
   - **Authority:** accepted RFC (RFC-001).
   - **Governs:** API, session model, passwords, both stacks, testing, repository layout, security notes.
   - **Defines:** RFC §1 to §10.
-
-## References
-
-- ADR-001 to ADR-003: `hsdd/adr/`.
-- `login-api@v1`: `hsdd/contract/login-api.md`.

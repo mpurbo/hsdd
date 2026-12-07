@@ -45,14 +45,12 @@ shape. No script changes.
   - Behaviour is a full sentence with who acts and on what condition.
   - Words are common, and a word that gets its meaning from the project is
     introduced on its first use.
-  - An id is written bare. `## References`, the last section of the
-    document, says once where each kind of id from another file is defined.
+  - An id is written bare. No document lists where its ids are defined,
+    because each kind of id has one place: a decision in its node spec, an
+    ADR in `hsdd/adr/`, a contract in `hsdd/contract/`, and a source id in
+    the document that `## Sources` of the root names for it.
 
   Each of the four skills gates on it.
-- **`## References`**, the last section of a node spec, an ADR and a
-  contract. It has one line for each kind of id that the document uses and
-  another file defines. An id that the document defines itself (a decision,
-  a phase) has no line. In a node spec it covers the phase plan too.
 
 ### Changed
 
@@ -77,8 +75,9 @@ shape. No script changes.
   `## Dependencies` holds the diagram and the dev flow; the edge table and
   the contract matrix are gone, because the table, the diagram and
   `hsdd/contract/INDEX.md` already state them. `## Sources` moves to the
-  end, directly above `## References`, and its lines name the ids that each
-  source document defines. A parent written before this release keeps the
+  end of the root. Each source is a labelled item (Authority, Governs,
+  Defines), and Defines names the ids that the document defines. A root
+  that lists each source on one line keeps that form. A parent written before this release keeps the
   sections it has, and the skills keep them true. `hsdd-reconcile`'s
   version ripple covers both forms.
 - **An ADR's sections have a shape** (`hsdd-adr`): Context is one short
@@ -86,9 +85,10 @@ shape. No script changes.
   Consequences is a list.
 - **The phase context** (`hsdd-config`): the section that describes the
   phase's node is headed `## Node`, and a Scope written as a list is copied
-  into Goal as a list. Links also carries each `## References` line that names a
-  source document, so a source id in the copied text (`AC-1.2`, `RFC §3`)
-  has its place in the file.
+  into Goal as a list. Links also carries one Source line for each
+  document in the node's `Sources` field, with the ids that the root's
+  `## Sources` says it defines, so a source id in the copied text
+  (`AC-1.2`, `RFC §3`) has its place in the file.
 - **A node decision states its rule in full** (`hsdd-spec`), with any text
   it takes from a source document, because the phase context carries the
   decision and not the source.

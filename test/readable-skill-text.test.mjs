@@ -30,7 +30,7 @@ const section = (text, heading) => {
 
 const AUTHORS = ["hsdd-spec", "hsdd-phase-plan", "hsdd-adr", "hsdd-contract"];
 const READER = "## Writing for the Reader";
-const GATE = "- [ ] The text follows Writing for the Reader: each fact once, facts as short labelled items, behaviour as full sentences, the project's own words introduced, and ids bare with a References list.";
+const GATE = "- [ ] The text follows Writing for the Reader: each fact once, facts as short labelled items, behaviour as full sentences, the project's own words introduced, and ids bare.";
 
 test("the four authoring skills carry Writing for the Reader, word for word the same", () => {
   const first = section(skill(AUTHORS[0]), READER);
@@ -50,9 +50,9 @@ test("Writing for the Reader names the reader, six rules and one before-and-afte
     "**Write a fact as a short labelled item.**",
     "**Write behaviour as a full sentence.**",
     "**Use common words, and introduce the project's own words.**",
-    "**Write an id bare, and list once where it is defined.**",
-    "An id that this document defines, such as one of its decisions or phases, needs nothing more.",
-    "`## References` is the last section of the document and has no line for an id that the document does not use.",
+    "**Write an id bare.**",
+    "No document carries a list of where its ids are defined, because each kind of id has one place.",
+    "`## Sources` of the root spec names the ids that each source document defines",
     "Before:",
     "After:",
   ]) assert.ok(t.includes(s), s);
@@ -68,8 +68,7 @@ test("a phase's Scope is a list of deliverables in the phase template", () => {
   assert.ok(!t.includes("- **Scope:** concrete, verifiable deliverable"));
   assert.ok(norm(t).includes("**Scope is a list of deliverables.**"));
   assert.ok(norm(t).includes("**A Scope is short.** It has about as many items as the phase has tasks"));
-  assert.ok(norm(t).includes("**The plan writes ids bare.** `## References` is the last section of the node spec"));
-  assert.ok(norm(t).includes("Write the plan's sections before it, so that it stays last."));
+  assert.ok(norm(t).includes("**`## Sources` stays last.** When the node spec has a `## Sources` section (a root that is planned as one node), write the plan's sections before it."));
   assert.ok(norm(t).includes("- [ ] A Scope has about as many items as the phase has tasks, and no item is longer than two sentences."));
 });
 
@@ -80,16 +79,20 @@ test("a node spec's sections are a table, and Decomposition strategy is conditio
   assert.ok(t.includes("**Purpose is one sentence**"));
 });
 
-test("the Overview is a labelled list, and References is the last section of every authored document", () => {
+test("the Overview is a labelled list, and no authored document has a References section", () => {
   const spec = skill("hsdd-spec");
   assert.ok(norm(spec).includes("**Shape of the Overview.** The Overview is a list of labelled items. No paragraph comes before the list."));
   assert.ok(spec.includes("\n## Overview\n\n- **Primary flows:** "));
-  assert.ok(!spec.includes("### References"));
-  assert.ok(norm(spec).includes("**Sources and References end the document.** `## References` is the last section"));
-  assert.ok(spec.includes("\n## References\n\n- ADR-001, ADR-002: `hsdd/adr/`.\n- `checkout-api@v1`: `hsdd/contract/checkout-api.md`.\n```"));
-  assert.ok(norm(skill("hsdd-adr")).includes("`## References` is the last section of the ADR"));
-  assert.ok(!skill("hsdd-adr").includes("### References"));
-  assert.ok(skill("hsdd-contract").includes("\n## References\n- ADR-001: `hsdd/adr/001-auth-provider.md`\n"));
+  for (const s of [...AUTHORS, "hsdd-config", "hsdd-reconcile"]) assert.ok(!skill(s).includes("References"), s);
+});
+
+test("the root's Sources names the ids each source defines, and is the last section", () => {
+  const spec = skill("hsdd-spec");
+  assert.ok(norm(spec).includes("**Defines** names the ids that the document defines (its user stories, its acceptance criteria, its section numbers). It is the one place in the tree that says where such an id is defined."));
+  assert.ok(spec.includes("   - `docs/prd-fieldlog.md`\n     - **Authority:** approved PRD.\n     - **Governs:** product scope, teams, v1 features.\n     - **Defines:** US-1 to US-6, AC-1.1 to AC-6.3.\n   ```"));
+  assert.ok(norm(spec).includes("A root that already lists each source on one line keeps that form"));
+  assert.ok(norm(spec).includes("**`## Sources` ends the root.** It is the one place that says which document defines a source id, so no node spec, ADR or contract carries a list of references."));
+  assert.ok(norm(spec).includes("- [ ] `## Sources` is the last section of the root, and each source names the ids it defines."));
 });
 
 test("a parent states each fact about its children once", () => {
@@ -99,15 +102,15 @@ test("a parent states each fact about its children once", () => {
   for (const gone of ["| `## Contract matrix` |", "| `## Dependency DAG` |", "| `## Dev flow` |"]) assert.ok(!spec.includes(gone), gone);
   assert.ok(norm(spec).includes("It holds no copy of a child's field block, no edge table and no contract matrix."));
   const rows = spec.split("\n").filter((l) => l.startsWith("| `## "));
-  assert.deepEqual(rows.slice(-2).map((l) => l.split("|")[1].trim()), ["`## Sources`", "`## References`"]);
+  assert.equal(rows.at(-1).split("|")[1].trim(), "`## Sources`");
 });
 
 test("the phase context's node section is headed Node, and its Goal takes a list Scope", () => {
   const t = skill("hsdd-config");
   assert.ok(t.includes("\n## Node\n- Node: {node-id} · {the node's Purpose value, verbatim}\n"));
   assert.ok(norm(t).includes("**Goal:** the phase's Scope value."));
-  assert.ok(t.includes("\n- {each References line that names a source document, verbatim}\n```\n"));
-  assert.ok(norm(t).includes("copy each line of a References list (of the node spec, and of each contract and ADR in the file) that names a source document, verbatim and once."));
+  assert.ok(t.includes("\n- Source: {path}, defines {the ids its entry in the root's ## Sources names}\n```\n"));
+  assert.ok(norm(t).includes("write one Source line for each document that the node's `Sources` field names: its path, and the ids that its entry in the root spec's `## Sources` says it defines, copied verbatim."));
   for (const p of ["skills/hsdd-config/SKILL.md", "docs/users-guide.md", "docs/guide/guide.js"]) {
     assert.ok(read(p).length > 0, p);
     assert.ok(!read(p).includes("Where it sits"), p);
@@ -156,7 +159,7 @@ test("the summary page shows a list Scope as a list, and a sweep still finds its
 });
 
 test("hsdd-auto reads a phase's contracts and ADRs around a list Scope", () => {
-  const spec = `# acme.web: Web app\n\n- **Kind:** leaf-parent\n- **Purpose:** show the screens\n- **Consumes:** [auth-api@v1]\n- **Produces:** none\n\n## Overview\n\n- **Screens:** Login and Home.\n\n## Phase Plan\n\n${PHASE}\n## References\n\n- ADR-001: hsdd/adr/001-auth-provider.md.\n`;
+  const spec = `# acme.web: Web app\n\n- **Kind:** leaf-parent\n- **Purpose:** show the screens\n- **Consumes:** [auth-api@v1]\n- **Produces:** none\n\n## Overview\n\n- **Screens:** Login and Home.\n\n## Phase Plan\n\n${PHASE}\n## Sources\n\n- docs/prd.md\n  - **Authority:** approved PRD.\n  - **Defines:** US-1 to US-3.\n`;
   const node = parseNodeSpec(spec, "hsdd/spec/acme.web.md");
   const phase = (node.phases ?? []).find((p) => p.id === "acme.web.1");
   assert.ok(phase, JSON.stringify(node.phases));
