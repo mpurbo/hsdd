@@ -10,8 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Documents an engineer can read. Reviewers of generated specs, phase plans
 and phase contexts reported statements of the obvious, compressed sentences,
 references that did not say where they were defined, and headings in the
-method's own words. The four skills that write those documents now write for
-a named reader, and three templates change shape. No script changes.
+method's own words. A first set of rules made the documents clear and three
+times as long, so the rules now also keep them short. The four skills that
+write those documents write for a named reader, and four templates change
+shape. No script changes.
 
 ### Upgrading
 
@@ -29,30 +31,50 @@ a named reader, and three templates change shape. No script changes.
   `hsdd-spec`, `hsdd-phase-plan`, `hsdd-adr` and `hsdd-contract`. It names
   the reader (an engineer who breaks work into tickets by hand, may read
   English as a second language, and has not read the skill, the sources or
-  the conversation) and gives five rules: common words, full sentences that
-  say one thing, cases and steps as lists, every reference with its place,
-  and only what the reader does not have yet. Each of the four skills gates
-  on it.
+  the conversation) and gives six rules:
+  - Each fact is stated once, in one section of one document.
+  - What ordinary engineering practice already tells the reader is left out.
+  - A fact is a short labelled item and needs no verb ("No database.").
+  - Behaviour is a full sentence with who acts and on what condition.
+  - Words are common, and a word that gets its meaning from the project is
+    introduced on its first use.
+  - An id is written bare, and a References list says once where each kind
+    of id is defined.
+
+  Each of the four skills gates on it.
+- **A References list** in every document that uses ids: `### References`
+  at the end of a node spec's Overview (it covers the phase plan too) and at
+  the end of an ADR's Context, and `## References` after a contract's
+  Validation.
 
 ### Changed
 
 - **A phase's Scope is a list of deliverables** (`hsdd-phase-plan`): each
   item a full sentence that starts with a verb, on one line of the file. The
   scripts that read a phase's field block already take this form, and the
-  plan page shows it as a list. A phase's lines name a section without
-  "above" or "below", because the phase context copies them into a file
-  where the sections sit in another order.
+  plan page shows it as a list. A Scope has about as many items as the
+  phase has tasks, and an item is one or two sentences. What a contract, an
+  ADR or a node decision states is cited by id and not written again.
 - **A node spec's sections are a table** (`hsdd-spec`) that says what each
   section holds and when it is written. `## Decomposition strategy` is
   written only when the split is not one child per team or deploy target
   that the sources name, or when a second split was considered. Purpose is
   one sentence of at most 25 words.
+- **The Overview is a list of labelled items** (`hsdd-spec`) with no
+  paragraph before it: Primary flows, Hard constraints, Success criteria and
+  Assumptions at the root, the writer's labels in any other node. It is at
+  most about 150 words at the root and about 120 in any other node.
 - **An ADR's sections have a shape** (`hsdd-adr`): Context is one short
-  paragraph followed by its citations as a list, Decision opens with one
+  paragraph followed by its References list, Decision opens with one
   sentence that states the decision, Consequences is a list.
 - **The phase context** (`hsdd-config`): the section that describes the
   phase's node is headed `## Node`, and a Scope written as a list is copied
-  into Goal as a list.
+  into Goal as a list. Links also carries each References line that names a
+  source document, so a source id in the copied text (`AC-1.2`, `RFC §3`)
+  has its place in the file.
+- **A node decision states its rule in full** (`hsdd-spec`), with any text
+  it takes from a source document, because the phase context carries the
+  decision and not the source.
 - A phase plan's note on two phases kept separate is written in the
   reviewer's words and describes the plan as it is.
 

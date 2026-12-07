@@ -1,0 +1,22 @@
+{
+  "case": "login-success",
+  "given": {
+    "now": "2026-01-15T09:00:00.000Z"
+  },
+  "request": {
+    "method": "POST",
+    "path": "/api/login",
+    "body": {
+      "username": "ayu",
+      "password": "sunrise-42"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "token": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+      "tokenType": "Bearer",
+      "expiresAt": "2026-01-15T09:30:00.000Z"
+    }
+  }
+}

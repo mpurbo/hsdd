@@ -186,6 +186,7 @@ replaced by the plan's default gate command in backticks}
 - ADR-{nnn}: hsdd/adr/{adr-file}
 - Conventions: hsdd/conventions.md
 - Verification template: hsdd/templates/verification.md
+- {each References line that names a source document, verbatim}
 ```
 
 **Filling it:**
@@ -233,7 +234,11 @@ replaced by the plan's default gate command in backticks}
 - **Referenced line:** names every `referenced` contract, in the Contracts
   section's order. Omit it when there is none.
 - **Links:** one line per contract with a file in `hsdd/contract/`; an external
-  contract gets no Links line.
+  contract gets no Links line. After the fixed lines, copy each line of a
+  References list (of the node spec, and of each contract and ADR in the
+  file) that names a source document, verbatim and once. These lines say
+  where the source ids in the copied text (`AC-1.2`, `RFC §3`) are defined.
+  Omit them when no References list names a source document.
 - **Spec SHA:** `git -C hsdd rev-parse --short HEAD`. If
   `git -C hsdd status --porcelain -- spec contract adr conventions.md` prints
   anything, append `-dirty` and warn: the file cites text that is not

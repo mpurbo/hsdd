@@ -1,15 +1,11 @@
 {
-  "case": "me.success.ayu",
-  "description": "Ayu requests her profile 10 minutes after the sign-in.",
-  "guarantees": [
-    "G1",
-    "G6"
-  ],
+  "case": "me-success-ayu",
   "given": {
-    "setup": [
-      "login.success.ayu"
-    ],
-    "clock": "2026-01-01T00:10:00.000Z"
+    "now": "2026-01-15T09:29:59.999Z",
+    "session": {
+      "username": "ayu",
+      "signedInAt": "2026-01-15T09:00:00.000Z"
+    }
   },
   "request": {
     "method": "GET",
@@ -21,7 +17,7 @@
   "response": {
     "status": 200,
     "body": {
-      "id": "u-001",
+      "id": "u1",
       "username": "ayu",
       "displayName": "Ayu Lestari",
       "email": "ayu@example.com",

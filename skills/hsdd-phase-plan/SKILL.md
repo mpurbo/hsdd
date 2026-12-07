@@ -174,46 +174,62 @@ Two readers use this document. An agent builds from it. An engineer reviews
 it first, and you write for the engineer. That engineer breaks work into
 tickets by hand, may read English as a second language, and has not read
 this skill, the source documents, or the conversation that produced the
-document. Each sentence must be clear to that engineer on the first reading.
-Plain and boring is the goal.
+document. The engineer must understand each line on the first reading, and
+must not read the same fact twice. Short, plain and boring is the goal.
 
-- **Use common words.** Choose the word an engineer writes in a ticket:
-  "when the backend is unreachable", "use", "because". A term of this method
-  (axis, leaf-parent, sizing floor, merge candidate, append mode) appears
-  only where a template puts it: as a field name, a field value or a section
-  heading.
-- **Write full sentences that say one thing.** Each sentence has a subject
-  and a verb. A deliverable or a step starts with its verb: "Create the
-  `web/` package." When a sentence needs a semicolon or a second
-  parenthesis, split it into two sentences.
-- **Put cases, conditions and steps in a list.** Each item is a full
-  sentence: "If the cart is empty, the page shows Catalog."
-- **Say where a reference is defined.** On its first use in a section, an id
-  comes with its place: "D3 in the Decisions section below", "ADR-002
-  (`hsdd/adr/002-time-model.md`)", "AC-5.3 of the PRD". A source citation
-  goes at the end of the sentence it supports.
-- **Write only what the reader does not have yet.** Test each sentence: does
-  the engineer learn something that the fields, tables and diagrams of this
-  document, and ordinary engineering practice, do not already tell them?
-  Delete a sentence that fails the test. Leave out a section that a template
-  marks as conditional when nothing in it passes the test. More length in
-  plain sentences is fine. A short text that the reader must decode is not.
+- **State each fact once.** This is a hard rule. A section has no opening
+  paragraph that its list then repeats, and no closing summary. No sentence
+  repeats a field, a table, a diagram or another section. A fact also has
+  one document: a parent names a flow, the child node that owns the screen
+  describes the screen, and the contract states what the API answers. A
+  second place that needs the fact cites its id.
+- **Leave out what the reader already has.** Test each line: does the
+  engineer learn something that ordinary engineering practice does not
+  already tell them? Delete a line that fails the test. Leave out a section
+  that a template marks as conditional when nothing in it passes the test.
+- **Write a fact as a short labelled item.** A thing that the system has,
+  lacks or is limited to needs no verb: "No database.", "Exactly two
+  endpoints (`POST /api/login`, `GET /api/me`).", "Local laptop only."
+  Several facts of one kind go under one label as a nested list.
+- **Write behaviour as a full sentence.** When something acts, or a result
+  depends on a condition, the sentence names who acts, what they do and the
+  condition: "If the app holds no session token, it shows Login." Never
+  shorten that to "no token shows Login". Cases and steps go in a list, one
+  sentence per item. A deliverable or a step starts with its verb: "Create
+  the `web/` package."
+- **Use common words, and introduce the project's own words.** Choose the
+  word an engineer writes in a ticket: "when the backend is unreachable",
+  "use", "because". A word that every engineer knows (database, endpoint,
+  port) needs no introduction. A word that gets its meaning from this
+  project (token, session, slot) says on its first use in the document what
+  it is and where it comes from: "the session token that `POST /api/login`
+  returns". A term of this method (axis, leaf-parent, sizing floor, merge
+  candidate, append mode) appears only where a template puts it: as a field
+  name, a field value or a section heading.
+- **Write an id bare, and list once where it is defined.** In the text an id
+  stands alone: "(US-1)", "D3", "ADR-002". The References list of the
+  document has one line for each kind of id that the document uses, with the
+  place where that kind is defined. A line gives the place only, never
+  whether the file exists yet. This skill says where the list sits.
 
 Before:
 
-> Two views and no router: the page is a function of the cart value (an
-> empty cart shows Catalog, a filled cart shows Checkout, except while stock
-> cannot be read: see D3).
+> The page has two views and no router: the page is a function of the cart
+> value (an empty cart shows Catalog, a filled cart shows Checkout, except
+> while stock cannot be read: see D3).
 
 After:
 
-> The page has two views and no router. The cart decides which view is
-> shown.
+> - **Views:** Catalog and Checkout. No router.
+> - **Which view is shown:**
+>   - If the cart is empty, the page shows Catalog.
+>   - If the cart has items, the page shows Checkout.
+>   - If the stock service is unreachable, the page shows Catalog with an
+>     error message (D3).
 >
-> - If the cart is empty, the page shows Catalog.
-> - If the cart has items, the page shows Checkout.
-> - If the stock service is unreachable, the page shows Catalog with an
->   error message. See D3 in the Decisions section below.
+> References
+>
+> - D1 to D4: the Decisions section of this document.
 
 ## Phase Summary Table
 
@@ -271,10 +287,18 @@ must name an intake record, a finding id or a commit sha (Change Requests
 and Append Mode, below), that is the last item: "This phase is planned per
 hsdd/management/2026-10-10-intake-payout-scheduling.md."
 
-**A phase's lines name a section without "above" or "below".** `hsdd-config`
-copies every line of a phase into the phase context, where the sections sit
-in another order. Write "D1 in the Decisions section of this node spec" and
-"the Validation section of login-api@v1 (`hsdd/contract/login-api.md`)".
+**A Scope is short.** It has about as many items as the phase has tasks,
+and an item is one sentence, or two when the deliverable has a rule. An
+item names what is delivered, not how the code is written. What a contract,
+an ADR or a node decision already states is cited by its id and not written
+again: `hsdd-config` copies those texts into the phase context. What only a
+source document or the node's Overview states is written in the item,
+because the phase context carries neither. This is the one place where a
+fact is stated a second time.
+
+**The plan writes ids bare.** The node spec's `### References` list (at the
+end of its Overview) says where each kind of id is defined. Add a line to
+that list for each kind of id that the plan uses and the list lacks.
 
 **Verification is a description, not a document.** The plan's only output is
 the phase sections in `hsdd/spec/{node-id}.md`. Never create files under
@@ -514,10 +538,13 @@ When your arguments contain `--unattended {step}`, you run as step
 - [ ] Field blocks are bullet lists; empty lists say "none".
 - [ ] Every Scope is a list of deliverables: each item a full sentence that
       starts with a verb, on one line of the file.
-- [ ] No line of a phase says "above" or "below" about a section.
-- [ ] The text follows Writing for the Reader: common words, full
-      sentences, cases and steps as lists, every reference with its place,
-      and no sentence that repeats a field, a table or a diagram.
+- [ ] A Scope has about as many items as the phase has tasks, and no item
+      is longer than two sentences.
+- [ ] The node spec's `### References` list covers every kind of id that the
+      plan uses.
+- [ ] The text follows Writing for the Reader: each fact once, facts as short
+      labelled items, behaviour as full sentences, the project's own words
+      introduced, and ids bare with a References list.
 - [ ] Every contingent phase names the OQ id it waits on; no contingency
             without a minted OQ.
 - [ ] The plan names the ordering policy it followed, matching the

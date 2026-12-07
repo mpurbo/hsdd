@@ -12,7 +12,6 @@ are singular. OpenSpec files stay where OpenSpec expects them (`openspec/`),
 and per-phase contexts stay in each implementation repo (`hsdd-context/`).
 
 - `hsdd/conventions.md`                       this file
-- `hsdd/context/`                             input documents (`prd-simple-login.md`, `rfc-simple-login.md`); the skills read them and never edit them. This is not `hsdd-context/` below, which holds generated phase contexts
 - `hsdd/spec/{node-id}.md`                    node specs and leaf-parent phase plans
 - `hsdd/verify/{phase-id}.verification.md`    per-phase verification docs
 - `hsdd/contract/{slug}.md` + `hsdd/contract/INDEX.md`  first-class contracts (registry generated); a later version is `{slug}.v{n}.md` beside the first
@@ -28,50 +27,6 @@ and per-phase contexts stay in each implementation repo (`hsdd-context/`).
 - `hsdd/management/`                          management layer (progress, execution plans, milestones, intake records, atlas), written only by hsdd-checkpoint, hsdd-milestone and hsdd-intake (intake and sweep records), and `hsdd-auto`'s report step, for an intake record's `## Produced`; hsdd-seal writes the seal plan and its result
 - `hsdd/management/archive/`                  sealed milestone documents (closed campaigns)
 - `hsdd/summary/`                             optional reading aids (hsdd-summary); absent means none are rendered
-
-**This project:** one repository holds the HSDD tree and the code. The
-standalone-spec-repo profile below is not used.
-
-- `backend/`        the HTTP service, with its own `package.json` (node `simple-login.backend`)
-- `web/`            the web app, with its own `package.json` (node `simple-login.web`)
-- `package.json`    root scripts that run both (node `simple-login.integration`)
-- `integration/`    the tests that run the service and the API client of the web app together, with no `package.json` of its own (node `simple-login.integration`)
-
-Packages and scripts of this project:
-
-- The root package, `backend/` and `web/` use npm. Each of the three has its
-  own `package-lock.json` in git, and `npm ci` installs from it.
-- The root package is not an npm workspace. A root script calls a script of
-  `backend/` or `web/` with `npm --prefix`, by the name in the table below.
-
-| Package | Scripts |
-|---------|---------|
-| `backend/` | `typecheck`, `test`, `test:contract`, `start` (starts the service) |
-| `web/` | `dev` (starts the Vite dev server), `typecheck`, `test`, `build` |
-| root | `setup`, `dev`, `typecheck`, `test`, `typecheck:integration`, `test:integration` |
-
-Code that one node imports from the package of another node:
-
-- `backend/src/app.ts` exports `buildApp`, which creates the service.
-  `simple-login.backend` owns it, and `simple-login.integration` imports it.
-  The Validation section of `login-api@v1` (`hsdd/contract/login-api.md`)
-  describes it.
-- `web/src/api/client.ts` exports `createApiClient(options)`, the API client
-  of the web app. `simple-login.web` owns it, and `simple-login.integration`
-  imports it. No contract describes it, so this list does.
-  - `options.baseUrl` is the address of the service, for example
-    `http://localhost:3000`. `options.fetch` is optional and replaces the
-    global `fetch`.
-  - `signIn(username, password)` returns a result with a `kind`:
-    `signed-in`, `invalid-credentials`, `validation-failed` or `failed`.
-  - `fetchProfile(token)` returns a result with a `kind`: `profile`,
-    `unauthorized` or `failed`.
-  - Neither function throws. The file has no run-time import, so Node.js 24
-    runs it without a build and without a browser.
-
-The owning node keeps the script names, file paths and function names of
-this section. A change to one of them is a change to this file, so it goes
-through a `note` entry and `hsdd-reconcile`.
 
 **Standalone-spec-repo profile (opt-in, multi-repo projects):** declare it
 here with a line `Profile: standalone-spec-repo`. The HSDD tree is its own
@@ -129,7 +84,7 @@ has one tree.
 - Open question: root `OQ{n}`; node `OQ-{prefix}{n}` (declare prefixes here,
   e.g. `B` = backend, `F` = frontend); child view of a parent question:
   `[inherits OQ{n}]`
-- Open question prefixes of this project: `B` = `simple-login.backend`,
+- OQ prefixes of this project: `B` = `simple-login.backend`,
   `W` = `simple-login.web`, `I` = `simple-login.integration`
 
 ## Open questions (OQ)
@@ -178,10 +133,10 @@ summary table do not depend on it.
 whose owning team differs from its parent's records `- **Team:**` in its
 spec; an integration node names exactly one owning team.
 
-Teams of this project (PRD, section "Team and delivery"):
+Teams of this project (D1 and D2 of `hsdd/spec/simple-login.md`):
 
-- `backend developer` builds `simple-login.backend`.
-- `frontend developer` builds `simple-login.web` and `simple-login.integration`.
+- backend developer: `simple-login.backend`
+- frontend developer: `simple-login.web`, `simple-login.integration`
 
 ## Contracts
 `hsdd/contract/INDEX.md` (generated) is the single index of established contracts.

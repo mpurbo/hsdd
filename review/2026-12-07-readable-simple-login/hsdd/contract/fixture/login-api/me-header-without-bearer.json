@@ -1,0 +1,26 @@
+{
+  "case": "me-header-without-bearer",
+  "given": {
+    "now": "2026-01-15T09:10:00.000Z",
+    "session": {
+      "username": "ayu",
+      "signedInAt": "2026-01-15T09:00:00.000Z"
+    }
+  },
+  "request": {
+    "method": "GET",
+    "path": "/api/me",
+    "headers": {
+      "Authorization": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+    }
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "A valid session token is required."
+      }
+    }
+  }
+}

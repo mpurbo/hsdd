@@ -1,18 +1,14 @@
 {
-  "case": "me.unauthorized.no-header",
-  "description": "The request has no Authorization header.",
-  "guarantees": [
-    "G1",
-    "G2"
-  ],
+  "case": "me-unknown-token",
   "given": {
-    "setup": [],
-    "clock": "2026-01-01T00:10:00.000Z"
+    "now": "2026-01-15T09:10:00.000Z"
   },
   "request": {
     "method": "GET",
     "path": "/api/me",
-    "headers": {}
+    "headers": {
+      "Authorization": "Bearer ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8"
+    }
   },
   "response": {
     "status": 401,

@@ -5,56 +5,41 @@ affects: [simple-login.backend, simple-login.web, simple-login.integration, logi
 date: 2026-12-07
 ---
 
-# ADR-002: One set of example payloads for all tests
+# ADR-002: Shared example payloads
 
 ## Context
 
-One backend developer and one frontend developer build the service and the
-web app at the same time. Each of them tests without the other program. If
-each side writes its own mock data for the API, the two sets of data can
-differ, and nobody sees the difference until the two programs run together.
-The decision affects the tests of the service, the tests of the web app, the
-integration tests, and the contract `login-api@v1`, which holds the example
-payloads. When this ADR was written, the contract had no file yet.
+The backend developer and the frontend developer work in parallel, and each
+tests without the code of the other. If each side wrote its own mock
+responses, the two sets could differ, and nobody would see the difference
+until the backend and the web app first run together. This decision fixes
+the test data of both sides and adds that data to `login-api@v1`, the
+contract for the two endpoints. RFC §7 states the decision.
 
-- RFC §7 (`hsdd/context/rfc-simple-login.md`) states this decision.
-- The PRD (`hsdd/context/prd-simple-login.md`), section "Team and delivery",
-  says that the two developers work in parallel.
-- The PRD, section "Success", asks that every acceptance criterion passes in
-  a scripted test.
-- `hsdd-spec` proposed this ADR in the Decisions section of the root spec
-  (`hsdd/spec/simple-login.md`).
-- The RFC has the status accepted. The owner accepted this ADR on
-  2026-12-07, as the RFC states the decision.
+### References
+
+- RFC §7: `hsdd/context/rfc-simple-login.md`.
+- `login-api@v1`: `hsdd/contract/login-api.md`. Its
+  fixtures will be in `hsdd/contract/fixture/login-api/`.
+- `simple-login.backend`, `simple-login.web`, `simple-login.integration`:
+  `hsdd/spec/`, one file per node id.
 
 ## Decision
 
-The example payloads of the contract `login-api@v1`
-(`hsdd/contract/login-api.md`) are the only test data for the API, and both
-sides test against them.
+The backend and the web app test against the same example payloads, which
+are kept as the fixtures of `login-api@v1`.
 
-1. The contract has one example payload per case. Each example payload is
-   one JSON file.
-2. The tests of the service prove that each real response of the service
-   matches its example payload.
-3. The tests of the web app use the example payloads as the stubbed
-   responses of `fetch`.
-4. Neither side writes its own mock data for the API.
+1. Each case has one JSON file, for example the case of a sign in with a
+   wrong password.
+2. The backend tests prove that the real responses of the backend match the
+   files.
+3. The web tests use the files as the stubbed responses of `fetch`.
+4. Neither side writes a mock response by hand.
 
 ## Consequences
 
-- The example payloads must exist before either side writes a test for the
-  API. So the contract `login-api@v1` is written first, and both developers
-  review it.
-- The example payloads belong to the contract. The layout in
-  `hsdd/conventions.md` puts them in `hsdd/contract/fixture/login-api/`.
-  Neither developer keeps a changed copy inside `backend/` or `web/`.
-- A case of the API that has no example payload has no agreed test data. Add
-  the case to the contract before a test uses it.
-- A sign-in response contains a random token and an expiry time. The
-  service must be able to run with a fixed clock and a fixed random source.
-  Without them, a real response cannot match its example payload.
-- The tests of the web app never start the service.
-- `simple-login.integration` takes its test data for the API from the same
-  files. It sends each example request to the running service and compares
-  the real response with the example payload.
+- The fixtures must exist before either side writes its tests.
+- A change to a fixture is a change to `login-api@v1`, and it changes the
+  tests of both sides.
+- The web tests can stub only a response that has a fixture. A new case
+  needs a new fixture first.

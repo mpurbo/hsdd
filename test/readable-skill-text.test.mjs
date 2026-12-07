@@ -30,7 +30,7 @@ const section = (text, heading) => {
 
 const AUTHORS = ["hsdd-spec", "hsdd-phase-plan", "hsdd-adr", "hsdd-contract"];
 const READER = "## Writing for the Reader";
-const GATE = "- [ ] The text follows Writing for the Reader: common words, full sentences, cases and steps as lists, every reference with its place, and no sentence that repeats a field, a table or a diagram.";
+const GATE = "- [ ] The text follows Writing for the Reader: each fact once, facts as short labelled items, behaviour as full sentences, the project's own words introduced, and ids bare with a References list.";
 
 test("the four authoring skills carry Writing for the Reader, word for word the same", () => {
   const first = section(skill(AUTHORS[0]), READER);
@@ -38,17 +38,19 @@ test("the four authoring skills carry Writing for the Reader, word for word the 
   for (const s of AUTHORS) assert.equal(section(skill(s), READER), first, s);
 });
 
-test("Writing for the Reader names the reader, five rules and one before-and-after pair", () => {
+test("Writing for the Reader names the reader, six rules and one before-and-after pair", () => {
   const t = norm(section(skill("hsdd-spec"), READER));
   for (const s of [
     "breaks work into tickets by hand",
     "may read English as a second language",
     "has not read this skill, the source documents, or the conversation",
-    "**Use common words.**",
-    "**Write full sentences that say one thing.**",
-    "**Put cases, conditions and steps in a list.**",
-    "**Say where a reference is defined.**",
-    "**Write only what the reader does not have yet.**",
+    "must not read the same fact twice",
+    "**State each fact once.** This is a hard rule.",
+    "**Leave out what the reader already has.**",
+    "**Write a fact as a short labelled item.**",
+    "**Write behaviour as a full sentence.**",
+    "**Use common words, and introduce the project's own words.**",
+    "**Write an id bare, and list once where it is defined.**",
     "Before:",
     "After:",
   ]) assert.ok(t.includes(s), s);
@@ -63,8 +65,9 @@ test("a phase's Scope is a list of deliverables in the phase template", () => {
   assert.ok(t.includes("- **Scope:**\n  - {one deliverable, as a full sentence that starts with a verb}\n"));
   assert.ok(!t.includes("- **Scope:** concrete, verifiable deliverable"));
   assert.ok(norm(t).includes("**Scope is a list of deliverables.**"));
-  assert.ok(norm(t).includes('**A phase\'s lines name a section without "above" or "below".**'));
-  assert.ok(norm(t).includes('- [ ] No line of a phase says "above" or "below" about a section.'));
+  assert.ok(norm(t).includes("**A Scope is short.** It has about as many items as the phase has tasks"));
+  assert.ok(norm(t).includes("**The plan writes ids bare.**"));
+  assert.ok(norm(t).includes("- [ ] A Scope has about as many items as the phase has tasks, and no item is longer than two sentences."));
 });
 
 test("a node spec's sections are a table, and Decomposition strategy is conditional", () => {
@@ -74,10 +77,22 @@ test("a node spec's sections are a table, and Decomposition strategy is conditio
   assert.ok(t.includes("**Purpose is one sentence**"));
 });
 
+test("the Overview is a labelled list that ends with References, and each authoring skill places its References list", () => {
+  const spec = skill("hsdd-spec");
+  assert.ok(norm(spec).includes("**Shape of the Overview.** The Overview is a list of labelled items. No paragraph comes before the list."));
+  assert.ok(spec.includes("\n## Overview\n\n- **Primary flows:** "));
+  assert.ok(spec.includes("\n### References\n\n- US-1 to US-3, AC-1.1 to AC-3.2: `hsdd/context/prd-checkout.md`.\n"));
+  assert.ok(norm(skill("hsdd-phase-plan")).includes("Add a line to that list for each kind of id that the plan uses and the list lacks."));
+  assert.ok(norm(skill("hsdd-adr")).includes("`## Context` ends with `### References`"));
+  assert.ok(skill("hsdd-contract").includes("\n## References\n- ADR-001: `hsdd/adr/001-auth-provider.md`\n"));
+});
+
 test("the phase context's node section is headed Node, and its Goal takes a list Scope", () => {
   const t = skill("hsdd-config");
   assert.ok(t.includes("\n## Node\n- Node: {node-id} · {the node's Purpose value, verbatim}\n"));
   assert.ok(norm(t).includes("**Goal:** the phase's Scope value."));
+  assert.ok(t.includes("\n- {each References line that names a source document, verbatim}\n```\n"));
+  assert.ok(norm(t).includes("copy each line of a References list (of the node spec, and of each contract and ADR in the file) that names a source document, verbatim and once."));
   for (const p of ["skills/hsdd-config/SKILL.md", "docs/users-guide.md", "docs/guide/guide.js"]) {
     assert.ok(read(p).length > 0, p);
     assert.ok(!read(p).includes("Where it sits"), p);
@@ -126,11 +141,12 @@ test("the summary page shows a list Scope as a list, and a sweep still finds its
 });
 
 test("hsdd-auto reads a phase's contracts and ADRs around a list Scope", () => {
-  const spec = `# acme.web: Web app\n\n- **Kind:** leaf-parent\n- **Purpose:** show the screens\n- **Consumes:** [auth-api@v1]\n- **Produces:** none\n\n## Phase Plan\n\n${PHASE}`;
+  const spec = `# acme.web: Web app\n\n- **Kind:** leaf-parent\n- **Purpose:** show the screens\n- **Consumes:** [auth-api@v1]\n- **Produces:** none\n\n## Overview\n\n- **Screens:** Login and Home.\n\n### References\n\n- D1 to D3: the Decisions section of this document.\n\n## Phase Plan\n\n${PHASE}`;
   const node = parseNodeSpec(spec, "hsdd/spec/acme.web.md");
   const phase = (node.phases ?? []).find((p) => p.id === "acme.web.1");
   assert.ok(phase, JSON.stringify(node.phases));
   assert.deepEqual(phase.consumes.map((c) => `${c.slug}@${c.version}`), ["auth-api@v1"]);
   assert.deepEqual(phase.produces, []);
   assert.deepEqual(phase.governedBy, ["ADR-001"]);
+  assert.deepEqual((node.phases ?? []).map((p) => p.id), ["acme.web.1"]);
 });
