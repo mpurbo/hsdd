@@ -1,0 +1,26 @@
+{
+  "case": "me.unauthorized.no-header",
+  "description": "The request has no Authorization header.",
+  "guarantees": [
+    "G1",
+    "G2"
+  ],
+  "given": {
+    "setup": [],
+    "clock": "2026-01-01T00:10:00.000Z"
+  },
+  "request": {
+    "method": "GET",
+    "path": "/api/me",
+    "headers": {}
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "A valid session token is required."
+      }
+    }
+  }
+}

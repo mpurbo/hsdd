@@ -1,0 +1,28 @@
+{
+  "case": "me.unauthorized.unknown-token",
+  "description": "The token has the right form, but the service never created it.",
+  "guarantees": [
+    "G1",
+    "G2"
+  ],
+  "given": {
+    "setup": [],
+    "clock": "2026-01-01T00:10:00.000Z"
+  },
+  "request": {
+    "method": "GET",
+    "path": "/api/me",
+    "headers": {
+      "Authorization": "Bearer __________________________________________8"
+    }
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "A valid session token is required."
+      }
+    }
+  }
+}

@@ -271,6 +271,11 @@ must name an intake record, a finding id or a commit sha (Change Requests
 and Append Mode, below), that is the last item: "This phase is planned per
 hsdd/management/2026-10-10-intake-payout-scheduling.md."
 
+**A phase's lines name a section without "above" or "below".** `hsdd-config`
+copies every line of a phase into the phase context, where the sections sit
+in another order. Write "D1 in the Decisions section of this node spec" and
+"the Validation section of login-api@v1 (`hsdd/contract/login-api.md`)".
+
 **Verification is a description, not a document.** The plan's only output is
 the phase sections in `hsdd/spec/{node-id}.md`. Never create files under
 `hsdd/verify/` during planning: the verification doc
@@ -509,6 +514,7 @@ When your arguments contain `--unattended {step}`, you run as step
 - [ ] Field blocks are bullet lists; empty lists say "none".
 - [ ] Every Scope is a list of deliverables: each item a full sentence that
       starts with a verb, on one line of the file.
+- [ ] No line of a phase says "above" or "below" about a section.
 - [ ] The text follows Writing for the Reader: common words, full
       sentences, cases and steps as lists, every reference with its place,
       and no sentence that repeats a field, a table or a diagram.

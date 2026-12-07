@@ -1,0 +1,31 @@
+{
+  "case": "login.validation-failed.missing-field",
+  "description": "The request body has no password field.",
+  "guarantees": [
+    "G1",
+    "G2"
+  ],
+  "given": {
+    "setup": [],
+    "clock": "2026-01-01T00:00:00.000Z"
+  },
+  "request": {
+    "method": "POST",
+    "path": "/api/login",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "username": "ayu"
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_FAILED",
+        "message": "Username and password must be non-empty strings."
+      }
+    }
+  }
+}

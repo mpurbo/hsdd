@@ -39,7 +39,9 @@ a named reader, and three templates change shape. No script changes.
 - **A phase's Scope is a list of deliverables** (`hsdd-phase-plan`): each
   item a full sentence that starts with a verb, on one line of the file. The
   scripts that read a phase's field block already take this form, and the
-  plan page shows it as a list.
+  plan page shows it as a list. A phase's lines name a section without
+  "above" or "below", because the phase context copies them into a file
+  where the sections sit in another order.
 - **A node spec's sections are a table** (`hsdd-spec`) that says what each
   section holds and when it is written. `## Decomposition strategy` is
   written only when the split is not one child per team or deploy target

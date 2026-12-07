@@ -1,0 +1,31 @@
+{
+  "case": "me.success.budi",
+  "description": "Budi requests his profile 5 minutes after the sign-in.",
+  "guarantees": [
+    "G1",
+    "G6"
+  ],
+  "given": {
+    "setup": [
+      "login.success.budi"
+    ],
+    "clock": "2026-01-01T00:10:00.000Z"
+  },
+  "request": {
+    "method": "GET",
+    "path": "/api/me",
+    "headers": {
+      "Authorization": "Bearer ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "u-002",
+      "username": "budi",
+      "displayName": "Budi Santoso",
+      "email": "budi@example.com",
+      "memberSince": "2025-01-09"
+    }
+  }
+}

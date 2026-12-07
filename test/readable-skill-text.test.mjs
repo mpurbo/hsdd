@@ -63,6 +63,8 @@ test("a phase's Scope is a list of deliverables in the phase template", () => {
   assert.ok(t.includes("- **Scope:**\n  - {one deliverable, as a full sentence that starts with a verb}\n"));
   assert.ok(!t.includes("- **Scope:** concrete, verifiable deliverable"));
   assert.ok(norm(t).includes("**Scope is a list of deliverables.**"));
+  assert.ok(norm(t).includes('**A phase\'s lines name a section without "above" or "below".**'));
+  assert.ok(norm(t).includes('- [ ] No line of a phase says "above" or "below" about a section.'));
 });
 
 test("a node spec's sections are a table, and Decomposition strategy is conditional", () => {
