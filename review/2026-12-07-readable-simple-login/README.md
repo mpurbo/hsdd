@@ -6,12 +6,44 @@ the skills on branch `feat/readable-artifacts`. It exists so that reviewers
 can compare the new documents with the published ones. It is not a tutorial
 and it replaces nothing.
 
-This is the second sample. The first one was clear and about three times as
-long as the published documents. The rules were changed after that review,
-and this sample was written with the changed rules. The first sample is in
-the git history of this folder (commit `e59c24d`).
+`hsdd/` and `hsdd-context/` are the second sample. The first one was clear
+and about three times as long as the published documents. The rules were
+changed after that review, and the second sample was written with the
+changed rules. The first sample is in the git history of this folder
+(commit `e59c24d`). `step-1-new-structure/` is newer than both and is
+described first.
 
-## What to read first
+## Newest: the document structure (step 1 only)
+
+After the second sample the owner changed the structure of a node spec.
+`step-1-new-structure/hsdd/spec/` holds the four spec files written again
+with that structure. Only step 1 (`hsdd-spec`) was run, so these files have
+no phase plan, and the ADRs, the contract and the phase contexts in this
+folder still belong to the second sample.
+
+What changed in the structure:
+
+- `## References` is the last section of the document. It lists only what
+  another file defines (ADRs, contracts, source documents, other specs). An
+  id that the document defines itself, such as D1, has no line.
+- At the root, `## Sources` sits directly above `## References` and names
+  the ids that each source document defines.
+- The root no longer copies each child's field block. The child-node table
+  has the columns Node, Team, Purpose, Consumes, Produces and Spec file.
+- `## Dependencies` holds the diagram and the order of work. The edge table
+  and the contract matrix are gone.
+
+The root spec is 848 words (published: 1,172; second sample: 1,113).
+
+Two things to look at in these files:
+
+- Behaviour moved from the Overview into decisions. The web Overview says
+  "D2 states which one the app shows", and D2 holds the list of "If ..."
+  sentences. Each rule is stated once, and a phase can cite D2.
+- The `## Sources` items are written as nested lists (Authority, Governs,
+  Defines). The skill now asks for one line per source.
+
+## What to read first (second sample)
 
 | Complaint about the published tutorial | Published file | This sample |
 |-----------|----------------|-------------|

@@ -51,6 +51,8 @@ test("Writing for the Reader names the reader, six rules and one before-and-afte
     "**Write behaviour as a full sentence.**",
     "**Use common words, and introduce the project's own words.**",
     "**Write an id bare, and list once where it is defined.**",
+    "An id that this document defines, such as one of its decisions or phases, needs nothing more.",
+    "`## References` is the last section of the document and has no line for an id that the document does not use.",
     "Before:",
     "After:",
   ]) assert.ok(t.includes(s), s);
@@ -66,7 +68,8 @@ test("a phase's Scope is a list of deliverables in the phase template", () => {
   assert.ok(!t.includes("- **Scope:** concrete, verifiable deliverable"));
   assert.ok(norm(t).includes("**Scope is a list of deliverables.**"));
   assert.ok(norm(t).includes("**A Scope is short.** It has about as many items as the phase has tasks"));
-  assert.ok(norm(t).includes("**The plan writes ids bare.**"));
+  assert.ok(norm(t).includes("**The plan writes ids bare.** `## References` is the last section of the node spec"));
+  assert.ok(norm(t).includes("Write the plan's sections before it, so that it stays last."));
   assert.ok(norm(t).includes("- [ ] A Scope has about as many items as the phase has tasks, and no item is longer than two sentences."));
 });
 
@@ -77,14 +80,26 @@ test("a node spec's sections are a table, and Decomposition strategy is conditio
   assert.ok(t.includes("**Purpose is one sentence**"));
 });
 
-test("the Overview is a labelled list that ends with References, and each authoring skill places its References list", () => {
+test("the Overview is a labelled list, and References is the last section of every authored document", () => {
   const spec = skill("hsdd-spec");
   assert.ok(norm(spec).includes("**Shape of the Overview.** The Overview is a list of labelled items. No paragraph comes before the list."));
   assert.ok(spec.includes("\n## Overview\n\n- **Primary flows:** "));
-  assert.ok(spec.includes("\n### References\n\n- US-1 to US-3, AC-1.1 to AC-3.2: `hsdd/context/prd-checkout.md`.\n"));
-  assert.ok(norm(skill("hsdd-phase-plan")).includes("Add a line to that list for each kind of id that the plan uses and the list lacks."));
-  assert.ok(norm(skill("hsdd-adr")).includes("`## Context` ends with `### References`"));
+  assert.ok(!spec.includes("### References"));
+  assert.ok(norm(spec).includes("**Sources and References end the document.** `## References` is the last section"));
+  assert.ok(spec.includes("\n## References\n\n- ADR-001, ADR-002: `hsdd/adr/`.\n- `checkout-api@v1`: `hsdd/contract/checkout-api.md`.\n```"));
+  assert.ok(norm(skill("hsdd-adr")).includes("`## References` is the last section of the ADR"));
+  assert.ok(!skill("hsdd-adr").includes("### References"));
   assert.ok(skill("hsdd-contract").includes("\n## References\n- ADR-001: `hsdd/adr/001-auth-provider.md`\n"));
+});
+
+test("a parent states each fact about its children once", () => {
+  const spec = skill("hsdd-spec");
+  assert.ok(spec.includes("| `## Child nodes` | One table with a row per child: Node, Team, Purpose, Consumes, Produces, Spec file. | the node is internal |"));
+  assert.ok(spec.includes("| `## Dependencies` | The Mermaid diagram, each edge labelled with its type and what it carries."));
+  for (const gone of ["| `## Contract matrix` |", "| `## Dependency DAG` |", "| `## Dev flow` |"]) assert.ok(!spec.includes(gone), gone);
+  assert.ok(norm(spec).includes("It holds no copy of a child's field block, no edge table and no contract matrix."));
+  const rows = spec.split("\n").filter((l) => l.startsWith("| `## "));
+  assert.deepEqual(rows.slice(-2).map((l) => l.split("|")[1].trim()), ["`## Sources`", "`## References`"]);
 });
 
 test("the phase context's node section is headed Node, and its Goal takes a list Scope", () => {
@@ -141,7 +156,7 @@ test("the summary page shows a list Scope as a list, and a sweep still finds its
 });
 
 test("hsdd-auto reads a phase's contracts and ADRs around a list Scope", () => {
-  const spec = `# acme.web: Web app\n\n- **Kind:** leaf-parent\n- **Purpose:** show the screens\n- **Consumes:** [auth-api@v1]\n- **Produces:** none\n\n## Overview\n\n- **Screens:** Login and Home.\n\n### References\n\n- D1 to D3: the Decisions section of this document.\n\n## Phase Plan\n\n${PHASE}`;
+  const spec = `# acme.web: Web app\n\n- **Kind:** leaf-parent\n- **Purpose:** show the screens\n- **Consumes:** [auth-api@v1]\n- **Produces:** none\n\n## Overview\n\n- **Screens:** Login and Home.\n\n## Phase Plan\n\n${PHASE}\n## References\n\n- ADR-001: hsdd/adr/001-auth-provider.md.\n`;
   const node = parseNodeSpec(spec, "hsdd/spec/acme.web.md");
   const phase = (node.phases ?? []).find((p) => p.id === "acme.web.1");
   assert.ok(phase, JSON.stringify(node.phases));

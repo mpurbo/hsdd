@@ -99,10 +99,9 @@ never by its filename.
 it. Each bullet under `## Guarantees / invariants` opens `G{n}:` so fixtures
 and phase gates can cite one guarantee by id. The `Breaking:` line under
 `## Versioning` names what counts as breaking for this contract.
-`## References` is the References list of Writing for the Reader: one line
-for each kind of id that the contract uses, with the place where that kind
-is defined. Leave the section out when the contract uses no id from another
-document.
+`## References` is the last section and follows Writing for the Reader: one
+line for each kind of id that the contract uses and another file defines.
+Leave the section out when the contract uses no such id.
 
 ## Writing for the Reader
 
@@ -143,10 +142,12 @@ must not read the same fact twice. Short, plain and boring is the goal.
   candidate, append mode) appears only where a template puts it: as a field
   name, a field value or a section heading.
 - **Write an id bare, and list once where it is defined.** In the text an id
-  stands alone: "(US-1)", "D3", "ADR-002". The References list of the
-  document has one line for each kind of id that the document uses, with the
-  place where that kind is defined. A line gives the place only, never
-  whether the file exists yet. This skill says where the list sits.
+  stands alone: "(US-1)", "D3", "ADR-002". An id that this document defines,
+  such as one of its decisions or phases, needs nothing more. For each kind
+  of id that the document uses and another file defines, `## References` has
+  one line with the place. A line gives the place only, never whether the
+  file exists yet. `## References` is the last section of the document and
+  has no line for an id that the document does not use.
 
 Before:
 
@@ -161,11 +162,14 @@ After:
 >   - If the cart is empty, the page shows Catalog.
 >   - If the cart has items, the page shows Checkout.
 >   - If the stock service is unreachable, the page shows Catalog with an
->     error message (D3).
+>     error message (D3, ADR-002).
+
+D3 is a decision of the same document, so it has no line. Another file
+defines ADR-002, so the last section of the document has a line for it:
+
+> ## References
 >
-> References
->
-> - D1 to D4: the Decisions section of this document.
+> - ADR-002: `hsdd/adr/002-stock-service.md`.
 
 ## Provisional Phase Ids and the Writer Rule
 

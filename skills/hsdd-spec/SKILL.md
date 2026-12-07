@@ -84,7 +84,10 @@ intermediate internal node (a "feature") rather than forcing a fixed tier.
    documents (PRD, RFC, design doc, ticket), list each in a `## Sources`
    section of the root spec — path or URL, its authority (accepted RFC |
    approved PRD | draft | braindump | ticket | incident), and one line on
-   what it governs:
+   what it governs. Each source is one list item in the form below. Its
+   last part names the ids that the document defines (its user stories, its
+   acceptance criteria, its section numbers), so that a reader can place
+   such an id:
 
    ```markdown
    ## Sources
@@ -152,13 +155,13 @@ intermediate internal node (a "feature") rather than forcing a fixed tier.
 7. **Write one spec file per node.** The decomposed parent's spec goes to
    `hsdd/spec/{node-id}.md`, and every child — internal or leaf-parent —
    gets its own `hsdd/spec/{child-id}.md` at decomposition time. The parent
-   document embeds each child's header block (the `###` form) as a summary;
-   the child's file is the authoritative node spec: `hsdd-phase-plan`
-   appends the phase plan to it, and a later `hsdd-spec` run decomposes it
-   in place. Follow the standalone-file heading rule in every file (one `#`
-   title, `##` sections, no repeated `###` title). Include a Mermaid
-   dependency DAG in the parent. If `mermaid-pastel-style` is installed,
-   follow it.
+   document lists each child in its child-node table and does not copy the
+   child's header block; the child's file is the authoritative node spec:
+   `hsdd-phase-plan` appends the phase plan to it, and a later `hsdd-spec`
+   run decomposes it in place. Follow the standalone-file heading rule in
+   every file (one `#` title, `##` sections, no repeated `###` title).
+   Include a Mermaid dependency diagram in the parent. If
+   `mermaid-pastel-style` is installed, follow it.
 8. **Seed conventions.** At the root, create `hsdd/conventions.md` from the
    bundled template (`templates/conventions.md`): default layout, id scheme,
    companion-skill recommendation. (`hsdd-adopt` seeds it from the same
@@ -199,8 +202,9 @@ parent; never start a second tree, and never give a change request a spec
 of its own. Rules:
 
 - Existing children's ids are stable; the new child takes the next slug.
-- The parent's embedded child summaries and its Mermaid DAG gain the new
-  node; nothing else in the parent is rewritten.
+- The parent's child-node table and its dependency diagram gain the new
+  node, and so do its embedded child blocks in a parent that has them;
+  nothing else in the parent is rewritten.
 - The new child's `Sources` names the change request that caused it.
 - Any contract the new child consumes from a sibling goes through the normal
   `request` path at phase planning and the governance freeze; grafting does
@@ -209,8 +213,8 @@ of its own. Rules:
 ## Retiring a Node
 
 Features get deleted. A retired node takes `- **Status:** retired` in its
-own spec and in the parent's embedded summary. The file is **kept in
-place** so ids stay resolvable for history; `hsdd-checkpoint` excludes it
+own spec, and in the parent's embedded block of it when the parent has one.
+The file is **kept in place** so ids stay resolvable for history; `hsdd-checkpoint` excludes it
 from the atlas's active view. Contracts the node solely produced go to
 `retired` through `hsdd-reconcile`, where the live-consumer rule applies
 (a version with a remaining consumer is a checkpoint finding, not a
@@ -220,7 +224,7 @@ retirement). Never delete the spec file, and never reuse its id.
 
 **Touch.** Invoked as `touch {node}: {reason}`, change only what the
 invocation and the routed items name, in the node's own file and, when named,
-the parent's embedded summary of it. Never edit the node's `## Phase Plan`,
+the parent's copy of its lines. Never edit the node's `## Phase Plan`,
 except under the Citation touch paragraph; keep every id, the heading rule
 and the section order; record each change as a decision.
 
@@ -322,10 +326,12 @@ must not read the same fact twice. Short, plain and boring is the goal.
   candidate, append mode) appears only where a template puts it: as a field
   name, a field value or a section heading.
 - **Write an id bare, and list once where it is defined.** In the text an id
-  stands alone: "(US-1)", "D3", "ADR-002". The References list of the
-  document has one line for each kind of id that the document uses, with the
-  place where that kind is defined. A line gives the place only, never
-  whether the file exists yet. This skill says where the list sits.
+  stands alone: "(US-1)", "D3", "ADR-002". An id that this document defines,
+  such as one of its decisions or phases, needs nothing more. For each kind
+  of id that the document uses and another file defines, `## References` has
+  one line with the place. A line gives the place only, never whether the
+  file exists yet. `## References` is the last section of the document and
+  has no line for an id that the document does not use.
 
 Before:
 
@@ -340,11 +346,14 @@ After:
 >   - If the cart is empty, the page shows Catalog.
 >   - If the cart has items, the page shows Checkout.
 >   - If the stock service is unreachable, the page shows Catalog with an
->     error message (D3).
+>     error message (D3, ADR-002).
+
+D3 is a decision of the same document, so it has no line. Another file
+defines ADR-002, so the last section of the document has a line for it:
+
+> ## References
 >
-> References
->
-> - D1 to D4: the Decisions section of this document.
+> - ADR-002: `hsdd/adr/002-stock-service.md`.
 
 ## Node Spec Template
 
@@ -398,24 +407,34 @@ Write a section only when its last column holds:
 
 | Section | Holds | Written when |
 |---------|-------|--------------|
-| `## Overview` | A list of labelled items with no paragraph before it, then `### References` (shape below). | always |
-| `## Sources` | The source inventory of step 1. | at the root, when the input has source documents |
+| `## Overview` | A list of labelled items with no paragraph before it (shape below). | always |
 | `## Decomposition strategy` | The split that was chosen, the split that was rejected, and the reason, in at most three sentences. | only when the split is not one child per team or deploy target that the sources name, or when a second split was considered |
-| `## Child nodes` | The child-node table, then each child's header block. | the node is internal |
-| `## Dependency DAG` | The Mermaid diagram, then the edge table. | the node is internal |
-| `## Dev flow` | Which nodes run in parallel and which wait, one line per lane. | the node is internal |
-| `## Contract matrix` | One row per contract: kind, producer, consumers. | the node is internal |
+| `## Child nodes` | One table with a row per child: Node, Team, Purpose, Consumes, Produces, Spec file. | the node is internal |
+| `## Dependencies` | The Mermaid diagram, each edge labelled with its type and what it carries. Then the dev flow as a list, one line per lane: which nodes run in parallel and which wait. | the node is internal |
 | `## Decisions` | Proposed ADRs by id, and node-local `D{n}` entries. A `D{n}` entry states its rule in full, with any text it takes from a source document: `hsdd-config` copies the entry into phase contexts, which do not carry the sources. | any exist |
 | `## Open questions` | The table and detail subsections (format below). | any exist |
+| `## Sources` | The source inventory of step 1. | at the root, when the input has source documents |
+| `## References` | One line for each kind of id that the document uses and another file defines (rule below). | any such id is used |
 
 A split that follows the teams or deploy targets the sources name needs no
-explanation: the child-node table and the `Team` fields already state it.
-An integration node needs none either.
+explanation: the child-node table already states it. An integration node
+needs none either.
+
+**A parent states each fact about its children once.** It holds no copy of
+a child's field block, no edge table and no contract matrix. The child-node
+table and the diagram state the edges, the child's own file holds its field
+block, and `hsdd/contract/INDEX.md` lists each contract with its producer
+and its consumers. The table's Purpose, Consumes and Produces columns are
+the one copy that stays: a reviewer reads the split from the table, and
+`hsdd-reconcile` keeps the table equal to the child's field block. A child's
+Kind is in the child's own file only. A parent written before this rule keeps the sections it
+has: keep them true when you touch it, and do not add them to a new parent.
 
 **Shape of the Overview.** The Overview is a list of labelled items. No
 paragraph comes before the list. At the root the labels are Primary flows,
 Hard constraints, Success criteria and Assumptions. In any other node you
-choose the labels that fit, for example Screens, Rules and Limits. A flow is
+choose the labels that fit, for example Screens, Rules and Limits. Leave
+out a label that has nothing to say. A flow is
 named with the id of its user story and is not described again: the source
 document and the child node that owns it hold the detail. The list is at
 most about 150 words at the root and about 120 words in any other node.
@@ -431,24 +450,39 @@ most about 150 words at the root and about 120 words in any other node.
   - Prices in one currency.
 - **Success criteria:** A customer pays within 2 minutes of opening the cart.
 - **Assumptions:** The catalog does not change during a checkout.
+```
 
-### References
+**Sources and References end the document.** `## References` is the last
+section and follows Writing for the Reader. It covers the whole document,
+the phase plan included. At the root, `## Sources` sits directly above it
+and already places the ids of the source documents, and the child-node
+table places the child nodes, so the root's `## References` has no line for
+either:
 
-- US-1 to US-3, AC-1.1 to AC-3.2: `hsdd/context/prd-checkout.md`.
-- RFC §1 to §8: `hsdd/context/rfc-checkout.md`.
-- D1 to D3: the Decisions section of this document.
+```markdown
+## References
+
 - ADR-001, ADR-002: `hsdd/adr/`.
 - `checkout-api@v1`: `hsdd/contract/checkout-api.md`.
 ```
 
-`### References` is the References list of Writing for the Reader. It ends
-the Overview and covers the whole document, the phase plan included. It has
-one line for each kind of id that the document uses.
+A node below the root has no `## Sources` section, so its `## References`
+also has a line for each source document it cites:
+
+```markdown
+## References
+
+- US-1 to US-3, AC-1.1 to AC-3.2: `hsdd/context/prd-checkout.md`.
+- RFC §1 to §8: `hsdd/context/rfc-checkout.md`.
+- ADR-001: `hsdd/adr/`.
+- `checkout-api@v1`: `hsdd/contract/checkout-api.md`.
+- `checkout.backend`: `hsdd/spec/checkout.backend.md`.
+```
 
 **Headings in a standalone node spec file:** one `#` title (`# {node-id}:
 {Node Name}`), `##` for document sections; do not repeat the title as an
-inner `###` heading — the `###` form above is for embedding this block
-inside a parent document.
+inner `###` heading. The `###` heading of the template above appears only
+in a parent that was written with embedded child blocks.
 
 **Rendering rule.** Field blocks are bullet lists, never bare `**Field:**
 value` lines relying on soft line breaks; empty contract lists render
@@ -536,8 +570,14 @@ its words, whatever separator the project's prose rules put between them.
 - [ ] Every node has explicit consumed/produced contract ids.
 - [ ] Every node is testable in isolation (fixtures, mocks, schemas).
 - [ ] Every dependency edge is typed; parallel lanes are called out.
-- [ ] Each child is marked internal or leaf-parent.
-- [ ] Mermaid DAG matches the dependency table.
+- [ ] Each child is marked internal or leaf-parent in its own file.
+- [ ] Every edge of the diagram that carries a contract matches the Consumes
+      and Produces columns of the child-node table; an edge that carries no
+      contract says in its label what it carries.
+- [ ] A new parent holds no copy of a child's field block, no edge table and
+      no contract matrix.
+- [ ] `## References` is the last section, and it has no line for an id that
+      this document defines or does not use.
 - [ ] `conventions.md` exists/updated at the root.
 - [ ] The decomposition axis at each level matches ownership stated by the
       human, not assumed — no node is owned by two teams.
@@ -559,7 +599,8 @@ its words, whatever separator the project's prose rules put between them.
 - [ ] Where children exchange contracts, an integration node exists or the
       decision not to add one is stated in the parent (one line).
 - [ ] A graft kept every existing child id and touched only the new child's
-      file, the parent's summaries and the parent's DAG.
+      file, the parent's child-node table and the parent's diagram (and its
+      embedded child blocks, in a parent that has them).
 - [ ] A retired node's file is kept; its contracts' retirement went through
       `hsdd-reconcile`.
 - [ ] Promotion: the human confirmed before `- **Adopted:** promoted` was

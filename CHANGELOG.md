@@ -24,6 +24,13 @@ shape. No script changes.
 - A phase context written from now on has `## Node` where it had
   `## Where it sits`. A context already written is a record and is not
   rewritten.
+- A parent spec written from now on has no embedded child blocks, no edge
+  table and no contract matrix. An existing parent keeps them. The scripts
+  read a child's own file first, so both forms parse.
+- `hsdd-auto`'s step texts for a graft and a mid-level spec still speak of
+  the parent's embedded summaries. The specification pins those texts, so
+  they are unchanged; `hsdd-spec`'s own graft rule names the child-node
+  table.
 
 ### Added
 
@@ -38,14 +45,14 @@ shape. No script changes.
   - Behaviour is a full sentence with who acts and on what condition.
   - Words are common, and a word that gets its meaning from the project is
     introduced on its first use.
-  - An id is written bare, and a References list says once where each kind
-    of id is defined.
+  - An id is written bare. `## References`, the last section of the
+    document, says once where each kind of id from another file is defined.
 
   Each of the four skills gates on it.
-- **A References list** in every document that uses ids: `### References`
-  at the end of a node spec's Overview (it covers the phase plan too) and at
-  the end of an ADR's Context, and `## References` after a contract's
-  Validation.
+- **`## References`**, the last section of a node spec, an ADR and a
+  contract. It has one line for each kind of id that the document uses and
+  another file defines. An id that the document defines itself (a decision,
+  a phase) has no line. In a node spec it covers the phase plan too.
 
 ### Changed
 
@@ -64,12 +71,22 @@ shape. No script changes.
   paragraph before it: Primary flows, Hard constraints, Success criteria and
   Assumptions at the root, the writer's labels in any other node. It is at
   most about 150 words at the root and about 120 in any other node.
+- **A parent states each fact about its children once** (`hsdd-spec`). The
+  child-node table has the columns Node, Team, Purpose, Consumes, Produces
+  and Spec file, and the parent no longer copies each child's field block.
+  `## Dependencies` holds the diagram and the dev flow; the edge table and
+  the contract matrix are gone, because the table, the diagram and
+  `hsdd/contract/INDEX.md` already state them. `## Sources` moves to the
+  end, directly above `## References`, and its lines name the ids that each
+  source document defines. A parent written before this release keeps the
+  sections it has, and the skills keep them true. `hsdd-reconcile`'s
+  version ripple covers both forms.
 - **An ADR's sections have a shape** (`hsdd-adr`): Context is one short
-  paragraph followed by its References list, Decision opens with one
-  sentence that states the decision, Consequences is a list.
+  paragraph, Decision opens with one sentence that states the decision,
+  Consequences is a list.
 - **The phase context** (`hsdd-config`): the section that describes the
   phase's node is headed `## Node`, and a Scope written as a list is copied
-  into Goal as a list. Links also carries each References line that names a
+  into Goal as a list. Links also carries each `## References` line that names a
   source document, so a source id in the copied text (`AC-1.2`, `RFC §3`)
   has its place in the file.
 - **A node decision states its rule in full** (`hsdd-spec`), with any text

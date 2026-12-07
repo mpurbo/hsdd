@@ -82,10 +82,10 @@ edits governance files); this skill performs the semantic merge.
    header `Produces` or `Consumes` does not list, add it there. Then, for
    every node whose pending section this run drains, whether or not a
    version was added, make every spec above it that copies its header
-   match it: the parent's child-node table and its embedded summary of the
-   node (`Produces`, `Consumes`, and `Sources`, which append mode extends),
-   the parent's DAG (edge labels and edge table), and the root's contract
-   matrix. A change request that a node's `Sources` gained joins the root's
+   match it: the parent's child-node table and the edge labels of its
+   diagram, and, in a tree that has them, the parent's embedded summary of
+   the node (`Produces`, `Consumes`, and `Sources`, which append mode
+   extends), its edge table and the root's contract matrix. A change request that a node's `Sources` gained joins the root's
    `## Sources` in that section's own entry form: its path, the authority
    its intake record gives, and one line on what it governs. The header
    lists every version the node's phases name, so an earlier version stays.

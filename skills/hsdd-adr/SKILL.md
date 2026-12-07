@@ -79,6 +79,10 @@ Use provider X with rotating asymmetric keys.
 
 ## Alternatives considered            # optional
 - Provider Y: rejected because ...
+
+## References
+- RFC §4: `hsdd/context/rfc-auth.md`
+- `auth-token@v1`: `hsdd/contract/auth-token.md`
 ```
 
 Keep `## Decision` and `## Consequences` clean and self-contained: `hsdd-config`
@@ -88,12 +92,12 @@ injects only those two sections into a phase context. Deliberation belongs in
 **Shape of the sections.** `## Context` states the problem, the constraint
 that forces a decision, and what the decision affects, in one short
 paragraph. The decision ids of an unattended run follow as a list, one per
-item, each saying what it covers. `## Context` ends with `### References`,
-the References list of Writing for the Reader: one line for each kind of id
-that the ADR uses, with the place where that kind is defined. `## Decision`
+item, each saying what it covers. `## Decision`
 opens with one sentence that states the decision. When the decision has
 several parts, they follow as a numbered list, one rule per item.
-`## Consequences` is a list, one consequence per item.
+`## Consequences` is a list, one consequence per item. `## References` is
+the last section of the ADR and follows Writing for the Reader: one line for
+each kind of id that the ADR uses and another file defines.
 
 `id`, `status`, `affects`, and `date` are always present. Omit `supersedes` /
 `superseded_by` (and `## Alternatives considered`) when empty.
@@ -137,10 +141,12 @@ must not read the same fact twice. Short, plain and boring is the goal.
   candidate, append mode) appears only where a template puts it: as a field
   name, a field value or a section heading.
 - **Write an id bare, and list once where it is defined.** In the text an id
-  stands alone: "(US-1)", "D3", "ADR-002". The References list of the
-  document has one line for each kind of id that the document uses, with the
-  place where that kind is defined. A line gives the place only, never
-  whether the file exists yet. This skill says where the list sits.
+  stands alone: "(US-1)", "D3", "ADR-002". An id that this document defines,
+  such as one of its decisions or phases, needs nothing more. For each kind
+  of id that the document uses and another file defines, `## References` has
+  one line with the place. A line gives the place only, never whether the
+  file exists yet. `## References` is the last section of the document and
+  has no line for an id that the document does not use.
 
 Before:
 
@@ -155,11 +161,14 @@ After:
 >   - If the cart is empty, the page shows Catalog.
 >   - If the cart has items, the page shows Checkout.
 >   - If the stock service is unreachable, the page shows Catalog with an
->     error message (D3).
+>     error message (D3, ADR-002).
+
+D3 is a decision of the same document, so it has no line. Another file
+defines ADR-002, so the last section of the document has a line for it:
+
+> ## References
 >
-> References
->
-> - D1 to D4: the Decisions section of this document.
+> - ADR-002: `hsdd/adr/002-stock-service.md`.
 
 ## Numbering and Filename
 
