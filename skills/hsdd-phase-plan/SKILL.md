@@ -168,6 +168,53 @@ phase that consumes it, and the plan's first line after the summary table
 names the policy it followed.
 
 
+## Writing for the Reader
+
+Two readers use this document. An agent builds from it. An engineer reviews
+it first, and you write for the engineer. That engineer breaks work into
+tickets by hand, reads English as a second language, and has not read this
+skill, the source documents, or the conversation that produced the document.
+Each sentence must be clear to that engineer on the first reading. Plain and
+boring is the goal.
+
+- **Use common words.** Choose the word an engineer writes in a ticket:
+  "when the backend is unreachable", "use", "because". A term of this method
+  (axis, leaf-parent, sizing floor, merge candidate, append mode) appears
+  only where a template puts it: as a field name, a field value or a section
+  heading.
+- **Write full sentences that say one thing.** Each sentence has a subject
+  and a verb. A deliverable or a step starts with its verb: "Create the
+  `web/` package." When a sentence needs a semicolon or a second
+  parenthesis, split it into two sentences.
+- **Put cases, conditions and steps in a list.** Each item is a full
+  sentence: "If the cart is empty, the page shows Catalog."
+- **Say where a reference is defined.** On its first use in a section, an id
+  comes with its place: "D3 in the Decisions section below", "ADR-002
+  (`hsdd/adr/002-time-model.md`)", "AC-5.3 of the PRD". A source citation
+  goes at the end of the sentence it supports.
+- **Write only what the reader does not have yet.** Test each sentence: does
+  the engineer learn something that the fields, tables and diagrams of this
+  document, and ordinary engineering practice, do not already tell them?
+  Delete a sentence that fails the test. Leave out a section that a template
+  marks as conditional when nothing in it passes the test. More length in
+  plain sentences is fine. A short text that the reader must decode is not.
+
+Before:
+
+> Two views and no router: the page is a function of the cart value (an
+> empty cart shows Catalog, a filled cart shows Checkout, except while stock
+> cannot be read: see D3).
+
+After:
+
+> The page has two views and no router. The cart decides which view is
+> shown.
+>
+> - If the cart is empty, the page shows Catalog.
+> - If the cart has items, the page shows Checkout.
+> - If the stock service is unreachable, the page shows Catalog with an
+>   error message. See D3 in the Decisions section below.
+
 ## Phase Summary Table
 
 The `## Phase Plan` section of the node spec opens with a summary table, one
@@ -200,7 +247,9 @@ consistently throughout the plan.
   contracts, or "none"
 - **Produces:** [contract-id@version, ...], or "none"
 - **Governed by:** [ADR-NNN, ...]            (omit when empty)
-- **Scope:** concrete, verifiable deliverable
+- **Scope:**
+  - {one deliverable, as a full sentence that starts with a verb}
+  - {the next deliverable}
 - **Size estimate:** ~N files (~N lines), <= 8 OpenSpec tasks
 - **Gate:** exact command, or "node default" (see node-level default gate)
 - **Verification:** 1-3 lines of intent: what a human should confirm works
@@ -209,6 +258,18 @@ consistently throughout the plan.
 - **Collides with:** [phase-ids]             (omit when none)
 - **Dependencies:** which prior phases, and what specifically (contracts only)
 ```
+
+**Scope is a list of deliverables.** Each item is a concrete, verifiable
+deliverable, written as a full sentence that starts with a verb: "Create the
+`web/` package with React 19, TypeScript and Vite." "Add the API client with
+`signIn(username, password)` and `fetchProfile(token)`." A rule about a
+deliverable is a second sentence in the same item: "The client decides its
+result by the status and `error.code`, never by the message." A phase with
+one deliverable has one item. Each item stays on one line of the file, not
+wrapped, so that the summary page shows the list as a list. When the Scope
+must name an intake record, a finding id or a commit sha (Change Requests
+and Append Mode, below), that is the last item: "This phase is planned per
+hsdd/management/2026-10-10-intake-payout-scheduling.md."
 
 **Verification is a description, not a document.** The plan's only output is
 the phase sections in `hsdd/spec/{node-id}.md`. Never create files under
@@ -297,7 +358,11 @@ the control knob for context, tokens, time, and quality.
 
 When a merge-candidate pair is kept split, record the reason in one line —
 in the kept phase's section or a short note under the summary table. A plan
-with no merge-candidate pairs records nothing.
+with no merge-candidate pairs records nothing. The line names the two
+phases, says that they stay separate, and gives the reason in the reviewer's
+words: "Phases 6 and 7 stay separate. Together they would be about 710
+lines and 13 tasks, too much for one review." It describes the plan as it
+is, not the drafts that led to it.
 
 ## Change Requests
 
@@ -442,6 +507,11 @@ When your arguments contain `--unattended {step}`, you run as step
 - [ ] The phase dependency graph is included as a Mermaid flowchart and matches the Dependencies fields.
 - [ ] Summary table opens the section and matches the phase sections.
 - [ ] Field blocks are bullet lists; empty lists say "none".
+- [ ] Every Scope is a list of deliverables: each item a full sentence that
+      starts with a verb, on one line of the file.
+- [ ] The text follows Writing for the Reader: common words, full
+      sentences, cases and steps as lists, every reference with its place,
+      and no sentence that repeats a field, a table or a diagram.
 - [ ] Every contingent phase names the OQ id it waits on; no contingency
             without a minted OQ.
 - [ ] The plan names the ordering policy it followed, matching the

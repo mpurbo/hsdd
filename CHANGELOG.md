@@ -7,6 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Documents an engineer can read. Reviewers of generated specs, phase plans
+and phase contexts reported statements of the obvious, compressed sentences,
+references that did not say where they were defined, and headings in the
+method's own words. The four skills that write those documents now write for
+a named reader, and three templates change shape. No script changes.
+
+### Upgrading
+
+- Reinstall the thirteen skills. No existing artifact is rewritten.
+- Documents written from now on follow the new rules. A plan appended to an
+  existing node spec writes the Scope of its new phases as a list; phases
+  already in the plan keep their Scope as written.
+- A phase context written from now on has `## Node` where it had
+  `## Where it sits`. A context already written is a record and is not
+  rewritten.
+
+### Added
+
+- **Writing for the Reader**, one section carried word for word by
+  `hsdd-spec`, `hsdd-phase-plan`, `hsdd-adr` and `hsdd-contract`. It names
+  the reader (an engineer who breaks work into tickets by hand, reads
+  English as a second language, and has not read the skill, the sources or
+  the conversation) and gives five rules: common words, full sentences that
+  say one thing, cases and steps as lists, every reference with its place,
+  and only what the reader does not have yet. Each of the four skills gates
+  on it.
+- The user's guide section "How the documents are written".
+
+### Changed
+
+- **A phase's Scope is a list of deliverables** (`hsdd-phase-plan`): each
+  item a full sentence that starts with a verb, on one line of the file. The
+  scripts that read a phase's field block already take this form, and the
+  plan page shows it as a list.
+- **A node spec's sections are a table** (`hsdd-spec`) that says what each
+  section holds and when it is written. `## Decomposition strategy` is
+  written only when the split is not one child per team or deploy target
+  that the sources name, or when a second split was considered. Purpose is
+  one sentence of at most 25 words.
+- **An ADR's sections have a shape** (`hsdd-adr`): Context is one short
+  paragraph followed by its citations as a list, Decision opens with one
+  sentence that states the decision, Consequences is a list.
+- **The phase context** (`hsdd-config`): the section that describes the
+  phase's node is headed `## Node`, and a Scope written as a list is copied
+  into Goal as a list.
+- A phase plan's note on two phases kept separate is written in the
+  reviewer's words and describes the plan as it is.
+
 ## [0.13.1] - Unreleased
 
 A sweep tells the work of a phase from a small fix. Under 0.13.0 the only link

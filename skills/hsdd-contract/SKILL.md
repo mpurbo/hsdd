@@ -96,6 +96,53 @@ it. Each bullet under `## Guarantees / invariants` opens `G{n}:` so fixtures
 and phase gates can cite one guarantee by id. The `Breaking:` line under
 `## Versioning` names what counts as breaking for this contract.
 
+## Writing for the Reader
+
+Two readers use this document. An agent builds from it. An engineer reviews
+it first, and you write for the engineer. That engineer breaks work into
+tickets by hand, reads English as a second language, and has not read this
+skill, the source documents, or the conversation that produced the document.
+Each sentence must be clear to that engineer on the first reading. Plain and
+boring is the goal.
+
+- **Use common words.** Choose the word an engineer writes in a ticket:
+  "when the backend is unreachable", "use", "because". A term of this method
+  (axis, leaf-parent, sizing floor, merge candidate, append mode) appears
+  only where a template puts it: as a field name, a field value or a section
+  heading.
+- **Write full sentences that say one thing.** Each sentence has a subject
+  and a verb. A deliverable or a step starts with its verb: "Create the
+  `web/` package." When a sentence needs a semicolon or a second
+  parenthesis, split it into two sentences.
+- **Put cases, conditions and steps in a list.** Each item is a full
+  sentence: "If the cart is empty, the page shows Catalog."
+- **Say where a reference is defined.** On its first use in a section, an id
+  comes with its place: "D3 in the Decisions section below", "ADR-002
+  (`hsdd/adr/002-time-model.md`)", "AC-5.3 of the PRD". A source citation
+  goes at the end of the sentence it supports.
+- **Write only what the reader does not have yet.** Test each sentence: does
+  the engineer learn something that the fields, tables and diagrams of this
+  document, and ordinary engineering practice, do not already tell them?
+  Delete a sentence that fails the test. Leave out a section that a template
+  marks as conditional when nothing in it passes the test. More length in
+  plain sentences is fine. A short text that the reader must decode is not.
+
+Before:
+
+> Two views and no router: the page is a function of the cart value (an
+> empty cart shows Catalog, a filled cart shows Checkout, except while stock
+> cannot be read: see D3).
+
+After:
+
+> The page has two views and no router. The cart decides which view is
+> shown.
+>
+> - If the cart is empty, the page shows Catalog.
+> - If the cart has items, the page shows Checkout.
+> - If the stock service is unreachable, the page shows Catalog with an
+>   error message. See D3 in the Decisions section below.
+
 ## Provisional Phase Ids and the Writer Rule
 
 `produced_by` and `consumers` usually start as guesses (the first phase of
@@ -392,6 +439,9 @@ to it" reads "in this step's changes".
 - [ ] `consumers` lists phase ids that consume this version now; migrated ones are under `former_consumers`, never deleted.
 - [ ] The Interface section is concrete enough to mock against.
 - [ ] At least one guarantee/invariant is stated.
+- [ ] The text follows Writing for the Reader: common words, full
+      sentences, cases and steps as lists, every reference with its place,
+      and no sentence that repeats a field, a table or a diagram.
 - [ ] A breaking change bumped the version in a new file beside the old one
       (`{slug}.v{n}.md`, its schema and fixtures likewise), and its migration
       note names the mode; under `lockstep` the old version is `deprecated`

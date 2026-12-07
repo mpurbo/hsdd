@@ -658,8 +658,10 @@ function contextDocView(s) {
     ${lands}
     ${doc("hsdd-context/acme.backend.auth.2.md", "the generic phase context (abridged)", `<span class="h"># Current Phase: acme.backend.auth.2 - Token issuance (provider X)</span>
 <span class="h">## Goal</span>
-Issue JWTs on login via provider X; sign, set claims, handle errors.
-<span class="h">## Where it sits</span>
+- Issue a JWT on login through provider X.
+- Sign the token and set its claims as auth-token@v1 defines them.
+- Return the contract's error when provider X rejects the login.
+<span class="h">## Node</span>
 - Node: acme.backend.auth · Sign merchants in and issue the tokens
   other nodes verify.
 - Owns: login, token issuance, sessions

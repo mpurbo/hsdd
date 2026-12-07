@@ -116,7 +116,7 @@ filled; everything else is literal.
 ## Goal
 {the phase's Scope value, verbatim}
 
-## Where it sits
+## Node
 - Node: {node-id} · {the node's Purpose value, verbatim}
 - Owns: {Owns, verbatim}
 - Does not own: {Does not own, verbatim}
@@ -190,6 +190,10 @@ replaced by the plan's default gate command in backticks}
 
 **Filling it:**
 
+- **Goal:** the phase's Scope value. When the Scope is a list, its items
+  are copied as a list that starts at the left margin, each item verbatim.
+  A node field whose value is a nested list keeps its items as a nested
+  list under its line in the context's `## Node` section.
 - **Node fields** come from the node's own spec file (`hsdd/spec/{node-id}.md`):
   its field block, under `## Node` or directly under the title. When the file
   has no field block, use the `### {node-id}: …` block embedded in the parent's

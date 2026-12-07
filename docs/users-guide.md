@@ -227,6 +227,36 @@ once per implementation repo. Never give a second repo its own
 
 ---
 
+### How the documents are written
+
+The four skills that write specs, phase plans, ADRs and contracts write for
+one reader: an engineer who breaks work into tickets by hand, reads English
+as a second language, and has not read the skill, the sources or the
+conversation. Each of those skills carries the same section, Writing for the
+Reader, with five rules:
+
+- Use common words. A term of the method appears only as a field name, a
+  field value or a section heading.
+- Write full sentences that say one thing.
+- Put cases, conditions and steps in a list.
+- Say where a reference is defined, for example "D3 in the Decisions
+  section below".
+- Write only what the reader does not have yet. A sentence that repeats a
+  field, a table or a diagram is deleted.
+
+Three shapes follow from these rules:
+
+- A phase's `Scope` is a list of deliverables. Each item is a full sentence
+  that starts with a verb.
+- A node spec has a `## Decomposition strategy` section only when the split
+  is not one child per team or deploy target, or when a second split was
+  considered.
+- An ADR's `## Decision` opens with one sentence that states the decision.
+
+When a document is hard to read, name the rule it breaks in your review.
+The rules apply to documents written after the upgrade. Documents already
+written are not rewritten.
+
 ## Example 1: A simple project (single level)
 
 *In the interactive guide:* [Decompose](guide/index.html#tree-1) · [Plan phases](guide/index.html#phases-1)
@@ -491,9 +521,11 @@ The phase switch injects only what `auth.2` needs. The OpenSpec session for
   # Current Phase: acme.backend.auth.2 - Token issuance (provider X)
 
   ## Goal
-  Issue JWTs on login via provider X; sign, set claims, handle errors.
+  - Issue a JWT on login through provider X.
+  - Sign the token and set its claims as auth-token@v1 defines them.
+  - Return the contract's error when provider X rejects the login.
 
-  ## Where it sits
+  ## Node
   - Node: acme.backend.auth · Sign merchants in and issue the tokens other nodes verify.
   - Owns: login, token issuance, sessions
   - Does not own: merchant profiles, billing
@@ -503,7 +535,10 @@ The phase switch injects only what `auth.2` needs. The OpenSpec session for
   - **Consumes:** none
   - **Produces:** auth-token@v1
   - **Governed by:** ADR-001
-  - **Scope:** Issue JWTs on login via provider X; sign, set claims, handle errors.
+  - **Scope:**
+    - Issue a JWT on login through provider X.
+    - Sign the token and set its claims as auth-token@v1 defines them.
+    - Return the contract's error when provider X rejects the login.
   - **Size estimate:** ~6 files (~400 lines), <= 6 OpenSpec tasks
   - **Gate:** `cargo test` plus contract replay for auth-token
   - **Verification:** a sandbox login returns a token whose claims match auth-token@v1
