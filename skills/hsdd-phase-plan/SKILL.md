@@ -365,7 +365,9 @@ same node is named by its phase id, with what this phase takes from it.
 Another node is named by what the phase relies on from it (a contract, or
 the decision that a `hard` edge names) and what that node must have
 shipped. Phases of one node depend on each other without a contract, so
-the field is not limited to contracts.
+the field is not limited to contracts. The field names a phase that this
+phase takes something from directly, and not one that it reaches only
+through another phase.
 
 **`## Sources` stays last.** When the node spec has a `## Sources` section
 (a root that is planned as one node), write the plan's sections before it.
@@ -403,7 +405,12 @@ that validates the phase's real output against
 for a later version, as its Validation section names). When the
 project has no such command yet, the phase's Scope includes creating it and
 the Gate names it. A `Gate` of `node default` on a producing phase reads
-``node default plus contract replay for {slug}: `{command}` ``. Consuming phases test
+``node default plus contract replay for {slug}: `{command}` ``. The replay
+command may run inside the test process: it reproduces every fixture,
+including a case that the contract's Replay marks as not replayable in
+another process. `Produces` goes on the phase whose real output the
+fixtures are replayed against, not on an earlier phase that only declares
+the types. Consuming phases test
 against those fixtures, never against hand-rolled mocks. A phase that works
 with a contract it neither consumes nor produces (a replay rig built ahead
 of the producing phase) names it as `{contract-id}@{version}` in its Scope;
@@ -461,9 +468,9 @@ When a merge-candidate pair is kept split, record the reason in one line —
 in the kept phase's section or a short note under the summary table. A plan
 with no merge-candidate pairs records nothing. The line names the two
 phases, says that they stay separate, and gives the reason in the reviewer's
-words: "Phases 6 and 7 stay separate. Together they would be about 710
-lines and 13 tasks, too much for one review." It describes the plan as it
-is, not the drafts that led to it.
+words: "Phases 6 and 7 stay separate. Phase 7 changes how passwords are
+stored, and that change is reviewed on its own." It describes the plan as
+it is, not the drafts that led to it.
 
 ## Change Requests
 
@@ -527,7 +534,8 @@ adds phase sections before that heading and nodes to the graph.
 
 The graph is a Mermaid flowchart: one node per phase labeled
 `{phase-id}<br/>{short name}`; edges are logical dependencies only
-(contention is carried by `Collides with`, not drawn); cross-node
+(contention is carried by `Collides with`, not drawn); a node draws what
+its own phases wait for and no edge to a node that consumes from it; cross-node
 dependencies appear as **dashed** edges with the dependency named on the
 edge label. The node at the other end of a dashed edge is labelled with
 the other node's id, or with the producing phase's id when a contract's
@@ -613,9 +621,10 @@ When your arguments contain `--unattended {step}`, you run as step
       parallel lane, isolated risk).
 - [ ] Contract ids are defined before the phase that implements them.
 - [ ] A phase that consumes another node's contract is testable against
-      that contract's fixtures before the producing node ships. A phase
-      that depends on an earlier phase of its own node, or on a `hard`
-      edge, names it in Dependencies.
+      that contract's fixtures before the producing node ships, unless a
+      `hard` edge to that node makes the phase wait for it. A phase that
+      depends on an earlier phase of its own node, or on a `hard` edge,
+      names it in Dependencies.
 - [ ] No phase couples to another phase's internals.
 - [ ] Each phase has a concrete gate, a verification description, and a review tier.
 - [ ] The phase dependency graph is included as a Mermaid flowchart and matches the Dependencies fields.

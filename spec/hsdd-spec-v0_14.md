@@ -707,11 +707,17 @@ that names the ordering policy says that the node has one phase and why.
   and the checklist say "tasks". A Size estimate that says "OpenSpec tasks"
   stays valid and is read the same way.
 - A producing phase whose gate is the node default reads
-  ``node default plus contract replay for {slug}: `{command}` ``.
+  ``node default plus contract replay for {slug}: `{command}` ``. The
+  replay command may run inside the test process: it reproduces every
+  fixture, including a case that the contract's Replay marks as not
+  replayable in another process. `Produces` goes on the phase whose real
+  output the fixtures are replayed against, not on an earlier phase that
+  only declares the types.
 - **Dependencies** names earlier phases of the same node by phase id, and
   another node by what the phase relies on from it. Phases of one node
   depend on each other without a contract, so the field is not limited to
-  contracts.
+  contracts. The field names a phase that this phase takes something from
+  directly, and not one that it reaches only through another phase.
 
 ### 6.6 The summary table and the graph
 
@@ -728,6 +734,8 @@ that names the ordering policy says that the node has one phase and why.
   parsed.
 - An empty cell reads `none`. A cell that holds the dash of the earlier
   template stays valid and is read as empty.
+- A node draws what its own phases wait for, and no edge to a node that
+  consumes from it.
 - The far end of a dashed edge is labelled with the other node's id, or
   with the id of its producing phase when `produced_by` gives it with
   `phase_ids: final`.
@@ -752,9 +760,10 @@ dependency graph.
 - [ ] Each phase has <= 8 tasks (split if more; a retro phase is exempt,
       since it records work already done).
 - [ ] A phase that consumes another node's contract is testable against
-      that contract's fixtures before the producing node ships. A phase
-      that depends on an earlier phase of its own node, or on a `hard`
-      edge, names it in Dependencies.
+      that contract's fixtures before the producing node ships, unless a
+      `hard` edge to that node makes the phase wait for it. A phase that
+      depends on an earlier phase of its own node, or on a `hard` edge,
+      names it in Dependencies.
 - [ ] The summary table's Depends on cells name phase ids or `none`, and
       every dependency on another node is in a Dependencies field and on a
       dashed edge of the graph.
@@ -768,9 +777,11 @@ item stands.
 
 The line of v0.10.0 §7.2 that records why two merge candidates stay
 separate names the two phases, says that they stay separate, and gives the
-reason in the reviewer's words: "Phases 6 and 7 stay separate. Together
-they would be about 710 lines and 13 tasks, too much for one review." It
-describes the plan as it is, not the drafts that led to it.
+reason in the reviewer's words: "Phases 6 and 7 stay separate. Phase 7
+changes how passwords are stored, and that change is reviewed on its own."
+It describes the plan as it is, not the drafts that led to it. A pair that
+together would not fit one review is not a merge candidate and gets no
+line.
 
 ---
 
