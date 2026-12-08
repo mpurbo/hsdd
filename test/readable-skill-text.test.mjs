@@ -708,7 +708,8 @@ test("9.3 the Decisions section also takes an ADR that an inlined text names", (
 test("9.6 dependency phase: what the switch's step 5 checks", () => {
   for (const s of [
     "A dependency phase is a phase id that the phase's Dependencies field or its Depends on cell names.",
-    "When Dependencies names a node that this phase waits for, the dependency phases are every phase of that node over a `hard` edge, and otherwise the phases of that node in the `produced_by` of each contract that this phase consumes from it. A node that the field names only to say that it need not have shipped is not a dependency.",
+    "When Dependencies names a node that this phase waits for, the dependency phases are every phase of that node over a `hard` edge, and otherwise the phases of that node in the `produced_by` of each contract that this phase consumes from it.",
+    "A node that the field names only to say that it need not have shipped is not a dependency.",
     "The edges between two nodes are the ones the Dependencies section of their parent's spec declares.",
     "That holds when the field says so for the gate, even if the Verification line uses that node once it has shipped.",
     "A merged branch is a branch of that phase merged into the main line; where phases are built on the main line itself, the verification doc alone decides.",
