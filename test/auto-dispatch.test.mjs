@@ -524,7 +524,7 @@ test("owner text renders verbatim, braces included", () => {
 test("prose rules name banned characters by code point, never the character", () => {
   const config = baseConfig({
     prose_rules: {
-      banned_chars: ["\u2014", "\u2026", "\u2603"], banned_phrases: ["leverage", "wait\u2026 what"], token_forms: { empty_cell: "none", id_separator: ":" },
+      banned_chars: ["\u2014", "\u2026", "\u2603"], banned_phrases: ["leverage", "wait\u2026 what"], token_forms: { empty_cell: "none", id_separator: ":", source_separator: "-" },
     },
   });
   const dir = planRepo("00-empty", { config });
@@ -538,6 +538,7 @@ test("prose rules name banned characters by code point, never the character", ()
   assert.ok(rules.includes("\"wait<U+2026 HORIZONTAL ELLIPSIS> what\""), "a banned character inside a phrase is written by name");
   assert.ok(rules.includes("`none` for an empty table cell or list"), rules);
   assert.ok(rules.includes("`:` between an id and its title in a heading"), rules);
+  assert.ok(rules.includes("`-` between the path, authority and scope of a one-line entry of a root `## Sources`"), rules);
   assert.ok(!text.includes("\u2014") && !text.includes("\u2026") && !text.includes("\u2603"), "the characters themselves never appear");
 });
 
@@ -788,6 +789,20 @@ test("facts resolve {id}@v{n} to that version's file", () => {
   const phase = factsOf2(files, "phase-plan-append", "shop.web.app");
   assert.ok(phase.includes("Consumes `order-api@v2` (hsdd/spec/shop.web.app.md); contract `order-api` is at version v2, status draft, phase_ids provisional, validation schema hsdd/contract/schema/order-api.v2.schema.json, fixture hsdd/contract/fixture/order-api.v2/ (hsdd/contract/order-api.v2.md)"), phase.join("\n"));
   assert.ok(phase.includes("Consumes `order-api@v1` (hsdd/spec/shop.web.app.md); contract `order-api` is at v2; its v1 file has status stable, phase_ids final, validation schema hsdd/contract/schema/order-api.schema.json, fixture hsdd/contract/fixture/order-api/ (hsdd/contract/order-api.md)"), phase.join("\n"));
+});
+
+// v0.14.0 §12.3: the two printed lines for a node with no embedded child block above it.
+test("a parent with no embedded child block of the node, and the root, print the lines of v0.14.0 §12.3", () => {
+  const shop = readFileSync(join(HERE, "fixtures/auto/tree/04-mid/hsdd/spec/shop.md"), "utf8");
+  const noBlock = shop.replace(/### shop\.web: Web App\n[\s\S]*?\n## Dependency DAG/, "## Dependency DAG");
+  assert.notEqual(noBlock, shop);
+  const web = factsOf2({ "hsdd/spec/shop.md": noBlock }, "spec-touch", "shop.web");
+  assert.ok(web.includes("Parent `shop` names `shop.web` in **Decomposes into:** and holds no embedded child block of it: its row is in the parent's `## Child nodes` table (hsdd/spec/shop.md)"), web.join("\n"));
+  // a parent that still embeds the block is quoted as before
+  const api = factsOf2({ "hsdd/spec/shop.md": noBlock }, "spec-touch", "shop.api");
+  assert.ok(api.includes("Parent `shop` embeds `shop.api` under `### shop.api: Order API` (hsdd/spec/shop.md)"), api.join("\n"));
+  const root = factsOf2({}, "spec-touch", "shop");
+  assert.ok(root.includes("`shop` is the root: it has no parent (hsdd/spec/shop.md)"), root.join("\n"));
 });
 
 test("contract facts for an id list every version file; a version target names its own", () => {

@@ -41,11 +41,14 @@ Each line names its file; check it there before relying on it.
 
 follow the skill's phase record and plan document templates exactly; they are
 the format. Read the node's own spec, its contracts, its ADRs and
-`conventions.md`. **Do not open another node's `## Phase Plan` or pending
+`conventions.md`, and, for each edge of the node in its parent's
+`## Dependencies` that carries no contract, the decision or ADR that the edge
+label names. **Do not open another node's `## Phase Plan` or pending
 section**, for format or anything else (v0.10.0 §8.3). Every gate of a
 producing phase replays the contracts it produces. Emit `confirm`, `amend` and
-`request` entries in the pending section. A gap in a consumed contract that
-changes which phases exist is a `shape` stop.
+`request` entries in the pending section, and a `note` that opens `needs from`
+for a fact of a sibling that nothing states. A gap in a consumed contract, or
+such a fact, that changes which phases exist is a `shape` stop.
 
 ### Done when
 

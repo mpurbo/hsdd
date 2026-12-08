@@ -8,6 +8,7 @@ import { RenderError, renderTemplate, slotNames } from "../skills/hsdd-auto/scri
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TEMPLATES = join(HERE, "..", "skills", "hsdd-auto", "scripts", "templates");
 const SPEC = readFileSync(join(HERE, "..", "spec", "hsdd-spec-v0_11.md"), "utf8");
+const SPEC14 = readFileSync(join(HERE, "..", "spec", "hsdd-spec-v0_14.md"), "utf8");
 const KINDS = ["root-spec", "mid-level-spec", "graft", "promote", "spec-touch", "adr", "adr-update", "contract", "contract-touch",
   "citation-touch", "phase-plan", "phase-plan-append", "reconcile", "align", "intake"];
 const stepTemplate = (k) => readFileSync(join(TEMPLATES, "steps", `${k}.md`), "utf8");
@@ -28,8 +29,12 @@ test("the preamble is Appendix B verbatim", () => {
 
 const C1 = SPEC.split("### C.1 The common skeleton")[1].split("````markdown\n")[1].split("\n````")[0];
 const C3 = SPEC.split("### C.3 Instructions per kind")[1].split("### C.4")[0];
+// v0.14.0 §12.2 replaces five of the C.3 texts; the other ten stand.
+const V14_KINDS = ["root-spec", "mid-level-spec", "graft", "citation-touch", "phase-plan"];
+const S12_2 = SPEC14.split("### 12.2 Step texts")[1].split("### 12.3")[0];
 const c3Of = (kind) => {
-  const p = C3.split(/\n\s*\n/).find((x) => x.trim().startsWith(`**\`${kind}\`**`));
+  const src = V14_KINDS.includes(kind) ? S12_2 : C3;
+  const p = src.split(/\n\s*\n/).find((x) => x.trim().startsWith(`**\`${kind}\`**`));
   return /Default invocation: "(.*?)" What to do: (.*?) Done when: (.*)$/.exec(flat(p));
 };
 // The spec writes `G{n}` literally; as a template it must be the doubled form, or it is a slot.

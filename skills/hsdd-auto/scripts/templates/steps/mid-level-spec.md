@@ -41,8 +41,9 @@ Each line names its file; check it there before relying on it.
 
 apply `hsdd-spec`'s rule for when to stop recursing; either decompose into
 children with one file each, or mark the node `leaf-parent` and say why. When
-the result changes what the parent's embedded summary or DAG says, route an
-`insert-step` for a `spec-touch` on the parent.
+the result changes what the parent's child-node table or dependency diagram
+says, or its embedded child block of the node in a parent that has one, route
+an `insert-step` for a `spec-touch` on the parent.
 
 ### Done when
 

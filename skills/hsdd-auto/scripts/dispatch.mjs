@@ -121,7 +121,7 @@ const TOKEN_USE = {
   empty_cell: "for an empty table cell or list",
   id_separator: "between an id and its title in a heading",
   reason_separator: "before a `Collides with` reason",
-  source_separator: "between the path, authority and scope of a root `## Sources` line",
+  source_separator: "between the path, authority and scope of a one-line entry of a root `## Sources`",
 };
 
 // Unicode names of the characters a prose rule usually bans: dashes, quotes, spaces and other

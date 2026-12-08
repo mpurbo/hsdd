@@ -40,18 +40,21 @@ Each line names its file; check it there before relying on it.
 ### What to do
 
 follow `hsdd-spec` at the root. Write the root spec and one spec file per
-child. Name every contract on an edge by id; propose ADRs for cross-cutting
-decisions; mint open questions in the node that owns them. Seed
-`conventions.md` with the coding method, ordering policy and teams lines the
-owner facts give. List every source in `## Sources` with the authority
-`run.yaml` gives it, deciding and recording one where it is absent, and mark
+child. Name every contract on an edge by id, and for an edge that carries no
+contract write the decision, or propose the ADR, that states what it carries;
+propose ADRs for cross-cutting decisions; mint open questions in the node that
+owns them. Seed `conventions.md` with the coding method, ordering policy and
+teams lines the owner facts give. List every source in `## Sources`, the last
+section, in the skill's form, with the authority `run.yaml` gives it, deciding
+and recording one where it is absent, and with the ids it defines, and mark
 each informative source with the skill's phrase "informative only, not
 decomposed".
 
 ### Done when
 
 - The root spec and every child's file exist; `conventions.md` exists; every
-  edge names its contract id.
+  edge names its contract id, or the decision or ADR that states what it
+  carries.
 - Your report validates and lists every routed item above in `closes`.
 - `node hsdd/scripts/auto/gate.mjs --step {step}` passes. You may run it
   yourself before ending.
