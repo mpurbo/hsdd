@@ -70,8 +70,10 @@ edits governance files); this skill performs the semantic merge.
 3. **Detect collisions before applying anything.** Group entries by contract
    id. A collision is: two nodes claiming the same artifact or package,
    contradictory `confirm` entries, an `amend` conflicting with another node's
-   assumption, or a `request` assumption that conflicts with another node's
-   entry. Present each collision with both sides quoted; never auto-pick a
+   assumption, a `request` assumption that conflicts with another node's
+   entry, or a `note` that opens `needs from` whose fact the named node's
+   spec, an ADR or that node's plan states differently (step 10). Present
+   each collision with both sides quoted; never auto-pick a
    winner. After the human decides, update the losing node's plan (its entry
    and any phase scope that assumed otherwise) to match.
 4. **Apply `confirm` entries** to contract frontmatter (`produced_by`,
@@ -82,12 +84,14 @@ edits governance files); this skill performs the semantic merge.
    header `Produces` or `Consumes` does not list, add it there. Then, for
    every node whose pending section this run drains, whether or not a
    version was added, make every spec above it that copies its header
-   match it: the parent's child-node table and the edge labels of its
-   diagram, and, in a tree that has them, the parent's embedded summary of
-   the node (`Produces`, `Consumes`, and `Sources`, which append mode
-   extends), its edge table and the root's contract matrix. A change request that a node's `Sources` gained joins the root's
-   `## Sources` in that section's own entry form: its path, the authority
-   its intake record gives, and one line on what it governs. The header
+   match it: the parent's child-node table (Consumes, Produces) and the
+   edge labels of its diagram, and, in a tree that has them, the parent's
+   embedded child block (`Produces`, `Consumes`, and `Sources`, which
+   append mode extends), its edge table and the root's contract matrix. A
+   change request that a node's `Sources` gained joins the root's
+   `## Sources` in the form that the section has: as a labelled item with
+   Authority and Governs, and with Defines when the request defines ids, or
+   on one line. Its authority is the one its intake record gives. The header
    lists every version the node's phases name, so an earlier version stays.
    Append-mode planning never edits these lines; this step is where a
    change reaches them.
@@ -96,10 +100,17 @@ edits governance files); this skill performs the semantic merge.
    the next version in a new file beside the old one, with a migration note
    naming its mode). Hand cross-cutting answers to hsdd-adr.
    State which assumption held so contingent phases can start.
+   When the answer changes what the schema or a fixture states, apply it to
+   the contract's body, its schema and its fixtures in the same change: a
+   body that disagrees with its schema between two runs is the worse state.
+   Creating a validation artifact that is missing stays `hsdd-contract`'s
+   step (step 7).
 6. **Apply `amend` entries** to the owned contract's body (guarantees or
    semantics the producer's plan settled). A backward-compatible addition
    keeps the version; anything that could break a consumer goes to the human
-   and bumps the version.
+   and bumps the version. An amend that changes what the schema or a
+   fixture states changes the body, the schema and the fixtures in the same
+   change, as in step 5.
 7. **Finalize contract status.** Now that requests and amends are settled:
    for every contract with `phase_ids: final` and no `request` left
    unresolved, flip `status: draft` to `stable` **only if** its `## Validation`
@@ -150,9 +161,22 @@ edits governance files); this skill performs the semantic merge.
    checkpoint. `former_consumers` never blocks a retirement.
 10. **Apply `note` entries** to `hsdd/conventions.md` only when they change a
    convention. Drop notes that duplicate derived data; the registry already
-   projects contract facts.
-11. **Stamp each drained section**, replacing its entries with one line:
+   projects contract facts. A note that opens `needs from` states a fact
+   that a plan assumes about a sibling. Check it against the spec of the
+   node it names, the ADRs and that node's plan before you drop it:
+
+   | What they state | Do |
+   |-----------------|----|
+   | the same fact | drop the note |
+   | a different fact | treat it as a collision (step 3): quote both sides, the human decides, and the losing plan is updated to match |
+   | nothing | ask the human for the fact, name the step that records it (`hsdd-spec`'s Touch on the providing node, or `hsdd-adr`), and update the phases that assumed otherwise as after a collision |
+11. **Stamp each drained section**, replacing its "Emitted by" lines and
+   its entries with one line:
    `> Reconciled {YYYY-MM-DD} by hsdd-reconcile. Drained entries are in git history.`
+   A later append writes a new "Emitted by" block and its entries below
+   the stamp, and the next drain replaces those with a second stamp line.
+   The section therefore holds one stamp per drain, oldest first, and then
+   either an undrained block or nothing.
 12. **Regenerate the registries:** `node hsdd/scripts/gen-registry.mjs`.
 13. **Sweep resolved questions.** This step also runs standalone: "sweep
     OQ-B7, resolved by ADR-021" is a valid invocation with no pending
@@ -162,7 +186,10 @@ edits governance files); this skill performs the semantic merge.
     the landing artifact), then grep the OQ id across the tree — specs,
     contracts, ADRs, phase plans — and update every citation that still
     treats it as open (contingency markers, "pending OQ-x" prose). Report
-    the swept locations.
+    the swept locations. A Scope item marked `(assumed, {OQ-id})` whose
+    assumption differs from the answer is not rewritten here: route it to
+    `hsdd-phase-plan`, which rewrites an unshipped phase or appends a phase
+    after a shipped one.
 14. **Align.** An operation of its own, run standalone with no pending
     section present, like the steps step 2 names; step 13's sweep of resolved
     open questions and its trigger words are unchanged. See Align Mode below.
@@ -201,7 +228,7 @@ steps.
 | `confirm` | contract frontmatter; node header and the specs above it | apply; flip `phase_ids` to `final` when both sides are confirmed; a version the node's header does not list joins it and every copy above (the version ripple) |
 | `request` | contract body (or a new ADR) | human resolves; skill applies; contingent phases unblock |
 | `amend` | contract body | producer-side enrichment; backward-compatible keeps the version, breaking goes to the human and bumps it |
-| `note` | `hsdd/conventions.md` | apply only if it changes a convention; drop derived facts |
+| `note` | `hsdd/conventions.md` | apply only if it changes a convention; drop derived facts; check a note that opens `needs from` against the named node's spec, the ADRs and its plan before dropping it (step 10) |
 | grandfather step (from a checkpoint plan step) | contract frontmatter | mark: add `validation: grandfathered` to listed `stable` contracts without artifacts, never to a `draft`, never to a new contract, never to one whose history carried the key; discharge: remove the key from a listed contract whose artifact now exists |
 | migrated consumers (from a checkpoint plan step) | contract frontmatter | move the named phase ids from `consumers` to `former_consumers`; never delete one |
 | retire (node retired, or a `deprecated` version past its sunset) | contract frontmatter | `status: retired` for each such version with no live consumer; otherwise a finding |
@@ -255,6 +282,8 @@ When your arguments contain `--unattended {step}`, you run as step
 | The ADR `affects` handoff of a bump this step wrote | route an `insert-step` of kind `adr-update` on each such ADR, and never edit the ADR yourself | none |
 | A `request` answer that breaks no consumer | decide (the rule "resolve `request` entries with the human" gives way) | `judgement` |
 | Step 5's cross-cutting answer for `hsdd-adr`; step 7's `hsdd-contract` step for a missing validation artifact | route an `insert-step` (`adr` or `adr-update`; `contract-touch`), and never write the ADR or the artifact yourself | none |
+| A `needs from` note whose fact the named node's spec, an ADR or its plan states differently | return | `collision` |
+| A `needs from` note whose fact nothing states | decide the fact, and route an `insert-step` of kind `spec-touch` on the providing node, or of kind `adr`, to record it, and of kind `phase-plan-append` on each node whose unshipped phase assumed otherwise | `judgement` |
 
 No step kind invokes reconcile's grandfather marking, discharge, the
 migrated-consumer move or retirement (its steps 8 and 9), so their inputs
@@ -266,7 +295,15 @@ never arise in a run.
 - [ ] No contract with both sides fully planned remains `phase_ids: provisional`; none with `phase_ids: final`, no open request and an existing validation artifact remains `status: draft`; none was flipped without its artifact.
 - [ ] Grandfather marks were added only to pre-existing fixtureless `stable` contracts named by the plan step (the upgrade step or one carrying it forward), none re-marked after a discharge, and removed wherever the artifact now exists.
 - [ ] No contract was retired while a consumer or external consumer still names it.
-- [ ] Every version a drained `confirm` names is in its node's header, every copy above a drained node matches its header (`Produces`, `Consumes`, `Sources`), and every change request a node's `Sources` gained is in the root's `## Sources`.
+- [ ] Every version a drained `confirm` names is in its node's header, and
+      every copy above a drained node matches its header: the parent's
+      child-node table and the edge labels of its diagram, and, in a tree
+      that has them, the embedded child block, the edge table and the
+      root's contract matrix. Every change request a node's `Sources`
+      gained is in the root's `## Sources`.
+- [ ] No note that opens `needs from` was dropped unchecked: each was
+      compared with the named node's spec, the ADRs and that node's plan,
+      and a different or a missing fact went to the human.
 - [ ] Migrated consumers named by the plan step are under `former_consumers`; none was deleted.
 - [ ] Every collision was decided by the human, and the losing plan was updated to match.
 - [ ] Contract edits follow hsdd-contract versioning (breaking change = a new version file beside the old one + a migration note naming its mode).

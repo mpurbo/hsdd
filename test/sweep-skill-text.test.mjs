@@ -766,7 +766,7 @@ test("append mode names the sweep handoff, and the limit a retro phase is exempt
   const n = norm(PHASE_PLAN);
   assert.ok(n.includes("A change routed to this node, or a sweep's `retro` handoff, appends phases to an existing plan."));
   assert.ok(!n.includes("or a backfill finding from `hsdd-checkpoint`, appends"));
-  assert.ok(n.includes("- [ ] Each phase has <= 8 OpenSpec tasks (split if more; a retro phase is exempt, since it records work already done)."));
+  assert.ok(n.includes("- [ ] Each phase has <= 8 tasks (split if more; a retro phase is exempt, since it records work already done)."));
   assert.ok(n.includes("the limit of one Phase Equivalent does not apply"));
   assert.ok(!n.includes("sizing ceiling"));
 });

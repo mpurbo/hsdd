@@ -56,13 +56,24 @@ ordering policy (below).
    wireframe" reaches the session as those words. Write the binding detail
    itself (the rows, the copy, the values) into the line; a pointer may
    follow it as provenance.
+
+   Read the parent's `## Dependencies` section for the edges of this node.
+   For each edge that carries no contract, read the decision or the ADR
+   that the edge label names: a sibling's `## Decisions`, as `hsdd-spec`
+   wrote them, are shared. A phase that relies on a sibling's decision
+   cites it with the node id in front (`acme.web D4`). `hsdd-config` then
+   copies that decision into the phase context, so the Scope does not
+   state the fact again. A decision of this node that a sibling reads over
+   a `hard` edge is a fact this node owes: the phase that delivers it cites
+   the `D{n}` in its Scope.
 3. **Define phases** using the template below, applying the project's
    ordering policy (Phase Ordering, below) and the sizing rule. Reference
    contracts by id (`hsdd-contract` owns the bodies).
    Open the `## Phase Plan` section with the phase summary table (one row
    per phase), then the detailed phase sections.
 4. **Draw the phase dependency graph** as a Mermaid flowchart, showing
-   parallel lanes and cross-node dependencies.
+   parallel lanes and cross-node dependencies, under the heading
+   `### Phase dependency graph`, after the last phase section.
 5. **Assign a review tier** per phase.
 6. **Emit governance updates.** Append the
    `## Governance updates (pending reconcile)` section (template below) to this
@@ -89,6 +100,7 @@ Append this section to `hsdd/spec/{node-id}.md`:
 - confirm `{contract-id}@v{n}` {produced_by|consumers}: [{phase-ids}]
 - note: {conventions-worthy fact: a new package, a shared artifact created
   by an owned phase}
+- note: needs from `{node-id}`: {the fact, as this plan assumes it}
 - amend `{contract-id}@v{n}`: {a guarantee or semantic this plan settled for
   a contract this node owns, that consumers may rely on}
 - request `{contract-id}@v{n}`: {the gap, phrased as a question}
@@ -104,6 +116,15 @@ shape of the plan (which phases exist, what they produce), stop and ask the
 human now; a wrong structural assumption poisons every downstream phase.
 Otherwise proceed conservatively and record a `request` entry with the
 assumption stated and the contingent phases listed.
+
+**A fact needed from a sibling (the same two tiers).** When this node
+needs a fact from a sibling that no contract, ADR or node decision states
+(a script name, a port, the path of a module and the names it exports): if
+the answer changes which phases exist or what they produce, stop and ask
+the human now. Otherwise write the assumption in the Scope item that
+depends on it and emit a `note` entry that opens `needs from`, as the
+template above shows. `hsdd-reconcile` checks that note before it drops
+it, against the sibling's spec, the ADRs and the sibling's plan.
 
 **Producer-side discoveries (`amend`).** Planning often settles semantics of a
 contract this node owns (an error mapping, an ordering guarantee) that would
@@ -127,12 +148,14 @@ and to the milestone document's contingent tail.
 > can mint an ID, and carry on. Upgrading the skills never blocks work already
 > in flight.
 
-**Sibling isolation.** Do not read sibling worktree folders or other nodes'
-phase plans. Contracts are the only inter-node knowledge; a sibling's
-half-written plan on the same disk is not a contract. Sibling node specs as
-written by `hsdd-spec` (purpose, contracts, DAG) are shared decomposition
-artifacts and fine to read; a sibling's phase-plan sections and its worktree
-are not.
+**Sibling isolation.** Never open another node's `## Phase Plan`, its
+pending section or its worktree: a sibling's half-written plan on the same
+disk is not a contract. A contract is the only thing this node builds
+against before its producer ships. A sibling's node spec as `hsdd-spec`
+wrote it (purpose, contracts, `## Decisions`) is a shared decomposition
+artifact and fine to read. The edges of this node are in its parent's
+`## Dependencies`; for each edge that carries no contract, read the
+decision or the ADR that the edge label names.
 
 ## Phase Ordering (a named policy)
 
@@ -144,7 +167,7 @@ Sizing, tiers, gates, the summary table and the floor do not depend on the
 policy; only the order does.
 
 **`interfaces-first` (default).**
-1. **First phase (always):** the stable interfaces: domain types, the
+1. **First phase:** the stable interfaces: domain types, the
    contract-bounded surfaces this node produces, scaffolding. No business
    logic.
 2. **Early phases (parallel-safe):** independent modules that consume the
@@ -166,6 +189,11 @@ line after the summary table.
 Whatever the policy, a phase that produces a contract comes before any
 phase that consumes it, and the plan's first line after the summary table
 names the policy it followed.
+
+**A plan of one phase.** The policies above describe a plan of two or more
+phases. A plan may have one phase: an integration node often does. That
+phase takes the review tier that its content earns, and the line that
+names the ordering policy says that the node has one phase and why.
 
 
 ## Writing for the Reader
@@ -209,8 +237,9 @@ must not read the same fact twice. Short, plain and boring is the goal.
 - **Write an id bare.** In the text an id stands alone: "(US-1)", "D3",
   "ADR-002". No document carries a list of where its ids are defined,
   because each kind of id has one place. A decision (`D3`) is defined in the
-  node spec that cites it, and a phase id carries the id of its node. An ADR
-  is a file in `hsdd/adr/`, and a contract is a file in `hsdd/contract/`.
+  node spec that cites it, a decision of another node carries that node's id
+  (`acme.web D4`), and a phase id carries the id of its node. An ADR is a
+  file in `hsdd/adr/`, and a contract is a file in `hsdd/contract/`.
   `## Sources` of the root spec names the ids that each source document
   defines (`US-1`, `AC-2.3`, `RFC §4`).
 
@@ -237,8 +266,8 @@ row per phase:
 ```markdown
 | Phase | Name | Tier | Size | Depends on | Collides with |
 |------:|------|------|------|------------|---------------|
-| {n}.1 | Skeleton and test rig | gate-only | ~400 loc, ≤7 tasks | — | 2, 3 |
-| {n}.2 | Visual composition | spot-check | ~250 loc, ≤6 tasks | 1 | 1, 3 |
+| acme.web.1 | Skeleton and test rig | gate-only | ~400 loc, ≤7 tasks | none | acme.web.2 |
+| acme.web.2 | Visual composition | spot-check | ~250 loc, ≤6 tasks | acme.web.1 | acme.web.1 |
 ```
 
 The table is the human index; the bullet sections remain the machine-consumed
@@ -248,9 +277,19 @@ collides.
 
 `## Phase Plan` begins with the `**Default gate:**` line (when present)
 followed immediately by the summary table; prose commentary comes after the
-table, not before. The table's Phase column uses the same id form as the
-phase section headers — the short `{n}.{i}` form is fine if used
-consistently throughout the plan.
+table, not before.
+
+The Phase, Depends on and Collides with columns use the id form of the
+phase section headings. Write the full dotted id (`acme.web.2`). A plan
+that already uses the short form keeps it, and append mode keeps the form
+that the plan has.
+
+**Depends on names phase ids only**, or `none`. A dependency on another
+node is stated in the phase's Dependencies field and drawn as a dashed edge
+of the graph. Name a phase id of another node in the cell only when a
+contract's `produced_by` gives it with `phase_ids: final`. Never write a
+node id there: the plan extractor reads the cell as a list of phases and
+reports anything else as not parsed. An empty cell reads `none`.
 
 ## Phase Template
 
@@ -264,13 +303,15 @@ consistently throughout the plan.
 - **Scope:**
   - {one deliverable, as a full sentence that starts with a verb}
   - {the next deliverable}
-- **Size estimate:** ~N files (~N lines), <= 8 OpenSpec tasks
-- **Gate:** exact command, or "node default" (see node-level default gate)
+- **Size estimate:** ~N files (~N lines), <= 8 tasks
+- **Gate:** exact command, or "node default"
 - **Verification:** 1-3 lines of intent: what a human should confirm works
   beyond the gate (observable behavior, not commands)
 - **Review tier:** gate-only | spot-check | full-review
 - **Collides with:** [phase-ids]             (omit when none)
-- **Dependencies:** which prior phases, and what specifically (contracts only)
+- **Dependencies:** {earlier phases of this node and what this phase takes
+  from each; for another node, the contract or the decision this phase
+  relies on and what that node must have shipped; or "none"}
 ```
 
 **Scope is a list of deliverables.** Each item is a concrete, verifiable
@@ -281,18 +322,50 @@ deliverable is a second sentence in the same item: "The client decides its
 result by the status and `error.code`, never by the message." A phase with
 one deliverable has one item. Each item stays on one line of the file, not
 wrapped, so that the summary page shows the list as a list. When the Scope
-must name an intake record, a finding id or a commit sha (Change Requests
+must name an intake record, a finding id or a sweep record (Change Requests
 and Append Mode, below), that is the last item: "This phase is planned per
-hsdd/management/2026-10-10-intake-payout-scheduling.md."
+hsdd/management/2026-10-10-intake-payout-scheduling.md." A retro phase from
+a sweep record has one item per commit, with its sha and the claim it
+staled, and then that last item. A Scope written on one line before
+v0.14.0 stays as written, and a plan appended to such a node writes only
+its new phases as lists.
 
 **A Scope is short.** It has about as many items as the phase has tasks,
 and an item is one sentence, or two when the deliverable has a rule. An
-item names what is delivered, not how the code is written. What a contract,
-an ADR or a node decision already states is cited by its id and not written
-again: `hsdd-config` copies those texts into the phase context. What only a
-source document or the node's Overview states is written in the item,
-because the phase context carries neither. This is the one place where a
-fact is stated a second time.
+item names what is delivered, not how the code is written.
+
+- What a contract, an ADR or a node decision states is cited by its id and
+  not written again: `hsdd-config` copies those texts into the phase
+  context. A decision of a sibling is cited with the node id in front
+  (`acme.web D4`).
+- What only a source document or the node's Overview states is written in
+  the item, with the source id, because the phase context carries neither.
+  This repetition is allowed: a phase must be complete on its own.
+- A rule is stated in the phase that implements it. Under
+  `interfaces-first`, the first phase names a type or an interface and
+  what it is for; the phase that implements the behaviour states the rule
+  of the behaviour. One rule is never stated in two phases.
+
+**An assumption on an open question.** A plan that proceeds on an assumed
+answer to an open question that is not a gap in a contract writes the
+assumption in the Scope item that depends on it and marks it
+`(assumed, {OQ-id})`. The id makes the item a citation, so the
+resolved-question sweep of `hsdd-reconcile` finds it. When the answer
+differs from the assumption, that sweep routes the item back to this
+skill: a rewrite of an unshipped phase, or a new phase after a shipped
+one. A phase that must not start before the answer is still a contingent
+phase (Governance Freeze, above).
+
+**Size estimate counts tasks.** A task is a task of the coding method's
+plan: an OpenSpec task or a task of a superpowers plan. A Size estimate
+that says "OpenSpec tasks" stays valid and is read the same way.
+
+**Dependencies names what the phase waits for.** An earlier phase of the
+same node is named by its phase id, with what this phase takes from it.
+Another node is named by what the phase relies on from it (a contract, or
+the decision that a `hard` edge names) and what that node must have
+shipped. Phases of one node depend on each other without a contract, so
+the field is not limited to contracts.
 
 **`## Sources` stays last.** When the node spec has a `## Sources` section
 (a root that is planned as one node), write the plan's sections before it.
@@ -330,7 +403,7 @@ that validates the phase's real output against
 for a later version, as its Validation section names). When the
 project has no such command yet, the phase's Scope includes creating it and
 the Gate names it. A `Gate` of `node default` on a producing phase reads
-`node default plus contract replay for {slug}`. Consuming phases test
+``node default plus contract replay for {slug}: `{command}` ``. Consuming phases test
 against those fixtures, never against hand-rolled mocks. A phase that works
 with a contract it neither consumes nor produces (a replay rig built ahead
 of the producing phase) names it as `{contract-id}@{version}` in its Scope;
@@ -354,15 +427,17 @@ the requirement/scenario deltas never scale (they drive TDD at every tier),
 and every phase still produces a verification doc. `hsdd-config`'s rules
 enforce this.
 
-Phase 1 (types/scaffolding) is gate-only. Pure utilities are spot-check. External
-integrations and orchestration are full-review.
+In a plan of two or more phases, a first phase that holds only types,
+interfaces and scaffolding is gate-only. Pure utilities are spot-check.
+External integrations and orchestration are full-review. The phase of a
+plan of one phase takes the tier that its content earns.
 
 ## Sizing: the Phase Equivalent
 
 One **Phase Equivalent (PE)** is the largest change one reviewer can
 genuinely review and manually verify in one sitting, plus the agent run
 that produced it: roughly <= 400 changed lines of non-generated code, <= 8
-OpenSpec tasks, about half a working day end to end. The ~5h window is
+tasks, about half a working day end to end. The ~5h window is
 calibration for that; the review sitting is the invariant. Each phase is
 one PE: `[AI: plan -> implement -> verify]` plus `[human: review specs +
 read diff + run manual verification]`, with the review tier modulating the
@@ -374,7 +449,7 @@ the control knob for context, tokens, time, and quality.
 > adjacent phases are merge candidates when all hold: (i) same review tier,
 > (ii) same consumed contracts, (iii) no third phase depends on one without
 > the other, (iv) the merged phase still fits the review window with <= 8
-> OpenSpec tasks. Textual contention strengthens the case: phases that would
+> tasks. Textual contention strengthens the case: phases that would
 > serialize anyway (same file, same owner) have a lower bar to merge. Keep a
 > small phase separate only for a reason you can name: a tier boundary, a
 > parallel lane assigned to another owner, or a risk you want reviewed in
@@ -437,6 +512,7 @@ to an existing plan. Rules:
   never a merge partner, so a lone appended phase records nothing about the
   floor.
 - The dependency graph gains the new nodes; existing edges are not redrawn.
+  New phase sections go before the heading `### Phase dependency graph`.
 - The pending-governance section is appended to, with a new emission date
   line, and drained by `hsdd-reconcile` as usual.
 - When the invoking prompt names an unshipped phase, append mode may rewrite
@@ -445,12 +521,18 @@ to an existing plan. Rules:
 
 ## Phase Dependency Graph
 
+The graph stands under the heading `### Phase dependency graph`, the last
+subsection of `## Phase Plan`, after the last phase section. Append mode
+adds phase sections before that heading and nodes to the graph.
 
 The graph is a Mermaid flowchart: one node per phase labeled
 `{phase-id}<br/>{short name}`; edges are logical dependencies only
 (contention is carried by `Collides with`, not drawn); cross-node
 dependencies appear as **dashed** edges with the dependency named on the
-edge label. If `mermaid-pastel-style` is installed, follow it.
+edge label. The node at the other end of a dashed edge is labelled with
+the other node's id, or with the producing phase's id when a contract's
+`produced_by` gives it with `phase_ids: final`. If `mermaid-pastel-style`
+is installed, follow it.
 
 ```mermaid
 flowchart TD
@@ -515,22 +597,31 @@ When your arguments contain `--unattended {step}`, you run as step
 | The node still contains subsystems (the skill's precondition) | return, routing an `insert-step` of kind `mid-level-spec` on the node | `procedural` |
 | A gap that does not change the plan's shape | decide: record a `request` entry with its assumption | none |
 | Tier, gate and sizing choices | decide | none |
+| A fact that the node needs from a sibling, stated by no contract, ADR or node decision, that changes which phases exist or what they produce | return | `shape` |
+| Such a fact that does not change the plan's shape | decide: write the assumption in the Scope and emit a `note` that opens `needs from` | none |
 
 ## Phase Design Checklist
 
-- [ ] Phase 1 defines all shared types and contract-bounded interfaces.
-- [ ] Phases 2..N-1 are maximally independent (parallelizable where possible).
-- [ ] Each phase has <= 8 OpenSpec tasks (split if more; a retro phase is
-      exempt, since it records work already done).
+- [ ] In a plan of two or more phases, phase 1 defines the shared types and
+      the contract-bounded interfaces.
+- [ ] In a plan of three or more phases, the phases between the first and
+      the last are as independent of each other as the work allows.
+- [ ] Each phase has <= 8 tasks (split if more; a retro phase is exempt,
+      since it records work already done).
 - [ ] Adjacent same-tier phases were checked against the sizing floor; every
       merge candidate kept separate names its reason (tier boundary,
       parallel lane, isolated risk).
 - [ ] Contract ids are defined before the phase that implements them.
-- [ ] Phase N is testable against contract fixtures even if Phase N-1 is
-      not implemented.
+- [ ] A phase that consumes another node's contract is testable against
+      that contract's fixtures before the producing node ships. A phase
+      that depends on an earlier phase of its own node, or on a `hard`
+      edge, names it in Dependencies.
 - [ ] No phase couples to another phase's internals.
 - [ ] Each phase has a concrete gate, a verification description, and a review tier.
 - [ ] The phase dependency graph is included as a Mermaid flowchart and matches the Dependencies fields.
+- [ ] The summary table's Depends on cells name phase ids or `none`, and
+      every dependency on another node is in a Dependencies field and on a
+      dashed edge of the graph.
 - [ ] Summary table opens the section and matches the phase sections.
 - [ ] Field blocks are bullet lists; empty lists say "none".
 - [ ] Every Scope is a list of deliverables: each item a full sentence that
@@ -569,7 +660,7 @@ When your arguments contain `--unattended {step}`, you run as step
 | "Skip the dependency graph" | Without it, phases are assumed sequential and parallel teams stall. |
 | "The contract gap is obvious, I'll just fix the contract file" | Governance files are frozen during planning. Emit a `request`; `hsdd-reconcile` applies the answer at the root. |
 | "I'll create the shared artifact locally; the merge will be trivial" | Two agents generating from the same prose are never byte-identical. Record a `request`; the contract must name one canonical owner. |
-| "I'll peek at the sibling worktree's plan to coordinate" | Contracts are the only inter-node knowledge. Peeking couples plans invisibly and races the sibling's edits. |
+| "I'll peek at the sibling worktree's plan to coordinate" | A contract, and the decision that a `hard` edge names, are all this plan may know of a sibling. Peeking couples plans invisibly and races the sibling's edits. |
 | "'Per the request's Screen' is enough; the request is in Sources" | The context carries the Scope, never the source. A pointer arrives as its own words. Write the rows, the copy and the values into the line. |
 | "The new version belongs in the node header; I'll add it while I'm here" | Append mode edits the plan, not the header. The `confirm` entry carries the version, and reconcile writes the header and every copy above it, once. |
 | "I'll write the verification doc now while the phase is fresh" | Planning cannot know the implementation. The doc is written at apply by an OpenSpec task; the plan carries only the one-line intent. |
