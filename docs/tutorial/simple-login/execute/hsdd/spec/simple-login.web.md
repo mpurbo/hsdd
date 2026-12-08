@@ -89,9 +89,9 @@ Ordering policy: interfaces-first, as `hsdd/conventions.md` names it.
 - **Governed by:** [ADR-001, ADR-002, ADR-003]
 - **Scope:**
   - Create the Login screen with the heading "Sign in", the fields Username and Password (a password field), the button Sign in and one message line below the button (PRD Screens). Sign in stays disabled while the username or the password has no characters (AC-1.3), and Login sends both values exactly as typed, with no trimming.
-  - Show the message of a failed sign-in by its `code` (D3): "Incorrect username or password." for `INVALID_CREDENTIALS` (AC-1.2).
+  - Show the message of a failed sign-in by its `code` (D3): "Incorrect username or password." for `INVALID_CREDENTIALS` (AC-1.2). If sign-in ends with `UNAVAILABLE`, Login keeps its fields and message line as they are (D5).
   - Create the Home screen with the heading "Hello, {display name}", the rows Username, Email and Member since, and the button Sign out (AC-2.1, PRD Screens). Home writes `memberSince` as "14 March 2024", built from the year, month and day of the string with English month names, so that no time zone shifts the day.
-  - Make Home show only its Sign out button while the profile read of D4 is pending. An answer that arrives after Home is left changes nothing.
+  - Make Home show only its Sign out button while the profile read of D4 is pending, and keep that view if the read ends with `UNAVAILABLE` (D5). An answer that arrives after Home is left changes nothing.
   - Create `web/src/App.tsx`, which shows Home if `sessionStorage` holds a session token and Login otherwise (AC-1.1, AC-2.2, RFC §6). After a successful sign-in, App saves the token and shows Home.
   - Make Sign out forget the token and show an empty Login, with no request (AC-3.1, ADR-001).
   - Make App forget the token and show Login with "Your session has expired. Please sign in again." if the profile read ends with `UNAUTHORIZED` (AC-2.3, D4).
@@ -127,3 +127,7 @@ flowchart TD
 ## Governance updates (pending reconcile)
 
 > Reconciled 2026-12-08 by hsdd-reconcile. Drained entries are in git history.
+
+> Emitted by hsdd-phase-plan on 2026-12-08: rewrite of the unshipped phase
+> simple-login.web.3, whose Scope now cites D5. No governance changes.
+> Drained by hsdd-reconcile; do not apply by hand.
