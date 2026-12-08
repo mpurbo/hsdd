@@ -102,9 +102,13 @@ sees:
   it defines, and a sibling's decision is copied in when the phase cites it.
   A node decision states its rule in full, because the phase context
   carries the decision and not the source.
+- **A rewrite of an unshipped phase** (`hsdd-phase-plan`) follows the
+  rules of an appended phase. Its emission line names the reason for the
+  rewrite, and reads `No governance changes.` when no contract, ADR or
+  convention changes.
 - **`hsdd-auto`**: five step texts (the root spec, the mid-level spec, the
-  graft, the promote and the spec touch) follow the new shapes, and two
-  lines that the scripts print change their words. The tokens, the schema
+  graft, the citation touch and the phase plan) follow the new shapes, and
+  two lines that the scripts print change their words. The tokens, the schema
   and the gates are unchanged.
 - **The tutorial**: simple-login is recorded again with this release. The
   other two tutorials follow in 0.14.1.
