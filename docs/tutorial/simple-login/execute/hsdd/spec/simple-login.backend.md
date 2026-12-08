@@ -118,12 +118,4 @@ flowchart TD
 
 ## Governance updates (pending reconcile)
 
-> Emitted by hsdd-phase-plan on 2026-12-08. Drained by hsdd-reconcile;
-> do not apply by hand.
-
-- confirm `login-api@v1` produced_by: [simple-login.backend.3]
-  - The contract names simple-login.backend.1 with `phase_ids: provisional`. simple-login.backend.1 holds only types and the fixture rig; simple-login.backend.3 is the phase whose service answers as the contract states.
-- amend `login-api@v1`: In check 1 of `POST /api/login`, the service reads only the media type of `Content-Type`, so `application/json` with parameters (for example `application/json; charset=utf-8`) counts as `application/json`.
-  - Not breaking. The contract does not say how parameters are read, and a consumer that sends `charset=utf-8` could reasonably expect a sign-in to work.
-  - No existing fixture changes. A new case for it is optional.
-- note: new npm package `backend/`, created by simple-login.backend.1, with the scripts of simple-login.backend D1.
+> Reconciled 2026-12-08 by hsdd-reconcile. Drained entries are in git history.

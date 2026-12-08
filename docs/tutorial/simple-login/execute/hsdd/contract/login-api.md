@@ -1,14 +1,14 @@
 ---
 id: login-api
 version: v1
-status: draft
+status: stable
 kind: api
 owner: simple-login.backend
 governed_by: [ADR-001, ADR-003]
 compatibility: versioned
-produced_by: [simple-login.backend.1]
-consumers: [simple-login.web.1, simple-login.integration.1]
-phase_ids: provisional
+produced_by: [simple-login.backend.3]
+consumers: [simple-login.web.1, simple-login.web.2, simple-login.web.3, simple-login.integration.1]
+phase_ids: final
 ---
 
 # Contract: login-api
@@ -47,7 +47,7 @@ Request body, a JSON object sent with `Content-Type: application/json`:
 
 The service checks these cases in order and answers with the first that applies:
 
-1. If the body is not a JSON object, or the request has a `Content-Type` other than `application/json`, the service answers 400 `VALIDATION_FAILED`.
+1. If the body is not a JSON object, or the media type of the request's `Content-Type` is not `application/json`, the service answers 400 `VALIDATION_FAILED`. The service reads only the media type and ignores its parameters, so `application/json; charset=utf-8` counts as `application/json`.
 2. If `username` or `password` is missing, is not a string or is empty, the service answers 400 `VALIDATION_FAILED`.
 3. If `username` and `password` match one of the demo accounts of the PRD (G1), the service starts a new session and answers 200 with the body below (G4).
 4. In every other case, the service answers 401 `INVALID_CREDENTIALS` (G2).

@@ -80,10 +80,4 @@ flowchart TD
 
 ## Governance updates (pending reconcile)
 
-> Emitted by hsdd-phase-plan on 2026-12-08. Drained by hsdd-reconcile;
-> do not apply by hand.
-
-- confirm `login-api@v1` consumers: [simple-login.integration.1]
-- note: the repository root gains an `e2e/` directory with the integration run `e2e/run.ts`, owned by simple-login.integration. The root `package.json` has `concurrently` as its only dev dependency and declares no npm workspaces, so each of the three packages keeps its own `node_modules` and lockfile.
-- note: needs from `simple-login.web`: `web/src/api.ts` loads in Node.js 24 by type stripping when `e2e/run.ts` imports it by path, without Vite or Vitest. It uses only TypeScript syntax that Node.js can strip, and each relative import it has names its `.ts` file.
-  - simple-login.web D1 says the module runs in Node.js 24, but not whether it runs without a build or test tool.
+> Reconciled 2026-12-08 by hsdd-reconcile. Drained entries are in git history.

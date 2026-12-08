@@ -126,9 +126,4 @@ flowchart TD
 
 ## Governance updates (pending reconcile)
 
-> Emitted by hsdd-phase-plan on 2026-12-08. Drained by hsdd-reconcile;
-> do not apply by hand.
-
-- confirm `login-api@v1` consumers: [simple-login.web.1, simple-login.web.2, simple-login.web.3]
-- note: new package `web/` (npm, `"type": "module"`), created by simple-login.web.1.
-- note: `web/src/api.ts` (D1), created by simple-login.web.2, imports only with `import type`, so that simple-login.integration can load it in Node.js 24 with no build step.
+> Reconciled 2026-12-08 by hsdd-reconcile. Drained entries are in git history.
