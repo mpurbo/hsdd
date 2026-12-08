@@ -24,27 +24,31 @@ has used the changed skills, and the reviewers have not read the third
 sample; chapter 16 marks every decision accordingly. This document,
 v0.10.2, v0.11.0, v0.12.0 and v0.13.1 are the whole input for implementing
 the release.
-**Supersedes (in part):** v0.10.0 §2.1 (field values; the Team field of a
-parent), §2.6 (the form and the place of the root's `## Sources`), §2.7 (a
-parent embeds each child's header block), §3.1 (the template text of the
-Versioning and Validation sections), §3.4 (the shape of an example payload),
-§4.1 (a decision that a sibling reads), §4.2 (the shape of an ADR's
-sections), §4.3 (the link gate), §4.4 (the heading of an open question's
-detail subsection; who marks a row resolved), §6.1 (the adopted parent),
-§7.1 (the phase record's Scope, Size estimate and Dependencies), §7.2 (the
-word for a task; the line on two phases kept separate), §7.4 (a plan of one
-phase), §7.5 (the summary table's ids; the heading of the graph), §7.6 (what
-a Scope repeats), §8.2 (the `needs from` note; the stamp), §8.3 (what a
-planner reads of a sibling), §8.4 (the targets of the version ripple; what
-an amend writes), §9.7 (the `## Node` heading; Source lines; a sibling's
-decision), §9.8 (constraints 4, 8 and 11), §11.4 (what a graft adds to the
-parent), §14.2 (the conventions template), §15.1 (rows added), §15.3 (the
-changes of §14.2 here), chapter 18 (rows added) and chapter 19 (terms
-added); v0.11.0 §7.3 (the purpose stated for two write sets), §7.6
-(`source_separator`), §12.1 (rows added to three unattended tables),
-appendix C.2a (one row) and appendix C.3 (the texts of `root-spec`,
-`mid-level-spec`, `graft` and `citation-touch`); v0.13.0 chapter 8 (lines
-added to the conventions template). All other provisions are unchanged.
+**Supersedes (in part):** v0.10.0 §2.1, §2.5 and §14.5 (field values; the
+Team field of a parent), §2.6 (the form and the place of the root's Sources
+section), §2.7 (a parent embeds each child's header block), §3.1 (the
+template text of the Versioning and Validation sections; what a node may
+know about another), §3.4 (the shape of an example payload; who changes the
+schema and the fixtures), §3.5 (where the current version is named), §4.1 (a
+decision that a sibling reads), §4.2 (the shape of an ADR's sections), §4.3
+(the link gate), §4.4 (the heading of an open question's detail subsection;
+who marks a row resolved), §6.1 (the adopted parent), §7.1 (the phase
+record's Scope, Size estimate and Dependencies), §7.2 (the word for a task;
+the line on two phases kept separate), §7.4 (a plan of one phase), §7.5 (the
+summary table's ids; the heading of the graph), §7.6 (what a Scope repeats),
+§8.2 (the `needs from` note; the stamp), §8.3 (what a planner reads of a
+sibling), §8.4 (the targets of the version ripple; what an amend writes),
+§9.7 (the `## Node` heading; Source lines; a sibling's decision), §9.8
+(constraints 4, 8 and 11), §11.4 (what a graft adds to the parent), §14.2
+(the conventions template), §15.1 (rows added), §15.3 (the changes of §14.2
+here), chapter 18 (rows added; one row reworded) and chapter 19 (terms
+added); v0.11.0 §7.1 and §12.4 (the Defines line in a citation touch), §7.3
+(the purpose stated for one write set), §7.6 (`source_separator`), §12.1
+(rows added to four unattended tables; the Touch paragraph), §12.5 (two
+places that kept the em dash), appendix C.2a (one row) and appendix C.3 (the
+texts of `root-spec`, `mid-level-spec`, `graft`, `citation-touch` and
+`phase-plan`); v0.13.0 chapter 8 (lines added to the conventions template).
+All other provisions are unchanged.
 
 ---
 
@@ -123,7 +127,7 @@ exist before planning starts.
   touch it (§4.9).
 - **Field names and the wire formats.** The node header, the phase record,
   the contract and ADR front matter, and the pending-governance entries
-  keep every field and every entry type. §14.2 lists the two changes to a
+  keep every field and every entry type. §14.2 lists the three changes to a
   frozen format and says why each is safe.
 - **The core invariant (v0.10.0 §1.3)**, the governance freeze, and the
   isolation of sibling plans. A planner still never opens another node's
@@ -195,12 +199,12 @@ text, "v0.11.0 §n" reads v0.11.0, "v0.12.0 §n" reads v0.12.0, and
 
 `hsdd-spec`, `hsdd-phase-plan`, `hsdd-adr`, `hsdd-contract` and
 `hsdd-adopt` each carry the section `## Writing for the Reader`, with the
-text of §3.2 word for word. A skill cannot include text from another skill
-on every harness that HSDD installs on, so the copies stay inline and a
-test holds them equal (§17.1). The section stands before the skill's first
-template: before `## Node Spec Template`, `## Phase Summary Table`,
-`## Numbering and Filename`, `## Provisional Phase Ids and the Writer Rule`
-and, in `hsdd-adopt`, the section on the Observed surface.
+text of §3.2 word for word. No harness that HSDD installs on resolves an
+include between skills, so the copies stay inline and a test holds them
+equal (§17.1). The section stands directly before `## Node Spec Template`,
+`## Phase Summary Table`, `## Numbering and Filename`,
+`## Provisional Phase Ids and the Writer Rule` and, in `hsdd-adopt`, the
+section on the Observed surface.
 
 ### 3.2 The text
 
@@ -289,22 +293,29 @@ stated a second time, and each exists for a named reason:
 
 | Where | What is repeated | Why |
 |-------|------------------|-----|
-| The child-node table (§4.5) | A child's Team, Purpose, Consumes and Produces | A reviewer reads the split from one table. `hsdd-reconcile` keeps the table equal to the child's field block. |
+| The child-node table (§4.5) | A child's Team, Purpose, Consumes and Produces | A reviewer reads the split from one table. `hsdd-reconcile`'s ripple keeps Consumes and Produces equal to the child's field block, and a touch that changes a child's Team or Purpose changes the row with it. |
 | An edge label of the parent's diagram (§4.5) | The contract id that the table's Consumes and Produces columns name | The label says what the edge carries. The edge's type is stated nowhere else. |
-| The root's `Sources` field (§4.8) | The paths that `## Sources` describes | The field is what scripts and the next skill read. The section says what each document is. |
+| The root's `Sources` field (§4.8) | The paths of the governing sources that `## Sources` describes | The field is what scripts and the next skill read. The section says what each document is. |
+| A proposed ADR's entry in a node spec (§4.6) | The ADR's id and title | It is the node's list of the decisions it proposed. |
 | A Scope item (§6.2) | A rule that only a source document or the node's Overview states | The phase context carries neither, and a phase must be complete on its own. |
 | An ADR's `## Decision` (§7.2) | The introduction of a project word that `## Context` already introduced | Decision and Consequences are copied into a phase context without Context. |
 | The phase summary table (v0.10.0 §7.5) | A phase's name, tier, size and dependencies | It is the index of the plan. |
 
 A link by id in both directions (`affects` and `Governed by`, `produced_by`
 and `Produces`) and a generated registry are structure, not repetition. So
-is a phase context, which is a copy by design.
+is a phase context, which is a copy by design. An entry of the pending
+section is a message to `hsdd-reconcile` and is gone once it is drained.
+
+The rule counts the documents of the tree. A source document is an input:
+a spec that states what a source requires, with the source id, is doing its
+work.
 
 ### 3.5 Where the rules do not apply
 
 - The phase context and its derivatives (`hsdd-config`): every line is an
   excerpt or fixed text.
-- `## Observed surface`: the extractor renders it.
+- `## Observed surface`, except its `unknown:` lines: the extractor renders
+  the rest.
 - `hsdd/conventions.md`: a copied template.
 - Verification docs, which a coding session writes.
 - Management documents, intake records and sweep records (§16.2).
@@ -350,8 +361,7 @@ block. A section is written only when its last column holds.
 | `## Decisions` | ADRs by id, and node decisions `D{n}` (§4.6). | any exist |
 | `## Open questions` | The table and the detail subsections (§4.7). | any exist |
 | `## Observed surface` | What the extractor saw (v0.10.0 §6.2). | the node is adopted |
-| `## Phase Plan` | The plan of chapter 6. | the node is a leaf-parent that has been planned |
-| `## Phase dependency graph` | The graph of the plan (§6.6). | with the plan |
+| `## Phase Plan` | The plan of chapter 6. Its last subsection is the graph (§6.6). | the node is a leaf-parent that has been planned |
 | `## Governance updates (pending reconcile)` | The pending section (v0.10.0 §8.2). | with the plan |
 | `## Sources` | The source inventory (§4.8). | at the root, when the input has source documents |
 
@@ -430,9 +440,9 @@ contract says in its label what it carries and names the decision or the
 ADR that states it (§5.1): `hard: the web app's API client (acme.web D4)`.
 
 Graft mode (v0.10.0 §11.4) adds the new child to the table and the diagram.
-Retirement (v0.10.0 §11.6) marks the child's own file only. The parent's
-row stays, so that the id still resolves, and the atlas shows which nodes
-are active.
+Retirement (v0.10.0 §11.6) marks the child's own file and, in a parent
+that has one, its embedded child block. The parent's row stays, so that the
+id still resolves, and the atlas shows which nodes are active.
 
 ### 4.6 Decisions
 
@@ -497,7 +507,8 @@ item: the path or URL in backticks, then three labelled items.
   line with the words "informative only, not decomposed" and a reason, and
   has no Governs line. The gate of v0.10.0 §2.6 is matched on those words,
   whatever stands between them.
-- The root's `Sources` field lists the paths only. A node below the root
+- The root's `Sources` field lists the paths of the sources that govern the
+  tree, without the informative ones. A node below the root
   has no `## Sources` section: its `Sources` field names the documents, or
   the sections of them, that govern it.
 - When a source document moves to a new version, the citation touch on the
@@ -538,8 +549,10 @@ places:
 | is the providing node's own choice about its own surface (the name of its script, the path and the exports of its module, its port), and a sibling only reads it | a decision `D{n}` of the node that provides it |
 | constrains how more than one node is built (one origin for two packages, a shared layout), or must outlive the node that provides it | an ADR (v0.10.0 §4.1) |
 
-The first row narrows v0.10.0 §4.1, which sent every decision that a second
-node depends on to an ADR. A decision that a sibling reads over a `hard`
+The first row narrows v0.10.0 §4.1, which gives an ADR to a decision that
+spans more than one node, and the sentence of `hsdd-adr` that promotes a
+`D{n}` once a second node depends on it. A decision that a sibling reads
+over a `hard`
 edge stays a `D{n}`: the node that owns the surface decides it alone, and
 the edge label makes it findable. ADRs stay few.
 
@@ -574,9 +587,10 @@ decisions as it always has, and the phase that delivers the fact cites the
 
 v0.10.0 §8.3 stands: a planner never opens a sibling's `## Phase Plan`, its
 pending section or its worktree. A sibling's spec as `hsdd-spec` wrote it
-is a shared artifact, and that includes its `## Decisions`. For each edge
-of its node that carries no contract, `hsdd-phase-plan` reads the decision
-or the ADR that the edge label names.
+is a shared artifact, and that includes its `## Decisions`. The edges of a
+node are in its parent's `## Dependencies`, so `hsdd-phase-plan` reads that
+section of the parent's spec. For each edge of its node that carries no
+contract, it reads the decision or the ADR that the edge label names.
 
 A phase that relies on a sibling's decision cites it with the node id in
 front: `acme.web D4`. `hsdd-config` then copies that decision into the
@@ -598,7 +612,7 @@ applies:
   ```
 
 `note` is an existing entry type (v0.10.0 §8.2), so the wire format is
-unchanged. `hsdd-reconcile` never drops such a note (§10.3).
+unchanged. `hsdd-reconcile` checks such a note before it drops it (§10.3).
 
 ### 5.5 What this does not do
 
@@ -626,7 +640,9 @@ with React 19, TypeScript and Vite." A rule about the deliverable is a
 second sentence in the same item. A phase with one deliverable has one
 item. Each item stays on one line of the file, so that the plan page shows
 the list as a list. When the Scope must name an intake record, a finding
-id or a commit sha (v0.10.0 §11.3, v0.13.0 §6.1), that is the last item.
+id or a sweep record (v0.10.0 §11.3, v0.13.0 §6.1), that is the last item.
+A retro phase from a sweep record has one item per commit, with its sha and
+the claim it staled, and then that last item.
 A Scope written on one line before this release stays as written, and a
 plan appended to such a node writes only its new phases as lists.
 
@@ -690,7 +706,8 @@ that names the ordering policy says that the node has one phase and why.
 
 - The Phase column, the Depends on column and the Collides with column use
   the id form of the phase section headings. The skill writes the full
-  dotted id; the short form stays valid in a plan that already uses it.
+  dotted id. The short form stays valid in a plan that already uses it, and
+  append mode keeps the form that the plan has.
 - **Depends on names phase ids only**, or `none`. A dependency on another
   node is stated in the phase's Dependencies field and drawn as a dashed
   edge of the graph (v0.10.0 §7.5). The phase id of another node is named
@@ -699,17 +716,24 @@ that names the ordering policy says that the node has one phase and why.
   reads the cell as a list of phases and reports anything else as not
   parsed.
 - An empty cell reads `none`.
-- The graph stands under its own heading, `## Phase dependency graph`,
-  after the last phase section and before the pending section. Append mode
-  adds phase sections before that heading and nodes to the graph.
+- The graph stands under the heading `### Phase dependency graph`, the last
+  subsection of `## Phase Plan`, after the last phase section. The
+  published plans already have it there. Append mode adds phase sections
+  before that heading and nodes to the graph.
 
 ### 6.7 The checklist
 
-Four items of the Phase Design Checklist read:
+Five items of the Phase Design Checklist read as below. The first three
+replace, in order, the items that open "Phase 1 defines", "Phases 2..N-1
+are" and "Each phase has <= 8". The fourth replaces the item that opens
+"Phase N is testable". The fifth is new and follows the item on the
+dependency graph.
 
 ```markdown
 - [ ] In a plan of two or more phases, phase 1 defines the shared types and
       the contract-bounded interfaces.
+- [ ] In a plan of three or more phases, the phases between the first and
+      the last are as independent of each other as the work allows.
 - [ ] Each phase has <= 8 tasks (split if more; a retro phase is exempt,
       since it records work already done).
 - [ ] A phase that consumes another node's contract is testable against
@@ -721,8 +745,9 @@ Four items of the Phase Design Checklist read:
       dashed edge of the graph.
 ```
 
-It keeps the items on the Scope as a list, on its length, on `## Sources`
-staying last, and the gate of §3.3.
+The checklist also carries the items on the Scope as a list, on its
+length and on `## Sources` staying last, and the gate of §3.3. Every other
+item stands.
 
 ### 6.8 A pair of phases kept separate
 
@@ -741,8 +766,9 @@ describes the plan as it is, not the drafts that led to it.
 `## Context` is one short paragraph: the problem, and the constraint that
 forces a decision. It may say what the answer determines. It does not list
 the nodes and contracts that the decision affects: the front matter's
-`affects` is the one place for them. In an unattended run the decision ids
-follow as a list, one per item, each saying what it covers (v0.11.0 §12.1).
+`affects` is the one place for them. In an unattended run the Context also
+cites the decision ids (v0.11.0 §12.1): they follow the paragraph as a
+list, one per item, each saying what it covers.
 
 ### 7.2 Decision and Consequences
 
@@ -760,8 +786,8 @@ follow as a list, one per item, each saying what it covers (v0.11.0 §12.1).
 
 - The gate on links reads: every id in `affects` that has a file carries
   the matching link (`Governed by` in a node or a phase, `governed_by` in a
-  contract). An id with no file yet is a forward reference (v0.10.0 §4.3),
-  and the run's report names it.
+  contract). An id with no file yet is a forward reference, as the skill's
+  linking rule already allows, and the run's report names it.
 - When `hsdd-adr` writes an ADR that a node spec proposed, it reduces the
   proposal's entry in that spec to the id and the title (§4.6).
 
@@ -787,7 +813,7 @@ it has something to say:
 
 - schema: hsdd/contract/schema/{slug}.schema.json
 - fixture: hsdd/contract/fixture/{slug}/
-- **Schema:** {the dialect, and what the root of the schema describes}
+- **Schema format:** {the dialect, and what the root of the schema describes}
 - **Example payload:** {the fields of one fixture file}
 - **Replay:** {how a test compares a real output with a fixture: the values
   that differ at every run, the state a case needs and how a test sets it
@@ -796,8 +822,13 @@ it has something to say:
   that both sides consume}
 ```
 
+No label is `schema`, `fixture` or `fixtures` alone. `hsdd-auto`'s reader
+takes a list item that opens with one of those words and a colon as a path
+line, with or without bold marks.
+
 The schema and the fixtures need no owner line. Their writer is fixed by
-the method: `hsdd-contract`, at the root, and never a phase (v0.10.0 §3.4).
+the method: `hsdd-contract`, or `hsdd-reconcile` when it applies an amend
+or the answer to a request (§10.2), at the root, and never a phase.
 The gate that asked for an owner now reads: every code-level artifact that
 both sides consume and a phase writes (a types file, a shared package)
 names its path and its owning phase under **Shared code**.
@@ -1004,26 +1035,44 @@ rules:
 
 ### 12.1 The unattended tables
 
-v0.11.0 §12.1's tables gain these rows:
+v0.11.0 §12.1's tables gain the rows below, after the rows they have. A
+skill carries each row word for word. In this chapter "decide" and "record"
+are the unattended run's (v0.11.0 §6.2); a node decision is always written
+`D{n}`.
 
 **`hsdd-spec`**
 
 | Ask point | Disposition | Class |
 |-----------|-------------|-------|
-| A sibling need (§5.1) that no source states | decide | `judgement` when a careful engineer would ask |
+| A fact that a sibling needs over an edge with no contract (a script name, a port, a module's path and exports) and that no source states | decide | `judgement` when a careful engineer would ask |
+
+**`hsdd-phase-plan`**
+
+| Ask point | Disposition | Class |
+|-----------|-------------|-------|
+| A fact that the node needs from a sibling, stated by no contract, ADR or node decision, that changes which phases exist or what they produce | return | `shape` |
+| Such a fact that does not change the plan's shape | decide: write the assumption in the Scope and emit a `note` that opens `needs from` | none |
 
 **`hsdd-contract`**
 
 | Ask point | Disposition | Class |
 |-----------|-------------|-------|
-| An open question that the contract settles (§8.5) | land the answer in the contract, record the decision, and route an `insert-step` of kind `spec-touch` on the owning node to mark the row; never edit the spec yourself | `judgement` or `upstream`, as `hsdd-spec`'s row on resolving an open question |
+| An open question that the contract settles | land the answer in the contract, and route an `insert-step` of kind `spec-touch` on the owning node to mark the question resolved; never edit the spec yourself | `judgement` or `upstream` |
 
 **`hsdd-reconcile`**
 
 | Ask point | Disposition | Class |
 |-----------|-------------|-------|
-| A `needs from` note that the named node states differently (§10.3) | return | `collision` |
-| A `needs from` note that nothing states | decide the fact, and route an `insert-step` of kind `spec-touch` on the providing node to record it, and of kind `phase-plan-append` on each node whose unshipped phase assumed otherwise | `judgement` |
+| A `needs from` note whose fact the named node's spec, an ADR or its plan states differently | return | `collision` |
+| A `needs from` note whose fact nothing states | decide the fact, and route an `insert-step` of kind `spec-touch` on the providing node, or of kind `adr`, to record it, and of kind `phase-plan-append` on each node whose unshipped phase assumed otherwise | `judgement` |
+
+`hsdd-spec`'s **Touch** paragraph (v0.11.0 §12.1) reads: "Invoked as
+`touch {node}: {reason}`, change only what the invocation and the routed
+items name, in the node's own file and, when named, the parent's copy of
+its lines: its row of the child-node table, the labels of its edges, and
+its embedded child block in a parent that has one. Never edit the node's
+`## Phase Plan`, except under the Citation touch paragraph; keep every id,
+the heading rule and the section order; record each change as a decision."
 
 The contract step keeps its write set (v0.11.0 §7.3), which is why it
 routes the edit of §8.5 instead of making it. The purpose that §7.3 states
@@ -1032,16 +1081,16 @@ entry" (§4.6); the paths are unchanged.
 
 ### 12.2 Step texts
 
-These four texts replace their paragraphs in v0.11.0 appendix C.3. The
-other eleven stand. `templates/steps/{kind}.md` carries each as C.1
+These five texts replace their paragraphs in v0.11.0 appendix C.3. The
+other ten stand. `templates/steps/{kind}.md` carries each as C.1
 prescribes.
 
 **`root-spec`** (`hsdd-spec`, root). Default invocation: "Decompose the
 system into its root node, `{target}`, from the normative sources and the
 owner facts." What to do: follow `hsdd-spec` at the root. Write the root
 spec and one spec file per child. Name every contract on an edge by id, and
-for an edge that carries no contract write the decision that states what it
-carries; propose ADRs for cross-cutting decisions; mint open questions in
+for an edge that carries no contract write the decision, or propose the
+ADR, that states what it carries; propose ADRs for cross-cutting decisions; mint open questions in
 the node that owns them. Seed `conventions.md` with the coding method,
 ordering policy and teams lines the owner facts give. List every source in
 `## Sources`, the last section, in the skill's form, with the authority
@@ -1049,14 +1098,14 @@ ordering policy and teams lines the owner facts give. List every source in
 with the ids it defines, and mark each informative source with the skill's
 phrase "informative only, not decomposed". Done when: the root spec and
 every child's file exist; `conventions.md` exists; every edge names its
-contract id or the decision that states what it carries.
+contract id, or the decision or ADR that states what it carries.
 
 **`mid-level-spec`** (`hsdd-spec`). Default invocation: "Decompose
 `{target}`." What to do: apply `hsdd-spec`'s rule for when to stop
 recursing; either decompose into children with one file each, or mark the
 node `leaf-parent` and say why. When the result changes what the parent's
-child-node table or dependency diagram says, or its embedded block of the
-node in a parent that has one, route an `insert-step` for a `spec-touch` on
+child-node table or dependency diagram says, or its embedded child block
+of the node in a parent that has one, route an `insert-step` for a `spec-touch` on
 the parent. Done when: the node's Kind is final and every child it names
 has a file.
 
@@ -1085,19 +1134,35 @@ moved and kept in `notes`. Done when: no citation the rule moves names a
 superseded string, and every sentence that restates another artifact is
 true against its current text.
 
+**`phase-plan`** (`hsdd-phase-plan`). Default invocation: "Plan the phases
+of `{target}`." What to do: follow the skill's phase record and plan
+document templates exactly; they are the format. Read the node's own spec,
+its contracts, its ADRs and `conventions.md`, and, for each edge of the
+node in its parent's `## Dependencies` that carries no contract, the
+decision or ADR that the edge label names. **Do not open another node's
+`## Phase Plan` or pending section**, for format or anything else (v0.10.0
+§8.3). Every gate of a producing phase replays the contracts it produces.
+Emit `confirm`, `amend` and `request` entries in the pending section, and a
+`note` that opens `needs from` for a fact of a sibling that nothing states.
+A gap in a consumed contract, or such a fact, that changes which phases
+exist is a `shape` stop. Done when: the plan has its summary table,
+dependency graph and pending section.
+
 In the `citation-touch` text, "§12.4" is v0.11.0 §12.4, as in the text it
-replaces.
+replaces. The `phase-plan-append` text stands: it opens "as `phase-plan`",
+so it takes the new reading with it.
 
 ### 12.3 Facts and tokens
 
 - v0.11.0 appendix C.2a, the row of `mid-level-spec`, `graft`, `promote`
   and `spec-touch`: "the parent's embedded summary of it" reads "the
-  parent's embedded block of it when the parent has one, otherwise a line
+  parent's embedded child block of it when the parent has one, otherwise a
+  line
   that names the parent's `## Child nodes` table as the place of its row".
-- `lib/facts.mjs` prints that line. For a parent with no embedded block of
-  the node it reads: "Parent `{parent}` names `{node}` in **Decomposes
-  into:** and holds no embedded block of it: its row is in the parent's
-  `## Child nodes` table". For the root it reads: "`{node}` is the root: it
+- `lib/facts.mjs` prints that line. For a parent with no embedded child
+  block of the node it reads: "Parent `{parent}` names `{node}` in
+  **Decomposes into:** and holds no embedded child block of it: its row is
+  in the parent's `## Child nodes` table". For the root it reads: "`{node}` is the root: it
   has no parent". The script's reading of the tree is unchanged; quoting
   the table row as a fact is deferred (§16.2).
 - v0.11.0 §7.6: `source_separator` stands "between the path, authority and
@@ -1106,8 +1171,10 @@ replaces.
   token. `dispatch.mjs` prints that description. The key, the schema and
   the admitted forms are unchanged.
 - The template now writes a colon between an open question's id and its
-  title (§4.7). `id_separator` (v0.11.0 §7.6) therefore changes that
-  heading only when a run configures another admitted form.
+  title (§4.7) and a comma in the informative mark (§4.8), so
+  `id_separator` and `source_separator` (v0.11.0 §7.6) have no token left
+  to replace in a root written from this release on. v0.11.0 §12.5's "they
+  keep the em dash" no longer holds for those two places.
 
 ---
 
@@ -1122,28 +1189,38 @@ states the rule is named; this list says where the text goes.
   sections table and the Overview (§4.2, §4.3). The test of §4.4. The
   entry of a proposed ADR (§4.6). The heading of an open question (§4.7),
   in the Open Questions section and in the quality gate, with the
-  informative mark written "informative only, not decomposed". Graft mode,
-  Retiring a Node and Touch name the child-node table. New quality gates:
+  informative mark written "informative only, not decomposed". Graft mode
+  and Retiring a Node name the child-node table, and the Touch paragraph
+  reads as §12.1 gives it. New quality gates:
   the diagram matches the table; an edge without a contract names its
   decision or ADR; a new parent holds no embedded child block, edge table
   or contract matrix; `## Sources` is last and names the ids. The
   unattended row of §12.1.
 - **`hsdd-spec`'s `conventions.md` template.** The sizing line says
-  "tasks". The sections that hold only under one coding method say so in
-  their heading: "(coding method `openspec` only)". The parallel
-  development protocol gains one line on sibling needs (§5.1) and one on
-  the `needs from` note (§5.4). A conventions file already in a project is
-  not rewritten.
+  "tasks". The heading `## OpenSpec init` gains "(coding method `openspec`
+  only)", and so do the two items of the execution protocol that hold only
+  under that method: the ephemeral `config.yaml` and capability naming.
+  The protocol's own heading reads "(per-phase coding cycles)", and the
+  companion-skills line reads "wired into the coding method by
+  hsdd-config". In the parallel development protocol, "contracts are the
+  only inter-node knowledge" gains "and the decision that a `hard` edge
+  names" (§5.1), and the entry types gain the `needs from` form of a note
+  (§5.4). A conventions file already in a project is not rewritten.
 - **`hsdd-phase-plan`.** The section of §3.2 and its gate. Process step 2
-  reads the decisions that the node's edges name (§5.3). The phase template
+  and the sibling-isolation paragraph read the parent's `## Dependencies`
+  and the decisions that the node's edges name (§5.3). The unattended rows
+  of §12.1. The phase template
   and the paragraphs of §6.1 to §6.6 and §6.8. The checklist of §6.7. The
   `needs from` note in the pending-section template (§5.4). The Review
   Tiers and Sizing sections say "tasks" and state the first-phase rule of
   §6.4. The summary table's example uses full ids and `none`.
 - **`hsdd-adr`.** The section of §3.2 and its gate. The shape of the
-  sections (§7.1, §7.2), the link gate and the proposal's entry (§7.3). The
-  table "ADR or node-local `D{n}`?" gains the row of §5.1: a decision that
-  a sibling reads over a `hard` edge stays a `D{n}`.
+  sections (§7.1, §7.2), the link gate and the proposal's entry (§7.3). In
+  the table "ADR or node-local `D{n}`?", the first row reads "constrains
+  how more than one node or contract is built", and a row is added: "is the
+  node's own choice about its own surface, which a sibling reads over a
+  `hard` edge" is a `D{n}` in that node spec. The sentence on promoting a
+  `D{n}` reads "if a second node comes to be constrained by it".
 - **`hsdd-contract`.** The section of §3.2 and its gate. The Versioning and
   Validation templates (§8.1, §8.2), the example payload (§8.3), the gate on
   shared code (§8.2), closing an open question (§8.5), and the unattended
@@ -1155,12 +1232,12 @@ states the rule is named; this list says where the text goes.
   rules); the self-contained gate lists a decision cited with a node id.
 - **`hsdd-reconcile`.** Step 4 (§10.1), steps 5 and 6 (§10.2), step 10 and
   step 3 (§10.3), step 11 (§10.4), the Entry Handling table's `note` row,
-  two quality gates (the copies above a drained node, by shape; no `needs
-  from` note dropped unchecked), and the unattended rows of §12.1.
+  two quality gates (the copies above a drained node, by shape; no note
+  that opens `needs from` dropped unchecked), and the unattended rows of §12.1.
 - **`hsdd-adopt`.** Chapter 11.
-- **`hsdd-auto`.** The four step templates, the two printed texts and the
+- **`hsdd-auto`.** The five step templates, the two printed texts and the
   token description of chapter 12. `test/auto-render.test.mjs` reads the
-  four kinds from this document and the other eleven from v0.11.0.
+  five kinds from this document and the other ten from v0.11.0.
 
 **The user's guide** shows the new shapes wherever it shows a document: the
 single-level and multi-level examples (spec, contracts and a decision, the
@@ -1207,13 +1284,14 @@ rewritten. v0.10.0 §15.1's table gains these rows:
 
 v0.10.0 §15.3 freezes the formats for the 1.0 line: no later release
 renames a field, changes a heading or moves a section. This release makes
-two changes of that kind and states why each breaks nothing. §15.3 reads
+three changes of that kind and states why each breaks nothing. §15.3 reads
 with them as its exceptions.
 
 | Change | Why it is safe |
 |--------|----------------|
 | The phase context's second heading reads `## Node` (§9.1). | No script, reading aid or skill reads that heading. A context is rewritten whole at every switch, and a written one is a record that nothing reads back. |
 | A phase's `Scope` may be a nested list (§6.1). | The field keeps its name. Every copy of the field-block reader (summary, intake, seal, auto) already reads a nested list as the field's value, and a test holds that (§17.1). A Scope on one line stays conformant. |
+| A node's `Isolation strategy` may be a nested list (§4.1). | As for Scope: the same readers read the node header, and the phase context copies the list under its line (§9.2). |
 
 Everything else is inside what §15.3 admits or outside the frozen set:
 
@@ -1228,14 +1306,18 @@ Everything else is inside what §15.3 admits or outside the frozen set:
   §15.3 admits.
 
 The shapes of chapters 4 to 9 join the frozen set when v0.14.0 is released:
-the six columns of the child-node table in their order, the labels
-Authority, Governs and Defines, the heading `## Phase dependency graph`,
-the labels of `## Validation`, the default fields of an example payload,
-the heading `## Node`, and the `- Source:` line.
+the columns of the child-node table in their order (six, or five under
+`single-team`), the labels Authority, Governs and Defines, the heading
+`### Phase dependency graph`, the labels of `## Validation`, the default
+fields of an example payload, the heading `## Node`, and the `- Source:`
+line.
 
 ### 14.3 Edits to earlier text
 
-- v0.10.0 §2.1 and §14.5: the field values and the Team rule of §4.1.
+- v0.10.0 §2.1, §2.5 and §14.5: the field values and the Team rule of §4.1.
+  The answer to "who builds what?" lands in the `Team` field or, for a
+  parent whose children belong to several teams, in the Team column of its
+  child-node table.
 - v0.10.0 §2.6: the root's `## Sources` reads as §4.8. The mark reads
   "informative only, not decomposed".
 - v0.10.0 §2.7: "The decomposed parent's document embeds each child's
@@ -1244,7 +1326,16 @@ the heading `## Node`, and the `- Source:` line.
   §4.5); a parent written before v0.14.0 may embed each child's header
   block".
 - v0.10.0 §3.1 and §3.4: the `## Versioning` and `## Validation` templates
-  read as §8.1 and §8.2, and §3.4 gains §8.3.
+  read as §8.1 and §8.2, and §3.4 gains §8.3. §3.4's "`hsdd-contract`
+  writes these artifacts" gains "and `hsdd-reconcile` changes them with the
+  body when it applies an amend or the answer to a request" (§10.2). §3.5:
+  the current version is named by the front matter, not by a line of
+  `## Versioning`.
+- v0.10.0 §3.1, §8.3 and §18.1: "the only thing one node may know about
+  another" and "contracts are the only inter-node knowledge" read: a
+  contract is the only thing a node builds against before its producer
+  ships, and over a `hard` edge a node also reads the decision or the ADR
+  that the edge names (chapter 5).
 - v0.10.0 §4.1: a decision that a sibling reads over a `hard` edge stays a
   `D{n}` (§5.1). §4.2: the shape of §7.1 and §7.2. §4.3: the link gate of
   §7.3.
@@ -1264,11 +1355,15 @@ the heading `## Node`, and the `- Source:` line.
 - v0.10.0 §11.4: a graft adds the child to the parent's child-node table
   and diagram (§4.5).
 - v0.10.0 §14.2: the conventions template of chapter 13.
+- v0.10.0 §15.1: the rows of §14.1 are appended.
 - v0.10.0 §15.3: the exceptions and the additions of §14.2.
 - v0.10.0 §18.1: this document's §16.1 rows are appended.
 - v0.10.0 chapter 19: this document's §14.4 terms are appended.
-- v0.11.0 §7.3, §7.6, §12.1, appendix C.2a and appendix C.3: as chapter 12
-  says.
+- v0.11.0 §7.1 and §12.4: a citation touch on the root also brings a moved
+  source's Defines line up to date (§4.8).
+- v0.11.0 §7.3, §7.6, §12.1 (the rows and the Touch paragraph), §12.5 (the
+  two places that no longer use the em dash), appendix C.2a and appendix
+  C.3: as chapter 12 says.
 - v0.13.0 chapter 8: the conventions template also carries the edits of
   chapter 13.
 
@@ -1370,7 +1465,8 @@ sample of §15.1 followed the rule; it is not a field test.
 | What a node needs from a sibling without a contract | Stated before planning; `hard` edges only (chapter 5). | reasoned-only |
 | A decision or an ADR for a sibling need | A `D{n}` of the providing node when that node decides alone about its own surface; an ADR when the fact constrains how more than one node is built (§5.1). | reasoned-only |
 | How a consumer's phase gets a sibling's decision | It cites `{node-id} D{n}`, and the phase context carries the text (§5.3, §9.3). | reasoned-only |
-| A sibling need found during planning | A `note` entry that opens `needs from`; reconcile checks it and never drops it (§5.4, §10.3). | reasoned-only |
+| A sibling need found during planning | A `note` entry that opens `needs from`; reconcile checks it before it drops it (§5.4, §10.3). | reasoned-only |
+| The heading of the phase graph | `### Phase dependency graph`, the last subsection of `## Phase Plan` (§6.6). | field-tested (the published tutorials have it) |
 | An assumption on an open question | In the Scope item, marked `(assumed, {OQ-id})`; no new entry type (§6.3). | reasoned-only |
 | A plan of one phase | Allowed; the first-phase rules describe plans of two or more (§6.4). | reasoned-only (sample) |
 | The word for a unit of work in a Size estimate | "tasks", under any coding method (§6.5). | reasoned-only |
@@ -1385,9 +1481,10 @@ sample of §15.1 followed the rule; it is not a field test.
 | Who writes the schema and fixture change of an amend | `hsdd-reconcile`, with the body, in one change (§10.2). | reasoned-only (sample) |
 | The phase context's readability | Not a goal. It is complete, self-contained and verbatim (chapter 9). | reasoned-only |
 | Headings and links copied into a context | As written: a contract's own headings at their level, the phase heading with its marks (§9.6). | field-tested (the published tutorials' contexts already do) |
-| The frozen formats | Two stated exceptions, each read by no parser or by every parser (§14.2). | reasoned-only |
-| `hsdd-auto`'s texts | Four step texts and two printed lines change words; no script reads differently (chapter 12). | reasoned-only |
-| The reader section outside the four skills | `hsdd-adopt` only (chapter 11). | reasoned-only |
+| The frozen formats | Three stated exceptions, each read by no parser or by every parser (§14.2). | reasoned-only |
+| `hsdd-auto`'s texts | Five step texts and two printed lines change words; no script reads differently (chapter 12). | reasoned-only |
+| The labels of a contract's Validation | None is `schema`, `fixture` or `fixtures` alone, which `hsdd-auto` reads as a path line (§8.2). | reasoned-only (the reader's code was run on the template) |
+| Which skills carry the reader section | The four that author a spec, a plan, an ADR or a contract, and `hsdd-adopt` (§3.1, chapter 11). | reasoned-only |
 | The tutorials | simple-login is recorded again in this release; the index names each tutorial's release (chapter 13). | reasoned-only |
 
 ### 16.2 Deferred
@@ -1446,25 +1543,44 @@ Under `test/`, with Node's built-in test runner. At least:
   the five skills of §3.1, and equals the block of §3.2 of this document.
   Each of the five carries the gate of §3.3.
 - No skill among the five, `hsdd-config` and `hsdd-reconcile` contains the
-  word "References".
+  word "References" (§16.3).
 - `hsdd-spec`: the sections table of §4.2 with `## Sources` as its last
-  row; the Overview's shape and its example; the test of §4.4; the six
-  columns of the child-node table; the Sources example with Authority,
-  Governs and Defines; the Team rule; the entry of a proposed ADR; the
-  colon heading; the gates of chapter 13.
-- `hsdd-phase-plan`: the Scope template as a nested list; the template
-  lines of §6.5; the four checklist items of §6.7, verbatim; the heading
-  `## Phase dependency graph`; the `needs from` line in the pending
-  template; no "OpenSpec tasks" in the template, the sizing rule or the
-  checklist.
-- `hsdd-adr` and `hsdd-contract`: the shape sentences of §7.1 and §7.2;
-  the link gate of §7.3; the Validation template of §8.2 with its four
-  labels; the default fields of §8.3.
+  row; the Overview's shape and its example; the test of §4.4; the field
+  values of §4.1 (a Purpose of at most 25 words, Owns as comma lists,
+  Isolation strategy as a list when it has parts, the place of Governed
+  by); the columns of the child-node table; the Sources example with
+  Authority, Governs and Defines, and the root field without the
+  informative sources; the Team rule; the entry of a proposed ADR; the
+  colon heading; the Touch paragraph of §12.1; the gates of chapter 13;
+  the unattended row of §12.1, word for word.
+- `hsdd-spec`'s conventions template: "tasks" in the sizing line, the
+  three marks "(coding method `openspec` only)", and the two lines on
+  sibling needs.
+- `hsdd-phase-plan`: the Scope template as a nested list; the mark
+  `(assumed, {OQ-id})` of §6.3; the first-phase rule and the plan of one
+  phase (§6.4); the template lines of §6.5; the five checklist items of
+  §6.7, verbatim, and none of the four items they replace; the heading
+  `### Phase dependency graph`; the line of §6.8; the parent's
+  `## Dependencies` in process step 2; the `needs from` line in the
+  pending template; no "OpenSpec tasks" in the template, the sizing rule
+  or the checklist; the unattended rows of §12.1, word for word.
+- `hsdd-adr`: the shape sentences of §7.1 and §7.2; the link gate of §7.3
+  and the reduced entry of a proposal; the two rows and the sentence of
+  the table "ADR or node-local `D{n}`?" (chapter 13).
+- `hsdd-contract`: the Versioning template of §8.1 with no line for the
+  version or the status; the Validation template of §8.2 with its four
+  labels, none of which `hsdd-auto`'s contract reader takes as a path (the
+  test runs the reader on the template); the default fields of §8.3; the
+  gate on shared code; the paragraph of §8.5; the unattended row of §12.1,
+  word for word.
 - `hsdd-config`: `## Node` in the template and the old heading nowhere in
   the skill, the user's guide or the interactive guide; the Source line;
-  the readings of §9.6, one assertion each.
-- `hsdd-reconcile`: the ripple's targets by shape; the three cases of
-  §10.3; the stamp of §10.4.
+  the heading and the order of a decision cited with a node id (§9.3); the
+  order of the open-question lines (§9.4); the readings of §9.6, one
+  assertion each.
+- `hsdd-reconcile`: the ripple's targets by shape (§10.1); the schema and
+  fixtures changed with the body (§10.2); the three cases of §10.3; the
+  stamp of §10.4; the unattended rows of §12.1, word for word.
 - `hsdd-adopt`: the child-node table in step 4, and no instruction to embed
   a child's block.
 - Every copy of the field-block reader (summary, intake, seal) reads a
@@ -1472,15 +1588,18 @@ Under `test/`, with Node's built-in test runner. At least:
   still finds a sha in it; `hsdd-auto`'s tree reader reads the phase's
   contracts and ADRs around it.
 - A fixture tree in the new shape (a parent with a child-node table and no
-  embedded block, a root with labelled Sources as its last section, leaf
-  plans with `## Phase dependency graph`, Depends on cells of phase ids and
-  `none`) goes through `summary.mjs extract plan` with every node and every
-  phase read and nothing reported as not parsed.
+  embedded child block, a root with labelled Sources as its last section,
+  leaf plans with Depends on cells of phase ids and `none`) goes through
+  `summary.mjs extract plan` with every node and every phase read and
+  nothing reported as not parsed.
 - `test/auto-render.test.mjs`: the templates of `root-spec`,
-  `mid-level-spec`, `graft` and `citation-touch` carry the texts of §12.2,
-  and the other eleven the texts of v0.11.0 appendix C.3. The two printed
-  lines of §12.3 are asserted where `facts.mjs` and `dispatch.mjs` are
-  tested.
+  `mid-level-spec`, `graft`, `citation-touch` and `phase-plan` carry the
+  texts of §12.2, and the other ten the texts of v0.11.0 appendix C.3. The
+  two printed lines of §12.3 are asserted where `facts.mjs` and
+  `dispatch.mjs` are tested.
+- The README carries the sentence of chapter 13, the tutorial index names
+  the release of each tutorial, and the interactive guide has no control
+  labelled "axis".
 - This document and every text that the release adds contain no em dash.
 - The whole suite passes with `node --test test/*.test.mjs`.
 
