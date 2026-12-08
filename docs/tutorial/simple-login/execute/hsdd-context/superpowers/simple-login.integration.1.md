@@ -1,4 +1,4 @@
-<!-- hsdd-derivative {"method":"superpowers","phase":"simple-login.integration.1","spec":"221ec9d","date":"2026-12-08"} -->
+<!-- hsdd-derivative {"method":"superpowers","phase":"simple-login.integration.1","spec":"2d9dbe2","date":"2026-12-08"} -->
 # Current Phase: simple-login.integration.1 - Root scripts and integration run
 
 > Start with superpowers:writing-plans, given this file's path. Do not start
@@ -280,10 +280,6 @@ Every test of the API uses one set of example payloads: the fixtures of
   - `replay` sends each fixture case of `login-api@v1`, read from `hsdd/contract/fixture/login-api/`, to a running service at the base URL in the `BASE_URL` environment variable (default `http://localhost:3000`), and exits with status 0 only if every answer matches its fixture.
   - `replay` skips the cases that need an expired token, because it cannot set the running service's clock. `test` covers them.
 
-### simple-login.web D2 · node decision
-
-- **D2: Script and dev server.** `web/package.json` has one npm script, `check`, which runs `tsc --noEmit` and then the Vitest suite once. The dev server is Vite's own command run in `web/` (`npx vite`), with `vite` a dev dependency of `web/`. `web/vite.config.ts` serves on port 5173 and proxies `/api` to `http://localhost:3000` (RFC §1, ADR-002).
-
 ### simple-login.web D1 · node decision
 
 - **D1: API client.** `web/src/api.ts` exports `createApiClient(baseUrl)`, which returns `signIn(username, password)` and `fetchProfile(token)`.
@@ -291,6 +287,10 @@ Every test of the API uses one set of example payloads: the fixtures of
   - `code` is an error code of `login-api@v1`, or `UNAVAILABLE` when the request gets no HTTP answer or an answer that `login-api@v1` does not describe.
   - The module uses only the global `fetch`, so it runs in Node.js 24 as well as in the browser.
   - The app passes an empty base URL, so its requests go to `/api` on its own origin (ADR-002).
+
+### simple-login.web D2 · node decision
+
+- **D2: Script and dev server.** `web/package.json` has one npm script, `check`, which runs `tsc --noEmit` and then the Vitest suite once. The dev server is Vite's own command run in `web/` (`npx vite`), with `vite` a dev dependency of `web/`. `web/vite.config.ts` serves on port 5173 and proxies `/api` to `http://localhost:3000` (RFC §1, ADR-002).
 
 ## Discipline
 - Test-first: write each behavior's failing test, and see it fail, before
@@ -315,7 +315,7 @@ Every test of the API uses one set of example payloads: the fixtures of
   hsdd/templates/verification.md at full-review depth. Every Learning
   carries one disposition before sign-off; "- none" is valid, silence is not.
 
-## Links (spec 221ec9d)
+## Links (spec 2d9dbe2)
 - Phase section: hsdd/spec/simple-login.integration.md, heading "### simple-login.integration.1: Root scripts and integration run"
 - Node spec: hsdd/spec/simple-login.integration.md
 - login-api@v1: hsdd/contract/login-api.md
