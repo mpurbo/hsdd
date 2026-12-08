@@ -537,7 +537,8 @@ The graph is a Mermaid flowchart: one node per phase labeled
 (contention is carried by `Collides with`, not drawn); a node draws what
 its own phases wait for and no edge to a node that consumes from it; cross-node
 dependencies appear as **dashed** edges with the dependency named on the
-edge label. The node at the other end of a dashed edge is labelled with
+edge label: the contract id with its version, or the id of the decision or
+ADR that a `hard` edge names. The node at the other end of a dashed edge is labelled with
 the other node's id, or with the producing phase's id when a contract's
 `produced_by` gives it with `phase_ids: final`. If `mermaid-pastel-style`
 is installed, follow it.

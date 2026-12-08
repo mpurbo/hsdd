@@ -277,8 +277,9 @@ Validation states another:
 
 **Replay** then states four things:
 
-- which values differ at every run (a token, a timestamp), and that a test
-  checks those against the schema only;
+- which values differ at every run (a token, a timestamp), that the
+  fixture holds an example value there, and that a test checks those
+  against the schema only;
 - for each value of `given`, how a test brings the producer into that
   state;
 - how a request carries a value that exists only at run time (a token that

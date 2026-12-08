@@ -735,7 +735,8 @@ that names the ordering policy says that the node has one phase and why.
 - An empty cell reads `none`. A cell that holds the dash of the earlier
   template stays valid and is read as empty.
 - A node draws what its own phases wait for, and no edge to a node that
-  consumes from it.
+  consumes from it. A dashed edge is labelled with the contract id and its
+  version, or with the id of the decision or ADR that a `hard` edge names.
 - The far end of a dashed edge is labelled with the other node's id, or
   with the id of its producing phase when `produced_by` gives it with
   `phase_ids: final`.
@@ -883,8 +884,9 @@ The default shape, which the skill's template gives and a contract
 
 **Replay** then states four things:
 
-- which values differ at every run (a token, a timestamp), and that a test
-  checks those against the schema only;
+- which values differ at every run (a token, a timestamp), that the
+  fixture holds an example value there, and that a test checks those
+  against the schema only;
 - for each value of `given`, how a test brings the producer into that
   state;
 - how a request carries a value that exists only at run time (a token that

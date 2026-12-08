@@ -381,6 +381,7 @@ test("hsdd-phase-plan's checklist carries the five items of 6.7 verbatim, and no
 test("hsdd-phase-plan keeps the line of 6.8 on a pair of phases kept separate", () => {
   has(PLAN_SKILL, "`Produces` goes on the phase whose real output the fixtures are replayed against, not on an earlier phase that only declares the types.");
   has(PLAN_SKILL, "a node draws what its own phases wait for and no edge to a node that consumes from it");
+  has(PLAN_SKILL, "the contract id with its version, or the id of the decision or ADR that a `hard` edge names.");
   has(PLAN_SKILL, "The field names a phase that this phase takes something from directly, and not one that it reaches only through another phase.");
   has(section(PLAN_SKILL, "## Sizing: the Phase Equivalent"), "The line names the two phases, says that they stay separate, and gives the reason in the reviewer's words: \"Phases 6 and 7 stay separate. Phase 7 changes how passwords are stored, and that change is reviewed on its own.\" It describes the plan as it is, not the drafts that led to it.");
 });
