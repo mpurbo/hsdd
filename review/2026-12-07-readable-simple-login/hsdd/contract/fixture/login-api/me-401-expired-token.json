@@ -1,0 +1,16 @@
+{
+  "case": "me-401-expired-token",
+  "guarantees": ["G3"],
+  "given": "expired-session",
+  "request": {
+    "method": "GET",
+    "path": "/api/me",
+    "headers": { "Authorization": "Bearer J07sNC4Jk3ZnEQG2u6sZi6WOWqpG4bJThNwmYF1k-g4" }
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": { "code": "UNAUTHORIZED", "message": "The session token is missing, unknown or expired." }
+    }
+  }
+}

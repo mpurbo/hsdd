@@ -4,4 +4,4 @@
 
 | id | version | kind | status | owner | consumers |
 |----|---------|------|--------|-------|-----------|
-| `login-api` | v1 | api | stable | `simple-login.backend` | 6 |
+| `login-api` | v1 | api | stable | `simple-login.backend` | 5 |

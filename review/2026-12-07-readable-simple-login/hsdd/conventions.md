@@ -59,6 +59,9 @@ the profile moves no paths.
 the generic phase context, then the derivative for this method;
 `/hsdd-config {phase-id} --method {method}` overrides it for one phase.
 
+The owner chose `superpowers` for simple-login; hsdd-config Setup recorded it
+here.
+
 ## Main line
 **Main line:** main
 
@@ -84,8 +87,9 @@ has one tree.
 - Open question: root `OQ{n}`; node `OQ-{prefix}{n}` (declare prefixes here,
   e.g. `B` = backend, `F` = frontend); child view of a parent question:
   `[inherits OQ{n}]`
-- OQ prefixes of this project: `B` = `simple-login.backend`,
-  `W` = `simple-login.web`, `I` = `simple-login.integration`
+- Open question prefixes of simple-login (owner proxy): `B` =
+  simple-login.backend, `W` = simple-login.web, `I` =
+  simple-login.integration
 
 ## Open questions (OQ)
 - IDs are stable — never renumbered, never reused. Resolved entries keep
@@ -120,7 +124,8 @@ effects behind interfaces, composition last. `fp-progression`: types ->
 pure functions -> effects -> composition, the stricter variant. A
 project-defined policy names itself on the line above and describes its
 order here. `hsdd-phase-plan` reads this line; sizing, tiers, gates and the
-summary table do not depend on it.
+summary table do not depend on it. The owner proxy kept the default for
+simple-login.
 
 - One Phase Equivalent (PE) per phase: <= 8 OpenSpec tasks, roughly <= 400
   changed lines of non-generated code, one review sitting (~5h) end to end
@@ -133,10 +138,12 @@ summary table do not depend on it.
 whose owning team differs from its parent's records `- **Team:**` in its
 spec; an integration node names exactly one owning team.
 
-Teams of this project (D1 and D2 of `hsdd/spec/simple-login.md`):
+Teams of simple-login, from the PRD (Team and delivery):
 
-- backend developer: `simple-login.backend`
-- frontend developer: `simple-login.web`, `simple-login.integration`
+- `backend`: one backend developer, who builds the service.
+- `frontend`: one frontend developer, who builds the web app.
+
+The root node simple-login has no team of its own.
 
 ## Contracts
 `hsdd/contract/INDEX.md` (generated) is the single index of established contracts.

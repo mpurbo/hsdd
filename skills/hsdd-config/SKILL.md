@@ -237,7 +237,9 @@ replaced by the plan's default gate command in backticks}
   contract gets no Links line. After the fixed lines, write one Source line
   for each document that the node's `Sources` field names: its path, and the
   ids that its entry in the root spec's `## Sources` says it defines, copied
-  verbatim. These lines say where the source ids in the copied text
+  verbatim. The path stands alone, without the section notes that the field
+  puts after it, and the ids stand without the closing period of the Defines
+  line. These lines say where the source ids in the copied text
   (`AC-1.2`, `RFC §3`) are defined. When the entry names no ids, the line is
   the path alone. Omit the lines when the node has no `Sources` field.
 - **Spec SHA:** `git -C hsdd rev-parse --short HEAD`. If

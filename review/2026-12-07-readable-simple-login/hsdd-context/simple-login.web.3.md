@@ -1,182 +1,184 @@
-<!-- hsdd-phase-context {"phase":"simple-login.web.3","spec":"ab97339","date":"2026-12-07"} -->
+<!-- hsdd-phase-context {"phase":"simple-login.web.3","spec":"4b10799","date":"2026-12-08"} -->
 # Current Phase: simple-login.web.3 - Login and Home screens
 
 ## Goal
-- Add the Login screen with the heading "Sign in", the fields Username and Password, the button "Sign in" and a message line under the button.
-- Disable the "Sign in" button while Username or Password is empty (AC-1.3). The screen does not trim the values.
-- Add the Home screen with the heading "Hello, {displayName}", the rows Username, Email and Member since, and the button "Sign out". Until Home receives a profile body, it shows only a message line and the button.
-- Format the value of Member since as D2 states.
-- Pass data and callbacks to both screens as props. The screens call neither the API client nor the token storage module.
+- Add the Login screen: the heading "Sign in", the fields "Username" and "Password", the button "Sign in", and under the button a place for one message.
+- Make Login pass the username and the password to its caller when the user presses "Sign in". If the username or the password is empty, Login passes nothing (AC-1.3).
+- Add the Home screen: the heading "Hello, " followed by `displayName`, the rows "Username", "Email" and "Member since", and the button "Sign out". Home tells its caller when the user presses "Sign out".
+- Show `memberSince` as the day, the English month name and the year: `2024-03-14` shows as `14 March 2024`. The time zone of the browser does not change the date.
+- Give each screen its data from its caller. Neither screen sends a request or reads the session token.
+- Test Home with the `profile` of the example payload `me-200` (ADR-003).
 
 ## Node
-- Node: simple-login.web · Shows the Login screen and the Home screen, and keeps the user signed in across a page reload.
-- Owns: `web/` package, Login screen, Home screen, API client, token storage in the browser, dev proxy configuration
-- Does not own: accounts, password checks, session expiry, end-to-end tests
-- Isolation strategy: Tests run in jsdom with Testing Library. A stubbed `fetch` answers with the fixtures of `login-api@v1`, which are the example payloads of ADR-002. No test starts the backend.
+- Node: simple-login.web · Lets a registered user sign in, see their own profile on the Home screen, and sign out, in a browser.
+- Owns: the `web/` package, the Login screen, the Home screen, the API client, where the browser keeps the session token, the `/api` proxy setting of the Vite dev server
+- Does not own: the accounts, password checks, the session store, the expiry time of a session
+- Isolation strategy: The tests stub `fetch` with the example payloads of `login-api@v1` (ADR-003). They need no running backend.
 
 ## Phase
 - **Consumes:** [login-api@v1]
 - **Produces:** none
-- **Governed by:** [ADR-002]
+- **Governed by:** [ADR-003]
 - **Scope:**
-  - Add the Login screen with the heading "Sign in", the fields Username and Password, the button "Sign in" and a message line under the button.
-  - Disable the "Sign in" button while Username or Password is empty (AC-1.3). The screen does not trim the values.
-  - Add the Home screen with the heading "Hello, {displayName}", the rows Username, Email and Member since, and the button "Sign out". Until Home receives a profile body, it shows only a message line and the button.
-  - Format the value of Member since as D2 states.
-  - Pass data and callbacks to both screens as props. The screens call neither the API client nor the token storage module.
-- **Size estimate:** ~5 files (~210 lines), <= 6 OpenSpec tasks
-- **Gate:** `npm --prefix web run typecheck && npm --prefix web test`
-- **Verification:** The tests find every heading, label and button by its
-  visible text. With the profile body of the fixture `me-success-ayu`, Home
-  shows "Hello, Ayu Lestari" and "14 March 2024".
+  - Add the Login screen: the heading "Sign in", the fields "Username" and "Password", the button "Sign in", and under the button a place for one message.
+  - Make Login pass the username and the password to its caller when the user presses "Sign in". If the username or the password is empty, Login passes nothing (AC-1.3).
+  - Add the Home screen: the heading "Hello, " followed by `displayName`, the rows "Username", "Email" and "Member since", and the button "Sign out". Home tells its caller when the user presses "Sign out".
+  - Show `memberSince` as the day, the English month name and the year: `2024-03-14` shows as `14 March 2024`. The time zone of the browser does not change the date.
+  - Give each screen its data from its caller. Neither screen sends a request or reads the session token.
+  - Test Home with the `profile` of the example payload `me-200` (ADR-003).
+- **Size estimate:** ~5 files (~220 lines), <= 6 OpenSpec tasks
+- **Gate:** `npm --prefix web run check`
+- **Verification:** Home with the `profile` of `me-200` shows "Hello, Ayu
+  Lestari" and "14 March 2024", also in a browser whose time zone is behind
+  UTC. Login passes nothing while a field is empty.
 - **Review tier:** spot-check
-- **Dependencies:** simple-login.web.1 (the type of the profile body and the
-  fixtures)
+- **Dependencies:** simple-login.web.1 (the type of `profile`, the test
+  helper)
 
 ## Contracts
 ### login-api@v1 · consumes · stable
 **Interface**
-- **Transport:** HTTP. Every request body and every response body is JSON.
-- **Outside this contract (owner proxy):** any other path or method, and
-  any 5xx response.
+- **Endpoints:** `POST /api/login` and `GET /api/me`.
+- **Bodies:** JSON, with the header `Content-Type: application/json`.
 
 ### `POST /api/login`
 
-- **Request body:** `{ "username": string, "password": string }`.
-  - The backend compares both values as sent. It does not trim them and
-    does not change their case (owner proxy).
-  - The backend ignores any other field (owner proxy).
-  - If the body is not valid JSON, or the request has a content type
-    other than JSON, the backend handles the body as one that is not a
-    JSON object. The backend never answers 415.
-- **Session body:** `{ "token": string, "tokenType": "Bearer", "expiresAt": string }`.
-  - `token`: the session token. It identifies the session, which is the
-    sign in that this request starts. It has 43 base64url characters, which
-    encode 32 random bytes (RFC §3). A consumer sends it back unchanged and
-    does not read its content (ADR-001).
-  - `expiresAt`: the UTC time at which the session expires (G2), written as
-    `YYYY-MM-DDTHH:mm:ss.sssZ` (owner proxy).
+Request body (`loginRequest`): `{ "username": string, "password": string }`.
 
-| Outcome | Status | Body | Fixtures |
-|---------|--------|------|----------|
-| The username and the password belong to one demo account (PRD, Demo accounts). | 200 | session body | `login-success` |
-| The body is not a JSON object, or `username` or `password` is missing, is not a string or is empty (owner proxy: the first and the third case). | 400 | error body, `VALIDATION_FAILED` | `login-missing-password`, `login-empty-username` |
-| The username is unknown, or the password is wrong. | 401 | error body, `INVALID_CREDENTIALS` | `login-unknown-user`, `login-wrong-password` |
+- If the username and the password match one account, the backend creates
+  a session and answers 200 with `loginResult`. A session is the backend's
+  record of one sign-in (ADR-001).
+- The backend compares `username` exactly. `Ayu` does not match `ayu`,
+  and the backend removes no spaces.
+- If the body is not a JSON object, or if `username` or `password` is
+  missing, is not a string or is `""`, the backend answers 400 with the
+  `error` code `VALIDATION_FAILED`.
+- If no account has the username, or the password is wrong, the backend
+  answers 401 with the `error` code `INVALID_CREDENTIALS`.
+
+`loginResult`:
+
+| Field | Type | Value |
+|-------|------|-------|
+| `token` | string | The session token: 43 characters of base64url without padding, which identify the session (ADR-001). |
+| `tokenType` | string | Always `Bearer`. |
+| `expiresAt` | string | The time when the session expires, in UTC, as `YYYY-MM-DDTHH:mm:ss.sssZ` (owner proxy). |
 
 ### `GET /api/me`
 
-- **Request header:** `Authorization: Bearer {token}`, where `{token}` is a
-  session token.
-- **Profile body:** `{ "id", "username", "displayName", "email", "memberSince" }`,
-  all strings. It describes the user who started the session.
-  - `id`: `u1` for `ayu` and `u2` for `budi` (owner proxy).
-  - `memberSince`: a calendar date, `YYYY-MM-DD`, without a time zone.
-  - The other values: PRD, Demo accounts.
+Request: no body, and the header `Authorization: Bearer {token}`, where
+`{token}` is the session token.
 
-| Outcome | Status | Body | Fixtures |
-|---------|--------|------|----------|
-| The session token belongs to a session that has not expired. | 200 | profile body | `me-success-ayu`, `me-success-budi` |
-| The request has no `Authorization` header, the header has another form (owner proxy), the session token is unknown, or the session has expired. | 401 | error body, `UNAUTHORIZED` | `me-no-header`, `me-header-without-bearer`, `me-unknown-token`, `me-expired-token` |
+- If the backend has a session for the session token, and the session has
+  not expired, the backend answers 200 with the `profile` of the account
+  that signed in.
+- If the header is missing or has another form, if the backend has no
+  session for the session token, or if the session has expired, the
+  backend answers 401 with the `error` code `UNAUTHORIZED`.
 
-### Error body
+`profile`:
 
-`{ "error": { "code": string, "message": string } }`
+| Field | Type | Value |
+|-------|------|-------|
+| `id` | string | The identifier of the account: `u1` for the demo account `ayu` of the PRD, `u2` for `budi` (OQ2, owner proxy). |
+| `username` | string | The name that the user signs in with. |
+| `displayName` | string | The name that a screen shows for the user. |
+| `email` | string | |
+| `memberSince` | string | The date when the user joined, as `YYYY-MM-DD`. |
 
-| `code` | `message` |
-|--------|-----------|
-| `VALIDATION_FAILED` | `Username and password are required.` (owner proxy) |
-| `INVALID_CREDENTIALS` | `Incorrect username or password.` |
-| `UNAUTHORIZED` | `A valid session token is required.` (owner proxy) |
+### `error`
 
-- `message`: English text for a developer. A consumer decides by the status
-  and the `code` (owner proxy).
+Body of every 400 and 401 response:
+`{ "error": { "code": string, "message": string } }`.
+
+- **`message`:** English text for developers. A consumer never shows
+  `message` to the user and never compares it (OQ3, owner proxy). The
+  example payloads hold the text for each `code`. An example payload is
+  the JSON file of one case of the API (ADR-003).
 **Guarantees**
-- G1: For each endpoint, the 401 response is the same for every cause in its
-  table row. A consumer cannot tell the causes apart (AC-1.2).
-- G2: A session expires 30 minutes after its sign in, and no request extends
-  it (ADR-001). From `expiresAt` on, `GET /api/me` answers 401 for its
-  session token (owner proxy: the exact boundary).
-- G3: Each successful sign in starts a new session with a new session token.
-  An earlier session of the same user stays usable until it expires (owner
-  proxy).
-- G4: A response body has only the fields that Interface lists (owner
-  proxy), so the profile never contains the password or its hash.
+- G1: The backend gives the same status and the same body for an unknown
+  username and for a wrong password, so the response never shows which of
+  the two was wrong (AC-1.2).
+- G2: `profile` has only the five fields of its table, so it never has a
+  password or a hash of a password.
+- G3: At the time `expiresAt` and after it, the session has expired
+  (owner proxy).
+- G4: An account keeps its `id` for ever, and no two accounts have the
+  same `id` (OQ2, owner proxy).
 **Validation**
 - schema: hsdd/contract/schema/login-api.schema.json
-  - JSON Schema draft-07, which the validator of Fastify 5 reads without
-    configuration (owner proxy).
-  - The root validates one fixture file. `#/definitions/loginRequest`,
-    `#/definitions/session`, `#/definitions/profile` and
-    `#/definitions/error` each validate one body.
 - fixture: hsdd/contract/fixture/login-api/
-  - One file per case, `{case}.json` (ADR-002). The tests of every node read
-    the files at this path and do not copy them.
-  - Fields of a file (owner proxy):
-    - `given.now`: the time on the backend clock when the request arrives.
-    - `given.session`: a sign in that happened before the request, with its
-      `username` and its time `signedInAt`. Its session token is the sample
-      session token.
-    - `request`: `method` and `path`, and the `Authorization` header and the
-      `body` when the request has them.
-    - `response`: `status` and `body`.
-  - Sample session token: `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`,
-    which encodes the bytes 0x00 to 0x1f. `me-unknown-token` sends the
-    bytes 0x20 to 0x3f.
-  - Replay with an injected clock and an injected random source: Set the
-    clock to the times of `given`, and make the random source return the
-    bytes of the sample session token. The real response must equal
-    `response`.
-  - Replay against a running backend: Sign in as `given.session.username`,
-    and send the session token of that sign in in place of the sample
-    session token. The real response must equal `response`, except `token`
-    and `expiresAt`, which must match the schema. `me-expired-token` cannot
-    be replayed this way, because it needs the clock at `expiresAt`.
-- owner of the schema and the fixtures: `hsdd-contract`. No phase of a node
-  edits them.
-- shared code: none. `backend/` and `web/` each declare their own TypeScript
-  types (owner proxy).
+- **Owner of both:** `hsdd-contract`. No phase writes them.
+- **Shared types file:** None. The backend and the web app each take the
+  bodies from the schema (owner proxy).
+- **Schema:** JSON Schema draft-07 (owner proxy). The root describes one
+  example payload, and `definitions` holds `loginRequest`, `loginResult`,
+  `profile` and `error`.
+- **Fields of an example payload** (owner proxy):
+  - `case`: the file name without `.json`.
+  - `guarantees`: the guarantees that the case proves. Optional.
+  - `given`: what the backend holds before the request.
+    - `no-session`: The case needs no earlier sign-in.
+    - `active-session`: `ayu` signed in before the request, and the
+      request carries the session token of that sign-in.
+    - `expired-session`: The same as `active-session`, and the session
+      has expired.
+  - `request`: `method` and `path`, with `headers` and `body` when the
+    request has them.
+  - `response`: `status` and `body`.
+- **Replay against the backend** (owner proxy):
+  - A test sends `request` and compares the status and the body of the
+    backend's response with `response`.
+  - In `login-200`, `token` and `expiresAt` differ at every sign-in, so a
+    test checks these two values against the schema only.
+  - For `active-session` and `expired-session`, a test first sends the
+    request of `login-200`. It then puts the session token that it
+    received in place of the session token in `request`.
+  - For `expired-session`, a test also sets the clock of the backend to
+    the `expiresAt` that it received. A test that cannot set that clock
+    cannot replay the case. No request sets that clock, so a test in
+    another process leaves the case out (owner proxy).
 
 ## Decisions
 ### ADR-001: Session model · accepted
 **Decision**
-A session is an opaque bearer token that the backend keeps in memory.
+The backend keeps a session in memory for each sign-in, and an opaque
+bearer token identifies the session.
 
-1. `POST /api/login` returns the session token. The web app sends the token
-   back unchanged and never reads its content.
-2. For each session, the backend keeps the session token, the user id and
-   the expiry time.
-3. A session expires 30 minutes after sign in. A later request does not
-   extend it.
-4. To sign out, the web app deletes its session token. The API has no
-   logout endpoint.
+1. **Session:** a user id and an expiry time.
+2. At each successful sign-in, the backend creates the session and its
+   session token. The session token is 32 random bytes, base64url-encoded,
+   and `POST /api/login` returns it.
+3. A session expires 30 minutes after its sign-in. No request extends it.
+4. The API has no logout endpoint. When the user signs out, the web app
+   removes its copy of the session token and sends no request.
 **Consequences**
-- If the backend restarts, every user must sign in again.
-- The backend must run as one process, because a second process cannot read
-  the sessions of the first.
-- After sign out, the backend still accepts the deleted session token until
-  the 30 minutes end.
-- If the API grows beyond two endpoints, sign out is decided again.
-### ADR-002: Shared example payloads · accepted
+- A restart of the backend removes every session, and every user must sign
+  in again.
+- The backend runs as one process, because a second process cannot see the
+  sessions of the first.
+- After a sign-out, the backend still accepts the session token until the
+  session expires.
+- If the API grows beyond two endpoints, the developers review item 4.
+### ADR-003: Shared example payloads · accepted
 **Decision**
-The backend and the web app test against the same example payloads, which
-are kept as the fixtures of `login-api@v1`.
+The backend and the web app test against the same example payloads: the
+JSON files of `login-api@v1`, one file for each case of the API (for
+example, a sign-in with a wrong password).
 
-1. Each case has one JSON file, for example the case of a sign in with a
-   wrong password.
-2. The backend tests prove that the real responses of the backend match the
-   files.
-3. The web tests use the files as the stubbed responses of `fetch`.
-4. Neither side writes a mock response by hand.
+1. The tests of the backend prove that its real responses match the
+   example payloads.
+2. The tests of the web app use the example payloads as the stubbed
+   responses of `fetch`.
+3. Neither side writes a mock of the API by hand.
 **Consequences**
-- The fixtures must exist before either side writes its tests.
-- A change to a fixture is a change to `login-api@v1`, and it changes the
-  tests of both sides.
-- The web tests can stub only a response that has a fixture. A new case
-  needs a new fixture first.
-### simple-login.web D2 · node decision
-- **D2:** Home shows the join date as day, English month name and year
-  (`14 March 2024`), as the PRD screen does. The app reads `memberSince` as
-  a calendar date and does not convert it between time zones.
+- Neither side can test a case before its example payload exists.
+- When an example payload changes, the tests of each side fail until that
+  side follows the change.
+
+## Open questions
+- OQ2 · RESOLVED (2026-12-08) · Which type and which values does the profile field `id` have?
+- OQ3 · RESOLVED (2026-12-08) · Does the web app show the error `message` that the API sends, or its own text for each error `code`?
 
 ## Discipline
 - Test-first: write each behavior's failing test, and see it fail, before
@@ -201,18 +203,13 @@ are kept as the fixtures of `login-api@v1`.
   hsdd/templates/verification.md at spot-check depth. Every Learning
   carries one disposition before sign-off; "- none" is valid, silence is not.
 
-## Links (spec ab97339)
+## Links (spec 4b10799)
 - Phase section: hsdd/spec/simple-login.web.md, heading "### simple-login.web.3: Login and Home screens"
 - Node spec: hsdd/spec/simple-login.web.md
 - login-api@v1: hsdd/contract/login-api.md
 - ADR-001: hsdd/adr/001-session-model.md
-- ADR-002: hsdd/adr/002-shared-example-payloads.md
+- ADR-003: hsdd/adr/003-shared-example-payloads.md
 - Conventions: hsdd/conventions.md
 - Verification template: hsdd/templates/verification.md
-- US-1 to US-3, AC-1.1 to AC-3.1, PRD sections by name:
-  `hsdd/context/prd-simple-login.md`.
-- RFC §1 to §9: `hsdd/context/rfc-simple-login.md`.
-- AC-1.2, PRD sections by name: `hsdd/context/prd-simple-login.md`.
-- RFC §3: `hsdd/context/rfc-simple-login.md`.
-- US-3: `hsdd/context/prd-simple-login.md`.
-- RFC §7: `hsdd/context/rfc-simple-login.md`.
+- Source: hsdd/context/prd-simple-login.md, defines US-1 to US-3, AC-1.1 to AC-1.3, AC-2.1 to AC-2.3, AC-3.1
+- Source: hsdd/context/rfc-simple-login.md, defines RFC §1 to §10

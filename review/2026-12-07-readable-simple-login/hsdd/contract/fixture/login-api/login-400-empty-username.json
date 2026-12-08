@@ -1,0 +1,16 @@
+{
+  "case": "login-400-empty-username",
+  "given": "no-session",
+  "request": {
+    "method": "POST",
+    "path": "/api/login",
+    "headers": { "Content-Type": "application/json" },
+    "body": { "username": "", "password": "sunrise-42" }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": { "code": "VALIDATION_FAILED", "message": "Username and password are required." }
+    }
+  }
+}

@@ -1,108 +1,38 @@
 # simple-login: Simple Login
 
 - **Kind:** internal
-- **Purpose:** Lets a registered user sign in, see their own profile and sign out.
-- **Owns:** the split into child nodes, the `login-api@v1` boundary, decisions that bind more than one node
-- **Does not own:** the internals of any child node, deployment beyond a laptop
+- **Purpose:** Lets a registered user sign in with a username and password, see their own profile, and sign out.
+- **Owns:** sign-in, the profile view, sign-out, the split into backend, web app and integration
+- **Does not own:** sign-up, password reset, profile editing, remember-me across browser sessions, multi-factor sign-in, rate limiting
 - **Consumes:** none
 - **Produces:** none
-- **Sources:** [`hsdd/context/prd-simple-login.md`, `hsdd/context/rfc-simple-login.md`]
-- **Decomposes into:** `simple-login.backend`, `simple-login.web`, `simple-login.integration`
-- **Isolation strategy:** `simple-login.backend` and `simple-login.web` are each built and tested against the fixtures of `login-api@v1`, which are the example payloads of ADR-002. Only `simple-login.integration` starts both.
+- **Sources:** [hsdd/context/prd-simple-login.md, hsdd/context/rfc-simple-login.md]
+- **Decomposes into:** simple-login.backend, simple-login.web, simple-login.integration
+- **Isolation strategy:** simple-login.backend and simple-login.web are each built and tested against `login-api@v1` and its example payloads, without the other side. Only simple-login.integration runs both together.
 
 ## Overview
 
-- **Primary flows:** A registered user signs in (US-1), sees their own profile
-  on the Home screen (US-2) and signs out (US-3).
+- **Primary flows:** A registered user signs in (US-1), sees their own
+  profile (US-2) and signs out (US-3).
 - **Hard constraints:**
-  - No database. Two built-in demo accounts (PRD, Demo accounts).
+  - No database.
   - Exactly two endpoints (`POST /api/login`, `GET /api/me`).
-  - Two deployables in one repository: `backend/` and `web/` (RFC §8).
-  - Local laptop only.
-  - Out of scope: sign-up, password reset, profile editing, remember me
-    across browser sessions, multi-factor sign-in, rate limiting.
+  - Two deployables in one repository, shipped separately.
+  - Local laptop only (OQ1).
 - **Success criteria:**
-  - A demo user reaches the Home screen in under 3 seconds after pressing
-    Sign in.
+  - A demo user reaches Home in under 3 seconds after pressing Sign in.
   - Every acceptance criterion (AC-1.1 to AC-3.1) passes in a scripted test.
-- **Assumptions:**
-  - The `hsdd/` tree stays in the same repository as the code.
-  - A scripted test does not need a real browser (RFC §7).
-
-### References
-
-- US-1 to US-3, AC-1.1 to AC-3.1, PRD sections by name:
-  `hsdd/context/prd-simple-login.md`.
-- RFC §1 to §10: `hsdd/context/rfc-simple-login.md`.
-- D1 to D4: the Decisions section of this document.
-- ADR-001 to ADR-003: `hsdd/adr/`.
-- OQ1: the Open questions section of this document.
-- `login-api@v1`: `hsdd/contract/login-api.md`.
-- `simple-login.backend`, `simple-login.web`, `simple-login.integration`:
-  `hsdd/spec/`, one file per node id.
-
-## Sources
-
-- `hsdd/context/prd-simple-login.md`: approved PRD. Governs the product
-  scope, the user stories and acceptance criteria, the two screens, the demo
-  accounts, the two teams and the success criteria.
-- `hsdd/context/rfc-simple-login.md`: accepted RFC. Governs the API (§2), the
-  session model (§3), password handling (§4), the two stacks (§5, §6),
-  testing (§7), the repository layout (§8) and the security notes (§9).
+- **Assumptions:** The backend runs as one process.
 
 ## Child nodes
 
-| Node | Team | Spec file |
-|------|------|-----------|
-| `simple-login.backend` | backend developer | `hsdd/spec/simple-login.backend.md` |
-| `simple-login.web` | frontend developer | `hsdd/spec/simple-login.web.md` |
-| `simple-login.integration` | frontend developer | `hsdd/spec/simple-login.integration.md` |
+| Node | Team | Purpose | Consumes | Produces | Spec file |
+|------|------|---------|----------|----------|-----------|
+| simple-login.backend | backend | Checks a username and password, issues a session token, and returns the profile of the signed-in user over HTTP. | none | login-api@v1 | `hsdd/spec/simple-login.backend.md` |
+| simple-login.web | frontend | Lets a registered user sign in, see their own profile on the Home screen, and sign out, in a browser. | login-api@v1 | none | `hsdd/spec/simple-login.web.md` |
+| simple-login.integration | frontend | Proves that the real backend and the web app's API client work together on the three user flows. | login-api@v1 | none | `hsdd/spec/simple-login.integration.md` |
 
-### simple-login.backend: Backend service
-
-- **Kind:** leaf-parent
-- **Purpose:** Checks a username and password, issues a session token and returns the profile of the user who holds that token.
-- **Team:** backend developer
-- **Owns:** `backend/` package, demo accounts, password hashing, session store, the two endpoints
-- **Does not own:** screens, token storage in the browser, dev proxy, end-to-end tests
-- **Consumes:** none
-- **Produces:** [login-api@v1]
-- **Governed by:** [ADR-001, ADR-002, ADR-003]
-- **Sources:** [`hsdd/context/prd-simple-login.md` (US-1, US-2, Demo accounts, Scope), `hsdd/context/rfc-simple-login.md` (§1 to §5, §7 to §9)]
-- **Decomposes into:** phases (see hsdd-phase-plan)
-- **Isolation strategy:** Tests call the service through Fastify's `app.inject()` and open no port. The clock and the random source are injected, so a test reaches session expiry without waiting (RFC §7).
-
-### simple-login.web: Web app
-
-- **Kind:** leaf-parent
-- **Purpose:** Shows the Login screen and the Home screen, and keeps the user signed in across a page reload.
-- **Team:** frontend developer
-- **Owns:** `web/` package, Login screen, Home screen, API client, token storage in the browser, dev proxy configuration
-- **Does not own:** accounts, password checks, session expiry, end-to-end tests
-- **Consumes:** [login-api@v1]
-- **Produces:** none
-- **Governed by:** [ADR-001, ADR-002, ADR-003]
-- **Sources:** [`hsdd/context/prd-simple-login.md` (User stories, Screens, Scope), `hsdd/context/rfc-simple-login.md` (§1 to §3, §6 to §9)]
-- **Decomposes into:** phases (see hsdd-phase-plan)
-- **Isolation strategy:** Tests run in jsdom with Testing Library. A stubbed `fetch` answers with the fixtures of `login-api@v1`, which are the example payloads of ADR-002. No test starts the backend.
-
-### simple-login.integration: Integration
-
-- **Kind:** leaf-parent
-- **Purpose:** Proves that the real backend and the API client of the web app work together.
-- **Team:** frontend developer
-- **Owns:** end-to-end tests, replay of the `login-api@v1` fixtures against the real backend, the 3-second check, root `package.json`
-- **Does not own:** backend internals, screens, the fixtures
-- **Consumes:** [login-api@v1]
-- **Produces:** none
-- **Governed by:** [ADR-002, ADR-003]
-- **Sources:** [`hsdd/context/prd-simple-login.md` (User stories, Demo accounts, Success), `hsdd/context/rfc-simple-login.md` (§1, §7, §8)]
-- **Decomposes into:** phases (see hsdd-phase-plan)
-- **Isolation strategy:** None. This node starts the real backend and runs the real API client of `web/` against it, so it starts after `simple-login.backend` and `simple-login.web` ship.
-
-## Dependency DAG
-
-An arrow points from the producer to the consumer.
+## Dependencies
 
 ```mermaid
 %%{init:{'theme':'base','themeVariables':{'primaryTextColor':'#1e293b','lineColor':'#475569','edgeLabelBackground':'#ffffff','tertiaryTextColor':'#1e293b'}}}%%
@@ -112,60 +42,89 @@ flowchart LR
     integration["simple-login.integration"]
 
     backend -- "contract: login-api@v1" --> web
-    backend -- "hard: login-api@v1" --> integration
-    web -- "hard: API client" --> integration
+    backend -- "hard: login-api@v1, served by the running backend" --> integration
+    web -- "hard: the web app's API client" --> integration
 
     style backend fill:#dbeafe,stroke:#2563eb,color:#1e293b
     style web fill:#dbeafe,stroke:#2563eb,color:#1e293b
-    style integration fill:#d1fae5,stroke:#059669,color:#1e293b
+    style integration fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
 ```
 
-| Producer | Consumer | Type | Carries |
-|----------|----------|------|---------|
-| `simple-login.backend` | `simple-login.web` | contract | `login-api@v1` |
-| `simple-login.backend` | `simple-login.integration` | hard | `login-api@v1`, served by the real backend |
-| `simple-login.web` | `simple-login.integration` | hard | the API client module of `web/`, which has no contract |
-
-## Dev flow
-
-- **Before both lanes:** `hsdd-contract` writes `login-api@v1` and makes it
-  stable.
-- **Lane of the backend developer:** `simple-login.backend`.
-- **Lane of the frontend developer:** `simple-login.web`, in parallel with
-  the backend lane.
-- **After both lanes ship:** `simple-login.integration`.
-
-## Contract matrix
-
-| Contract | Kind | Producer | Consumers |
-|----------|------|----------|-----------|
-| `login-api@v1` | HTTP API | `simple-login.backend` | `simple-login.web`, `simple-login.integration` |
+- **First:** Write `login-api@v1` with its example payloads. Both lanes
+  wait for it.
+- **Backend lane:** simple-login.backend. It runs in parallel with the
+  frontend lane.
+- **Frontend lane:** simple-login.web, then simple-login.integration.
+  simple-login.integration waits until simple-login.backend and
+  simple-login.web have shipped.
 
 ## Decisions
 
-- **ADRs:** ADR-001 (session model), ADR-002 (shared example payloads) and
-  ADR-003 (one origin in development). Accepted by owner proxy, because
-  each one restates a decision of the accepted RFC.
-- **D1:** Teams mode is `multi-team`, with two teams of one developer each:
-  backend developer and frontend developer (PRD, Team and delivery).
-- **D2 (owner proxy):** The frontend developer owns
-  `simple-login.integration`, because that developer owns what the user
-  sees.
-- **D3:** One contract, `login-api@v1`, covers both endpoints, the error
-  envelope and the example payloads (RFC §2, §7). The two endpoints have the
-  same producer and the same consumers.
-- **D4 (owner proxy):** The coding method (`openspec`) and the ordering
-  policy (`interfaces-first`) keep the defaults of `hsdd/conventions.md`.
+The owner proxy accepted all three ADRs.
+
+- **ADR-001: Session model.** A session is an opaque bearer token that the
+  backend keeps in memory for a fixed 30 minutes from sign-in. The API has
+  no logout endpoint, so sign-out happens in the web app only (RFC §3).
+  Affects simple-login.backend, simple-login.web and `login-api@v1`.
+- **ADR-002: One repository, one origin in development.** `backend/` and
+  `web/` are separate packages, and a root `package.json` runs both. The
+  Vite dev server (port 5173) proxies `/api` to the backend (port 3000),
+  and CORS stays off (RFC §1, §8, §9). Affects all three child nodes.
+- **ADR-003: Shared example payloads.** `login-api@v1` has one JSON file
+  per case. The backend proves that its real responses match the files,
+  and the web app uses the files as its stubbed responses. Neither side
+  writes mocks by hand (RFC §7). Affects all three child nodes and
+  `login-api@v1`.
 
 ## Open questions
 
 | ID | Question | Status | Waits on | Affects |
 |----|----------|--------|----------|---------|
-| OQ1 | What changes when the system runs somewhere other than a developer laptop? | OPEN | product: a deployment target | ADR-003, `simple-login.backend`, `simple-login.web` |
+| OQ1 | Where does simple-login run beyond a laptop, and which CORS setting does that need? | OPEN | ext: product, a decision to deploy | ADR-002, simple-login.backend, simple-login.web |
+| OQ2 | Which type and which values does the profile field `id` have? | RESOLVED (2026-12-08) | nothing: the answer is in `login-api@v1` | login-api@v1, simple-login.backend |
+| OQ3 | Does the web app show the error `message` that the API sends, or its own text for each error `code`? | RESOLVED (2026-12-08) | nothing: the answer is in `login-api@v1` | login-api@v1, simple-login.web |
 
 ### OQ1: Deployment beyond a laptop
 
-- The RFC does not decide deployment (RFC §10).
-- A deployed setup without the dev proxy needs a decision on CORS (RFC §9).
-- OQ1 blocks no node of this tree, because the PRD asks for a local demo
-  only.
+The PRD asks for a local demo only, and RFC §10 leaves deployment
+undecided. RFC §9 says that a deployed setup needs a decision on CORS,
+because ADR-002 holds only while the dev proxy gives the browser one
+origin. Nothing in this tree waits for the answer.
+
+### OQ2: Type and values of the profile `id`
+
+RFC §2.2 lists `id` in the profile, but gives it no type. The demo
+accounts in the PRD have no id column. The answer belongs in
+`login-api@v1`, and the example payloads need it.
+
+Resolved on 2026-12-08 by the owner proxy. `id` is a string, because a
+string allows another way to make ids later without a change of type.
+`login-api@v1` holds the type and the two values (`profile`) and the
+rules for an `id` (G4).
+
+### OQ3: Source of the error text on screen
+
+The error envelope of RFC §2 carries a `code` and a `message`. The PRD
+fixes two texts that the user reads (AC-1.2, AC-2.3). RFC §2 shows the
+first text as the `message` of `INVALID_CREDENTIALS`, and gives no
+`message` for `UNAUTHORIZED`. If the web app shows `message`, the text is
+part of `login-api@v1` and the backend owns it. If the web app maps
+`code` to its own text, `message` is for developers only.
+
+Resolved on 2026-12-08 by the owner proxy. The web app shows its own
+text, and `message` is for developers only. Two reasons: simple-login.web
+owns the screens, and `UNAUTHORIZED` has three causes while AC-2.3 gives
+one text. `login-api@v1` holds the rule (`error`).
+
+## Sources
+
+- `hsdd/context/prd-simple-login.md`
+  - **Authority:** approved PRD.
+  - **Governs:** product scope, user stories, screens, demo accounts,
+    teams, success criteria.
+  - **Defines:** US-1 to US-3, AC-1.1 to AC-1.3, AC-2.1 to AC-2.3, AC-3.1.
+- `hsdd/context/rfc-simple-login.md`
+  - **Authority:** accepted RFC.
+  - **Governs:** the API, the session model, password handling, both
+    stacks, testing, repository layout, security notes.
+  - **Defines:** RFC §1 to §10.

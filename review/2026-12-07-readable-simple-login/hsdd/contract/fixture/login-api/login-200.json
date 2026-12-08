@@ -1,0 +1,18 @@
+{
+  "case": "login-200",
+  "given": "no-session",
+  "request": {
+    "method": "POST",
+    "path": "/api/login",
+    "headers": { "Content-Type": "application/json" },
+    "body": { "username": "ayu", "password": "sunrise-42" }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "token": "J07sNC4Jk3ZnEQG2u6sZi6WOWqpG4bJThNwmYF1k-g4",
+      "tokenType": "Bearer",
+      "expiresAt": "2026-12-08T09:30:00.000Z"
+    }
+  }
+}

@@ -1,10 +1,10 @@
-<!-- hsdd-derivative {"method":"superpowers","phase":"simple-login.integration.1","spec":"ab97339","date":"2026-12-07"} -->
-# Current Phase: simple-login.integration.1 - Root scripts and test setup
+<!-- hsdd-derivative {"method":"superpowers","phase":"simple-login.integration.1","spec":"4b10799","date":"2026-12-08"} -->
+# Current Phase: simple-login.integration.1 - End-to-end run
 
 > Start with superpowers:writing-plans, given this file's path. Do not start
 > at brainstorming: this phase was designed and reviewed in HSDD. Save the
 > plan under docs/superpowers/plans/ in this repository, never under hsdd/.
-> The execution method is superpowers:executing-plans: the plan header
+> The execution method is superpowers:subagent-driven-development: the plan header
 > names it, and the plan is executed with it.
 
 ## Global Constraints
@@ -16,11 +16,11 @@
    commit before that phase, or against a named mutant, and records which.
 2. The last task writes the verification doc, and it is the only task without
    a failing-test step.
-3. The plan has at most 4 tasks: the phase is sized to one review sitting.
-4. Before the last task, run the gate `npm test && npm run test:e2e` and keep its output for
+3. The plan has at most 8 tasks: the phase is sized to one review sitting.
+4. Before the last task, run the gate `npm run test:e2e` and keep its output for
    the verification doc's Observed section.
 5. The last task writes hsdd/verify/simple-login.integration.1.verification.md from
-   hsdd/templates/verification.md at gate-only depth, fills every section
+   hsdd/templates/verification.md at full-review depth, fills every section
    the template asks for at that depth, writes "- none" or dispositioned
    entries under Learnings, and leaves Sign-off for a human reviewer.
 6. Nothing under hsdd/ changes except that verification doc. Contracts, ADRs,
@@ -30,7 +30,7 @@
    contract in the Contracts section below (if any), test against the
    fixtures their Validation names, and never build against another node's
    internals. Use a `referenced` contract only as the phase's Scope says.
-8. Review tier gate-only: no design discussion in the plan; slim verification doc.
+8. Review tier full-review: design rationale for every non-obvious choice; full verification doc.
 9. Every claim that a task is done, a test passes or a defect is fixed
    follows superpowers:verification-before-completion: it cites the command
    that was run and the output it printed, never an inference from the diff.
@@ -43,211 +43,215 @@
 Run this after writing-plans' self-review, before execution starts.
 
 - [ ] The plan's Global Constraints contain constraints 1 to 10 above, verbatim.
-- [ ] The plan header names superpowers:executing-plans as its execution
+- [ ] The plan header names superpowers:subagent-driven-development as its execution
       sub-skill, and no other.
 - [ ] Every `### Task N:` except the last starts with a failing-test step.
 - [ ] The last task writes the verification doc named in constraint 5.
-- [ ] The plan has at most 4 tasks.
+- [ ] The plan has at most 8 tasks.
 - [ ] The plan is saved under docs/superpowers/plans/.
 
 <!-- hsdd-phase-context:begin -->
-# Current Phase: simple-login.integration.1 - Root scripts and test setup
+# Current Phase: simple-login.integration.1 - End-to-end run
 
 ## Goal
-- Create the root `package.json` with three npm scripts (D1): `dev` starts the backend and the Vite dev server of `web/`, `test` runs the tests of `backend/` and of `web/`, and `test:e2e` runs the tests of `e2e/`. The root is not an npm workspace, and its scripts change no file of `backend/` or `web/`.
-- Create the `e2e/` directory, which holds the tests of this node, with a Vitest configuration that runs them under Node.js.
-- Add a test helper that starts the real backend as a separate program on port 3000, waits until the backend answers, and stops it when the tests end. If port 3000 is busy, the helper fails with a message that names the port.
-- Add a first test that sends `GET /api/me` without an `Authorization` header to the backend and expects the response of the fixture `me-no-header`.
+- Create the root `package.json` with the script `dev`, which starts the backend on port 3000 and the Vite dev server on port 5173 together (ADR-002). The root `package.json` declares no npm workspaces, so `backend/` and `web/` keep their own installs.
+- Add the root script `test:e2e`, the end-to-end run: it starts both servers, runs the Vitest tests in `e2e/` and stops both servers.
+- Add the replay test, which sends the request of each example payload of `login-api@v1` (one JSON file per case of the API) to the backend on port 3000 and compares the response by the rules of that contract (Replay against the backend). The test leaves out `me-401-expired-token`, because it cannot set the clock of a backend that runs in another process.
+- Make the web app's API client (the module of `web/` that sends the two requests of `login-api@v1`) send its requests to `http://localhost:5173` in the sign-in, profile and sign-out tests, so that each request passes through the `/api` proxy (ADR-002).
+- Add the sign-in test (US-1): the API client signs in as the demo account `ayu` with the request body of the example payload `login-200`, and receives the session token that `POST /api/login` returns. With a wrong password, the API client reports `INVALID_CREDENTIALS` (AC-1.2).
+- Add the profile test (US-2): the API client reads the profile with that session token and receives the response body of the example payload `me-200`. With a session token that the backend does not know, the API client reports `UNAUTHORIZED`, the same answer as for an expired session (AC-2.3).
+- Add the sign-out test (US-3): the API has no logout endpoint, so the test discards the session token and sends no request. It then signs in again and reads the profile again.
+- Measure the time from the sign-in request to the profile answer, and fail the end-to-end run if it is 3 seconds or more.
 
 ## Node
-- Node: simple-login.integration · Proves that the real backend and the API client of the web app work together.
-- Owns: end-to-end tests, replay of the `login-api@v1` fixtures against the real backend, the 3-second check, root `package.json`
-- Does not own: backend internals, screens, the fixtures
-- Isolation strategy: None. This node starts the real backend and runs the real API client of `web/` against it, so it starts after `simple-login.backend` and `simple-login.web` ship.
+- Node: simple-login.integration · Proves that the real backend and the web app's API client work together on the three user flows.
+- Owns: the end-to-end run, the root `package.json` and its scripts
+- Does not own: the code of the backend, the code of the web app, the example payloads of `login-api@v1`
+- Isolation strategy: None. This node runs the real backend and the web app's real API client, and it adds no mocks.
 
 ## Phase
 - **Consumes:** [login-api@v1]
 - **Produces:** none
 - **Governed by:** [ADR-002, ADR-003]
 - **Scope:**
-  - Create the root `package.json` with three npm scripts (D1): `dev` starts the backend and the Vite dev server of `web/`, `test` runs the tests of `backend/` and of `web/`, and `test:e2e` runs the tests of `e2e/`. The root is not an npm workspace, and its scripts change no file of `backend/` or `web/`.
-  - Create the `e2e/` directory, which holds the tests of this node, with a Vitest configuration that runs them under Node.js.
-  - Add a test helper that starts the real backend as a separate program on port 3000, waits until the backend answers, and stops it when the tests end. If port 3000 is busy, the helper fails with a message that names the port.
-  - Add a first test that sends `GET /api/me` without an `Authorization` header to the backend and expects the response of the fixture `me-no-header`.
-- **Size estimate:** ~5 files (~130 lines), <= 4 OpenSpec tasks
-- **Gate:** `npm test && npm run test:e2e`
-- **Verification:** The root `dev` script serves the Login screen at
-  `http://localhost:5173`, and a sign in as `ayu` reaches the Home screen.
-  After the end-to-end tests end, nothing listens on port 3000.
-- **Review tier:** gate-only
-- **Dependencies:** `simple-login.backend` and `simple-login.web`, both
-  shipped: the backend that serves `login-api@v1`, and the package scripts
-  that the root scripts call.
+  - Create the root `package.json` with the script `dev`, which starts the backend on port 3000 and the Vite dev server on port 5173 together (ADR-002). The root `package.json` declares no npm workspaces, so `backend/` and `web/` keep their own installs.
+  - Add the root script `test:e2e`, the end-to-end run: it starts both servers, runs the Vitest tests in `e2e/` and stops both servers.
+  - Add the replay test, which sends the request of each example payload of `login-api@v1` (one JSON file per case of the API) to the backend on port 3000 and compares the response by the rules of that contract (Replay against the backend). The test leaves out `me-401-expired-token`, because it cannot set the clock of a backend that runs in another process.
+  - Make the web app's API client (the module of `web/` that sends the two requests of `login-api@v1`) send its requests to `http://localhost:5173` in the sign-in, profile and sign-out tests, so that each request passes through the `/api` proxy (ADR-002).
+  - Add the sign-in test (US-1): the API client signs in as the demo account `ayu` with the request body of the example payload `login-200`, and receives the session token that `POST /api/login` returns. With a wrong password, the API client reports `INVALID_CREDENTIALS` (AC-1.2).
+  - Add the profile test (US-2): the API client reads the profile with that session token and receives the response body of the example payload `me-200`. With a session token that the backend does not know, the API client reports `UNAUTHORIZED`, the same answer as for an expired session (AC-2.3).
+  - Add the sign-out test (US-3): the API has no logout endpoint, so the test discards the session token and sends no request. It then signs in again and reads the profile again.
+  - Measure the time from the sign-in request to the profile answer, and fail the end-to-end run if it is 3 seconds or more.
+- **Size estimate:** ~7 files (~350 lines), <= 8 OpenSpec tasks
+- **Gate:** `npm run test:e2e`, run at the repository root
+- **Verification:** A person runs `npm run dev`, opens `http://localhost:5173`, signs in as `ayu`, sees the Home screen in under 3 seconds and signs out. After the end-to-end run, nothing listens on port 3000 or port 5173.
+- **Review tier:** full-review
+- **Dependencies:** No earlier phase. simple-login.backend and simple-login.web have shipped: the backend serves `login-api@v1`, and the web app has its API client and its `/api` proxy setting.
 
 ## Contracts
 ### login-api@v1 · consumes · stable
 **Interface**
-- **Transport:** HTTP. Every request body and every response body is JSON.
-- **Outside this contract (owner proxy):** any other path or method, and
-  any 5xx response.
+- **Endpoints:** `POST /api/login` and `GET /api/me`.
+- **Bodies:** JSON, with the header `Content-Type: application/json`.
 
 ### `POST /api/login`
 
-- **Request body:** `{ "username": string, "password": string }`.
-  - The backend compares both values as sent. It does not trim them and
-    does not change their case (owner proxy).
-  - The backend ignores any other field (owner proxy).
-  - If the body is not valid JSON, or the request has a content type
-    other than JSON, the backend handles the body as one that is not a
-    JSON object. The backend never answers 415.
-- **Session body:** `{ "token": string, "tokenType": "Bearer", "expiresAt": string }`.
-  - `token`: the session token. It identifies the session, which is the
-    sign in that this request starts. It has 43 base64url characters, which
-    encode 32 random bytes (RFC §3). A consumer sends it back unchanged and
-    does not read its content (ADR-001).
-  - `expiresAt`: the UTC time at which the session expires (G2), written as
-    `YYYY-MM-DDTHH:mm:ss.sssZ` (owner proxy).
+Request body (`loginRequest`): `{ "username": string, "password": string }`.
 
-| Outcome | Status | Body | Fixtures |
-|---------|--------|------|----------|
-| The username and the password belong to one demo account (PRD, Demo accounts). | 200 | session body | `login-success` |
-| The body is not a JSON object, or `username` or `password` is missing, is not a string or is empty (owner proxy: the first and the third case). | 400 | error body, `VALIDATION_FAILED` | `login-missing-password`, `login-empty-username` |
-| The username is unknown, or the password is wrong. | 401 | error body, `INVALID_CREDENTIALS` | `login-unknown-user`, `login-wrong-password` |
+- If the username and the password match one account, the backend creates
+  a session and answers 200 with `loginResult`. A session is the backend's
+  record of one sign-in (ADR-001).
+- The backend compares `username` exactly. `Ayu` does not match `ayu`,
+  and the backend removes no spaces.
+- If the body is not a JSON object, or if `username` or `password` is
+  missing, is not a string or is `""`, the backend answers 400 with the
+  `error` code `VALIDATION_FAILED`.
+- If no account has the username, or the password is wrong, the backend
+  answers 401 with the `error` code `INVALID_CREDENTIALS`.
+
+`loginResult`:
+
+| Field | Type | Value |
+|-------|------|-------|
+| `token` | string | The session token: 43 characters of base64url without padding, which identify the session (ADR-001). |
+| `tokenType` | string | Always `Bearer`. |
+| `expiresAt` | string | The time when the session expires, in UTC, as `YYYY-MM-DDTHH:mm:ss.sssZ` (owner proxy). |
 
 ### `GET /api/me`
 
-- **Request header:** `Authorization: Bearer {token}`, where `{token}` is a
-  session token.
-- **Profile body:** `{ "id", "username", "displayName", "email", "memberSince" }`,
-  all strings. It describes the user who started the session.
-  - `id`: `u1` for `ayu` and `u2` for `budi` (owner proxy).
-  - `memberSince`: a calendar date, `YYYY-MM-DD`, without a time zone.
-  - The other values: PRD, Demo accounts.
+Request: no body, and the header `Authorization: Bearer {token}`, where
+`{token}` is the session token.
 
-| Outcome | Status | Body | Fixtures |
-|---------|--------|------|----------|
-| The session token belongs to a session that has not expired. | 200 | profile body | `me-success-ayu`, `me-success-budi` |
-| The request has no `Authorization` header, the header has another form (owner proxy), the session token is unknown, or the session has expired. | 401 | error body, `UNAUTHORIZED` | `me-no-header`, `me-header-without-bearer`, `me-unknown-token`, `me-expired-token` |
+- If the backend has a session for the session token, and the session has
+  not expired, the backend answers 200 with the `profile` of the account
+  that signed in.
+- If the header is missing or has another form, if the backend has no
+  session for the session token, or if the session has expired, the
+  backend answers 401 with the `error` code `UNAUTHORIZED`.
 
-### Error body
+`profile`:
 
-`{ "error": { "code": string, "message": string } }`
+| Field | Type | Value |
+|-------|------|-------|
+| `id` | string | The identifier of the account: `u1` for the demo account `ayu` of the PRD, `u2` for `budi` (OQ2, owner proxy). |
+| `username` | string | The name that the user signs in with. |
+| `displayName` | string | The name that a screen shows for the user. |
+| `email` | string | |
+| `memberSince` | string | The date when the user joined, as `YYYY-MM-DD`. |
 
-| `code` | `message` |
-|--------|-----------|
-| `VALIDATION_FAILED` | `Username and password are required.` (owner proxy) |
-| `INVALID_CREDENTIALS` | `Incorrect username or password.` |
-| `UNAUTHORIZED` | `A valid session token is required.` (owner proxy) |
+### `error`
 
-- `message`: English text for a developer. A consumer decides by the status
-  and the `code` (owner proxy).
+Body of every 400 and 401 response:
+`{ "error": { "code": string, "message": string } }`.
+
+- **`message`:** English text for developers. A consumer never shows
+  `message` to the user and never compares it (OQ3, owner proxy). The
+  example payloads hold the text for each `code`. An example payload is
+  the JSON file of one case of the API (ADR-003).
 **Guarantees**
-- G1: For each endpoint, the 401 response is the same for every cause in its
-  table row. A consumer cannot tell the causes apart (AC-1.2).
-- G2: A session expires 30 minutes after its sign in, and no request extends
-  it (ADR-001). From `expiresAt` on, `GET /api/me` answers 401 for its
-  session token (owner proxy: the exact boundary).
-- G3: Each successful sign in starts a new session with a new session token.
-  An earlier session of the same user stays usable until it expires (owner
-  proxy).
-- G4: A response body has only the fields that Interface lists (owner
-  proxy), so the profile never contains the password or its hash.
+- G1: The backend gives the same status and the same body for an unknown
+  username and for a wrong password, so the response never shows which of
+  the two was wrong (AC-1.2).
+- G2: `profile` has only the five fields of its table, so it never has a
+  password or a hash of a password.
+- G3: At the time `expiresAt` and after it, the session has expired
+  (owner proxy).
+- G4: An account keeps its `id` for ever, and no two accounts have the
+  same `id` (OQ2, owner proxy).
 **Validation**
 - schema: hsdd/contract/schema/login-api.schema.json
-  - JSON Schema draft-07, which the validator of Fastify 5 reads without
-    configuration (owner proxy).
-  - The root validates one fixture file. `#/definitions/loginRequest`,
-    `#/definitions/session`, `#/definitions/profile` and
-    `#/definitions/error` each validate one body.
 - fixture: hsdd/contract/fixture/login-api/
-  - One file per case, `{case}.json` (ADR-002). The tests of every node read
-    the files at this path and do not copy them.
-  - Fields of a file (owner proxy):
-    - `given.now`: the time on the backend clock when the request arrives.
-    - `given.session`: a sign in that happened before the request, with its
-      `username` and its time `signedInAt`. Its session token is the sample
-      session token.
-    - `request`: `method` and `path`, and the `Authorization` header and the
-      `body` when the request has them.
-    - `response`: `status` and `body`.
-  - Sample session token: `AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`,
-    which encodes the bytes 0x00 to 0x1f. `me-unknown-token` sends the
-    bytes 0x20 to 0x3f.
-  - Replay with an injected clock and an injected random source: Set the
-    clock to the times of `given`, and make the random source return the
-    bytes of the sample session token. The real response must equal
-    `response`.
-  - Replay against a running backend: Sign in as `given.session.username`,
-    and send the session token of that sign in in place of the sample
-    session token. The real response must equal `response`, except `token`
-    and `expiresAt`, which must match the schema. `me-expired-token` cannot
-    be replayed this way, because it needs the clock at `expiresAt`.
-- owner of the schema and the fixtures: `hsdd-contract`. No phase of a node
-  edits them.
-- shared code: none. `backend/` and `web/` each declare their own TypeScript
-  types (owner proxy).
+- **Owner of both:** `hsdd-contract`. No phase writes them.
+- **Shared types file:** None. The backend and the web app each take the
+  bodies from the schema (owner proxy).
+- **Schema:** JSON Schema draft-07 (owner proxy). The root describes one
+  example payload, and `definitions` holds `loginRequest`, `loginResult`,
+  `profile` and `error`.
+- **Fields of an example payload** (owner proxy):
+  - `case`: the file name without `.json`.
+  - `guarantees`: the guarantees that the case proves. Optional.
+  - `given`: what the backend holds before the request.
+    - `no-session`: The case needs no earlier sign-in.
+    - `active-session`: `ayu` signed in before the request, and the
+      request carries the session token of that sign-in.
+    - `expired-session`: The same as `active-session`, and the session
+      has expired.
+  - `request`: `method` and `path`, with `headers` and `body` when the
+    request has them.
+  - `response`: `status` and `body`.
+- **Replay against the backend** (owner proxy):
+  - A test sends `request` and compares the status and the body of the
+    backend's response with `response`.
+  - In `login-200`, `token` and `expiresAt` differ at every sign-in, so a
+    test checks these two values against the schema only.
+  - For `active-session` and `expired-session`, a test first sends the
+    request of `login-200`. It then puts the session token that it
+    received in place of the session token in `request`.
+  - For `expired-session`, a test also sets the clock of the backend to
+    the `expiresAt` that it received. A test that cannot set that clock
+    cannot replay the case. No request sets that clock, so a test in
+    another process leaves the case out (owner proxy).
 
 ## Decisions
 ### ADR-001: Session model · accepted
 **Decision**
-A session is an opaque bearer token that the backend keeps in memory.
+The backend keeps a session in memory for each sign-in, and an opaque
+bearer token identifies the session.
 
-1. `POST /api/login` returns the session token. The web app sends the token
-   back unchanged and never reads its content.
-2. For each session, the backend keeps the session token, the user id and
-   the expiry time.
-3. A session expires 30 minutes after sign in. A later request does not
-   extend it.
-4. To sign out, the web app deletes its session token. The API has no
-   logout endpoint.
+1. **Session:** a user id and an expiry time.
+2. At each successful sign-in, the backend creates the session and its
+   session token. The session token is 32 random bytes, base64url-encoded,
+   and `POST /api/login` returns it.
+3. A session expires 30 minutes after its sign-in. No request extends it.
+4. The API has no logout endpoint. When the user signs out, the web app
+   removes its copy of the session token and sends no request.
 **Consequences**
-- If the backend restarts, every user must sign in again.
-- The backend must run as one process, because a second process cannot read
-  the sessions of the first.
-- After sign out, the backend still accepts the deleted session token until
-  the 30 minutes end.
-- If the API grows beyond two endpoints, sign out is decided again.
-### ADR-002: Shared example payloads · accepted
+- A restart of the backend removes every session, and every user must sign
+  in again.
+- The backend runs as one process, because a second process cannot see the
+  sessions of the first.
+- After a sign-out, the backend still accepts the session token until the
+  session expires.
+- If the API grows beyond two endpoints, the developers review item 4.
+### ADR-002: One repository, one origin in development · accepted
 **Decision**
-The backend and the web app test against the same example payloads, which
-are kept as the fixtures of `login-api@v1`.
+The backend and the web app are two packages in one repository, and in
+development the browser reaches both through one origin.
 
-1. Each case has one JSON file, for example the case of a sign in with a
-   wrong password.
-2. The backend tests prove that the real responses of the backend match the
-   files.
-3. The web tests use the files as the stubbed responses of `fetch`.
-4. Neither side writes a mock response by hand.
+1. **Packages:** `backend/` for the backend and `web/` for the web app,
+   each with its own `package.json`.
+2. **Root `package.json`:** scripts that run both packages.
+3. **Ports:** 3000 for the backend, 5173 for the Vite dev server that
+   serves the web app.
+4. The web app sends every API request to its own origin, to a path under
+   `/api`. The Vite dev server forwards each of these requests to the
+   backend.
+5. No CORS on the backend.
 **Consequences**
-- The fixtures must exist before either side writes its tests.
-- A change to a fixture is a change to `login-api@v1`, and it changes the
-  tests of both sides.
-- The web tests can stub only a response that has a fixture. A new case
-  needs a new fixture first.
-### ADR-003: One origin in development · accepted
+- The web app reaches the backend only when the Vite dev server serves the
+  web app.
+- The decision covers a laptop only. A deployed setup needs a decision on
+  CORS (OQ1).
+### ADR-003: Shared example payloads · accepted
 **Decision**
-In development the browser sees one origin, the Vite dev server.
+The backend and the web app test against the same example payloads: the
+JSON files of `login-api@v1`, one file for each case of the API (for
+example, a sign-in with a wrong password).
 
-1. The Vite dev server serves the web app on port 5173.
-2. The backend listens on port 3000.
-3. The Vite dev server has a proxy that forwards each request whose path
-   starts with `/api` to the backend.
-4. The backend does not enable CORS.
+1. The tests of the backend prove that its real responses match the
+   example payloads.
+2. The tests of the web app use the example payloads as the stubbed
+   responses of `fetch`.
+3. Neither side writes a mock of the API by hand.
 **Consequences**
-- A page from any other origin cannot call the backend from a browser.
-- Port 3000 is written in two places: the backend and the proxy
-  configuration of the web app. Both change together.
-- The tests of the backend and the tests of the web app do not pass through
-  the proxy. Only a test that starts both programs checks it.
-- This decision covers development on a laptop. Any other deployment waits
-  on OQ1.
-### simple-login.integration D1 · node decision
-- **D1 (owner proxy):** This node owns the root `package.json`, whose
-  scripts run both packages (RFC §8). `backend/` and `web/` each have their
-  own `package.json` and need no root script before this node starts.
+- Neither side can test a case before its example payload exists.
+- When an example payload changes, the tests of each side fail until that
+  side follows the change.
 
 ## Open questions
-- OQ1 · OPEN · What changes when the system runs somewhere other than a developer laptop?
+- OQ1 · OPEN · Where does simple-login run beyond a laptop, and which CORS setting does that need?
+- OQ2 · RESOLVED (2026-12-08) · Which type and which values does the profile field `id` have?
+- OQ3 · RESOLVED (2026-12-08) · Does the web app show the error `message` that the API sends, or its own text for each error `code`?
 
 ## Discipline
 - Test-first: write each behavior's failing test, and see it fail, before
@@ -269,23 +273,18 @@ In development the browser sees one origin, the Vite dev server.
   through hsdd-contract, and propagates the change into this phase's branch;
   re-run the phase switch; resume. Never improvise around the contract.
 - Verification doc: hsdd/verify/simple-login.integration.1.verification.md from
-  hsdd/templates/verification.md at gate-only depth. Every Learning
+  hsdd/templates/verification.md at full-review depth. Every Learning
   carries one disposition before sign-off; "- none" is valid, silence is not.
 
-## Links (spec ab97339)
-- Phase section: hsdd/spec/simple-login.integration.md, heading "### simple-login.integration.1: Root scripts and test setup"
+## Links (spec 4b10799)
+- Phase section: hsdd/spec/simple-login.integration.md, heading "### simple-login.integration.1: End-to-end run"
 - Node spec: hsdd/spec/simple-login.integration.md
 - login-api@v1: hsdd/contract/login-api.md
 - ADR-001: hsdd/adr/001-session-model.md
-- ADR-002: hsdd/adr/002-shared-example-payloads.md
-- ADR-003: hsdd/adr/003-one-origin-in-development.md
+- ADR-002: hsdd/adr/002-one-repository-one-origin.md
+- ADR-003: hsdd/adr/003-shared-example-payloads.md
 - Conventions: hsdd/conventions.md
 - Verification template: hsdd/templates/verification.md
-- US-1, US-2, PRD sections by name: `hsdd/context/prd-simple-login.md`.
-- RFC §1, §7, §8: `hsdd/context/rfc-simple-login.md`.
-- AC-1.2, PRD sections by name: `hsdd/context/prd-simple-login.md`.
-- RFC §3: `hsdd/context/rfc-simple-login.md`.
-- US-3: `hsdd/context/prd-simple-login.md`.
-- RFC §7: `hsdd/context/rfc-simple-login.md`.
-- RFC §1, §9: `hsdd/context/rfc-simple-login.md`.
+- Source: hsdd/context/prd-simple-login.md, defines US-1 to US-3, AC-1.1 to AC-1.3, AC-2.1 to AC-2.3, AC-3.1
+- Source: hsdd/context/rfc-simple-login.md, defines RFC §1 to §10
 <!-- hsdd-phase-context:end -->

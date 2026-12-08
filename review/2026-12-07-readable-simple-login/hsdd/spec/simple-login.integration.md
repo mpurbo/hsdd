@@ -1,134 +1,84 @@
 # simple-login.integration: Integration
 
 - **Kind:** leaf-parent
-- **Purpose:** Proves that the real backend and the API client of the web app work together.
-- **Team:** frontend developer
-- **Owns:** end-to-end tests, replay of the `login-api@v1` fixtures against the real backend, the 3-second check, root `package.json`
-- **Does not own:** backend internals, screens, the fixtures
+- **Purpose:** Proves that the real backend and the web app's API client work together on the three user flows.
+- **Team:** frontend
+- **Owns:** the end-to-end run, the root `package.json` and its scripts
+- **Does not own:** the code of the backend, the code of the web app, the example payloads of `login-api@v1`
 - **Consumes:** [login-api@v1]
 - **Produces:** none
 - **Governed by:** [ADR-002, ADR-003]
-- **Sources:** [`hsdd/context/prd-simple-login.md` (User stories, Demo accounts, Success), `hsdd/context/rfc-simple-login.md` (§1, §7, §8)]
+- **Sources:** [hsdd/context/prd-simple-login.md (User stories, Success), hsdd/context/rfc-simple-login.md (§1, §7, §8)]
 - **Decomposes into:** phases (see hsdd-phase-plan)
-- **Isolation strategy:** None. This node starts the real backend and runs the real API client of `web/` against it, so it starts after `simple-login.backend` and `simple-login.web` ship.
+- **Isolation strategy:** None. This node runs the real backend and the web app's real API client, and it adds no mocks.
 
 ## Overview
 
-- **Stories:** US-1 and US-2 end to end, for each demo account (PRD, Demo
-  accounts).
-- **Checks:**
-  - Replay every fixture of `login-api@v1` against the real backend. The
-    fixtures are the example payloads of ADR-002.
-  - Run the API client of `web/` against the real backend: sign in, read the
-    profile, sign in with a wrong password, and read the profile with an
-    unknown session token. The session token is the string that
-    `POST /api/login` returns.
-  - Send one request through the Vite dev proxy (ADR-003).
-  - Measure the time limit of the PRD (D2).
-- **Limits:**
-  - This node tests no screen. `simple-login.web` tests the screens.
-  - `simple-login.backend` tests expiry by time, because that test needs an
-    injected clock.
-
-### References
-
-- US-1, US-2, PRD sections by name: `hsdd/context/prd-simple-login.md`.
-- RFC §1, §7, §8: `hsdd/context/rfc-simple-login.md`.
-- D1, D2: the Decisions section of this document.
-- ADR-002, ADR-003: `hsdd/adr/`.
-- `login-api@v1`: `hsdd/contract/login-api.md`.
-- `simple-login.backend`, `simple-login.web`: `hsdd/spec/`, one file per
-  node id.
-- `simple-login.integration.1`, `simple-login.integration.2`: the Phase Plan
-  section of this document.
-- Fixture names such as `me-no-header`: `hsdd/contract/fixture/login-api/`,
-  one file per name.
+- **Runs:**
+  - Replay each example payload of `login-api@v1` against the running
+    backend.
+  - Run sign-in (US-1), the profile read (US-2) and sign-out (US-3)
+    through the web app's API client against the running backend (RFC §7).
+  - Measure the time from the sign-in request to the profile answer
+    against the 3-second success criterion of simple-login.
+- **Root scripts:** Start the backend and the web app together on one
+  laptop (ADR-002).
+- **Limits:** No browser automation. The tests of simple-login.web cover
+  the screens.
 
 ## Decisions
 
-- **D1 (owner proxy):** This node owns the root `package.json`, whose
-  scripts run both packages (RFC §8). `backend/` and `web/` each have their
-  own `package.json` and need no root script before this node starts.
-- **D2 (owner proxy):** The 3-second success criterion is measured through
-  the API client on a developer laptop: from the start of `POST /api/login`
-  to the end of the `GET /api/me` that follows it. No browser timing is
-  taken.
+- **D1: Owner.** The owner proxy chose the team of this node. The web app
+  is the part that the user sees, and the frontend team builds it.
+- **D2: Root `package.json`.** The owner proxy gave the root
+  `package.json` to this node. RFC §8 names no owner for it, and neither
+  the backend nor the web app needs it to run alone.
 
 ## Phase Plan
 
-**Default gate:** `npm test && npm run test:e2e`
-
 | Phase | Name | Tier | Size | Depends on |
-|-------|------|------|------|------------|
-| simple-login.integration.1 | Root scripts and test setup | gate-only | ~130 lines, <= 4 tasks | `simple-login.backend`, `simple-login.web` |
-| simple-login.integration.2 | End-to-end checks | full-review | ~300 lines, <= 7 tasks | `simple-login.integration.1`, `simple-login.web` |
+|------:|------|------|------|------------|
+| simple-login.integration.1 | End-to-end run | full-review | ~350 loc, ≤8 tasks | simple-login.backend, simple-login.web |
 
-Ordering policy: `interfaces-first`.
+**Ordering policy:** interfaces-first. The node has one phase, because it produces no interface and its work fits one review.
 
-### simple-login.integration.1: Root scripts and test setup
-
-- **Consumes:** [login-api@v1]
-- **Produces:** none
-- **Governed by:** [ADR-002, ADR-003]
-- **Scope:**
-  - Create the root `package.json` with three npm scripts (D1): `dev` starts the backend and the Vite dev server of `web/`, `test` runs the tests of `backend/` and of `web/`, and `test:e2e` runs the tests of `e2e/`. The root is not an npm workspace, and its scripts change no file of `backend/` or `web/`.
-  - Create the `e2e/` directory, which holds the tests of this node, with a Vitest configuration that runs them under Node.js.
-  - Add a test helper that starts the real backend as a separate program on port 3000, waits until the backend answers, and stops it when the tests end. If port 3000 is busy, the helper fails with a message that names the port.
-  - Add a first test that sends `GET /api/me` without an `Authorization` header to the backend and expects the response of the fixture `me-no-header`.
-- **Size estimate:** ~5 files (~130 lines), <= 4 OpenSpec tasks
-- **Gate:** node default
-- **Verification:** The root `dev` script serves the Login screen at
-  `http://localhost:5173`, and a sign in as `ayu` reaches the Home screen.
-  After the end-to-end tests end, nothing listens on port 3000.
-- **Review tier:** gate-only
-- **Dependencies:** `simple-login.backend` and `simple-login.web`, both
-  shipped: the backend that serves `login-api@v1`, and the package scripts
-  that the root scripts call.
-
-### simple-login.integration.2: End-to-end checks
+### simple-login.integration.1: End-to-end run
 
 - **Consumes:** [login-api@v1]
 - **Produces:** none
 - **Governed by:** [ADR-002, ADR-003]
 - **Scope:**
-  - Replay every fixture of `login-api@v1` except `me-expired-token` against the real backend, by the rule "Replay against a running backend" of the contract. Where a fixture has `given.session`, the test signs in with the password of that demo account: `sunrise-42` for `ayu`, `harbor-17` for `budi`.
-  - Run the API client of `web/` under Node.js against the real backend for each demo account: sign in, read the profile, and expect the profile body of the fixture `me-success-ayu` or `me-success-budi`. The tests import the module, change no file of `web/`, and send a path without a host (`/api/login`) to `http://localhost:3000`.
-  - Run the API client with the request of the fixture `login-wrong-password` and with the session token of the fixture `me-unknown-token`, and expect the result that the API client gives for `INVALID_CREDENTIALS` and for `UNAUTHORIZED`.
-  - Measure the time that D2 defines for each demo account, print it, and fail the test if it is 3 seconds or more.
-  - Add a test helper that starts and stops the Vite dev server of `web/` on port 5173. With both programs running, send the request of the fixture `login-success` to `http://localhost:5173` and expect status 200 with a body that matches `#/definitions/session` of the schema.
-- **Size estimate:** ~6 files (~300 lines), <= 7 OpenSpec tasks
-- **Gate:** node default
-- **Verification:** The test output names each replayed fixture and prints
-  the time measured for each demo account. The times are well under 3
-  seconds.
+  - Create the root `package.json` with the script `dev`, which starts the backend on port 3000 and the Vite dev server on port 5173 together (ADR-002). The root `package.json` declares no npm workspaces, so `backend/` and `web/` keep their own installs.
+  - Add the root script `test:e2e`, the end-to-end run: it starts both servers, runs the Vitest tests in `e2e/` and stops both servers.
+  - Add the replay test, which sends the request of each example payload of `login-api@v1` (one JSON file per case of the API) to the backend on port 3000 and compares the response by the rules of that contract (Replay against the backend). The test leaves out `me-401-expired-token`, because it cannot set the clock of a backend that runs in another process.
+  - Make the web app's API client (the module of `web/` that sends the two requests of `login-api@v1`) send its requests to `http://localhost:5173` in the sign-in, profile and sign-out tests, so that each request passes through the `/api` proxy (ADR-002).
+  - Add the sign-in test (US-1): the API client signs in as the demo account `ayu` with the request body of the example payload `login-200`, and receives the session token that `POST /api/login` returns. With a wrong password, the API client reports `INVALID_CREDENTIALS` (AC-1.2).
+  - Add the profile test (US-2): the API client reads the profile with that session token and receives the response body of the example payload `me-200`. With a session token that the backend does not know, the API client reports `UNAUTHORIZED`, the same answer as for an expired session (AC-2.3).
+  - Add the sign-out test (US-3): the API has no logout endpoint, so the test discards the session token and sends no request. It then signs in again and reads the profile again.
+  - Measure the time from the sign-in request to the profile answer, and fail the end-to-end run if it is 3 seconds or more.
+- **Size estimate:** ~7 files (~350 lines), <= 8 OpenSpec tasks
+- **Gate:** `npm run test:e2e`, run at the repository root
+- **Verification:** A person runs `npm run dev`, opens `http://localhost:5173`, signs in as `ayu`, sees the Home screen in under 3 seconds and signs out. After the end-to-end run, nothing listens on port 3000 or port 5173.
 - **Review tier:** full-review
-- **Dependencies:** `simple-login.integration.1`: the `e2e/` directory and
-  the helper that starts the backend. `simple-login.web`, shipped: the API
-  client module and the `/api` proxy of the Vite dev server.
+- **Dependencies:** No earlier phase. simple-login.backend and simple-login.web have shipped: the backend serves `login-api@v1`, and the web app has its API client and its `/api` proxy setting.
 
-## Phase Dependency Graph
-
-A dashed arrow is a dependency on another node.
+## Phase dependency graph
 
 ```mermaid
 %%{init:{'theme':'base','themeVariables':{'primaryTextColor':'#1e293b','lineColor':'#475569','edgeLabelBackground':'#ffffff','tertiaryTextColor':'#1e293b'}}}%%
 flowchart TD
-    B["simple-login.backend<br/>serves login-api@v1"]
-    W["simple-login.web<br/>API client, dev proxy"]
-    P1["simple-login.integration.1<br/>Root scripts and test setup"]
-    P2["simple-login.integration.2<br/>End-to-end checks"]
+    P1["simple-login.integration.1<br/>End-to-end run"]
+    XB["simple-login.backend<br/>Backend Service"]
+    XW["simple-login.web<br/>Web App"]
 
-    B -. "login-api@v1" .-> P1
-    W -. "package scripts" .-> P1
-    P1 --> P2
-    W -. "API client, /api proxy" .-> P2
+    XB -. "login-api@v1" .-> P1
+    XW -. "API client, /api proxy setting" .-> P1
 
-    style B fill:#dbeafe,stroke:#2563eb,color:#1e293b
-    style W fill:#dbeafe,stroke:#2563eb,color:#1e293b
     style P1 fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
-    style P2 fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
+    style XB fill:#dbeafe,stroke:#2563eb,color:#1e293b
+    style XW fill:#dbeafe,stroke:#2563eb,color:#1e293b
 ```
 
 ## Governance updates (pending reconcile)
 
-> Reconciled 2026-12-07 by hsdd-reconcile. Drained entries are in git history.
+> Reconciled 2026-12-08 by hsdd-reconcile. Drained entries are in git history.

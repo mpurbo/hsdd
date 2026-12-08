@@ -1,0 +1,14 @@
+{
+  "case": "me-401-no-header",
+  "given": "no-session",
+  "request": {
+    "method": "GET",
+    "path": "/api/me"
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": { "code": "UNAUTHORIZED", "message": "The session token is missing, unknown or expired." }
+    }
+  }
+}
