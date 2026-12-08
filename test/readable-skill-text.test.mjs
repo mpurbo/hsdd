@@ -496,10 +496,10 @@ test("hsdd-contract's Validation template is the one of 8.2, and hsdd-auto's rea
 
 test("hsdd-contract gives the default shape of an example payload and what Replay states (8.3)", () => {
   const spec = between(SPEC14, "\n### 8.3 The shape of an example payload\n", "\n### 8.4 The rest of the body\n");
-  const shape = between(spec, "- One JSON file per case, named `{case}.json`.", "\n\n**Replay** then states three things:");
+  const shape = between(spec, "- One JSON file per case, named `{case}.json`.", "\n\n**Replay** then states four things:");
   const replay = between(spec, "- which values differ at every run", "\n\nThe other kinds keep");
   assert.equal(shape.split("\n").filter((l) => l.startsWith("- ")).length, 6, "the six items of 8.3");
-  assert.equal(replay.split("\n").filter((l) => l.startsWith("- ")).length, 3, "the three items of 8.3");
+  assert.equal(replay.split("\n").filter((l) => l.startsWith("- ")).length, 4, "the four items of 8.3");
   const p = from(CONTRACT_SKILL, "**The shape of an example payload.**");
   assert.ok(p.includes(`\n${shape}\n`), "the default fields, as the specification gives them");
   assert.ok(p.includes(`\n${replay}\n`), "what Replay states, as the specification gives it");

@@ -77,7 +77,8 @@ phase_ids: provisional  # provisional | final; flipped only by hsdd-reconcile
 ## Validation
 - schema: hsdd/contract/schema/auth-token.schema.json
 - fixture: hsdd/contract/fixture/auth-token/
-- **Schema format:** {the dialect, and what the root of the schema describes}
+- **Schema format:** {the dialect, what the root of the schema describes,
+  and which part of the schema a real output is checked against}
 - **Example payload:** {the fields of one fixture file}
 - **Replay:** {how a test compares a real output with a fixture: the values
   that differ at every run, the state a case needs and how a test sets it
@@ -274,12 +275,14 @@ Validation states another:
 - For kind `event`: `message`, the payload as it is emitted.
 - `guarantees`: the ids of the guarantees that the case proves. Optional.
 
-**Replay** then states three things:
+**Replay** then states four things:
 
 - which values differ at every run (a token, a timestamp), and that a test
   checks those against the schema only;
 - for each value of `given`, how a test brings the producer into that
   state;
+- how a request carries a value that exists only at run time (a token that
+  `given` provides): the placeholder that stands for it;
 - which cases a test in another process cannot replay, and why.
 
 The other kinds keep the fixtures of the table above. An adopted `v0`
