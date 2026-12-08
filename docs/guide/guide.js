@@ -285,7 +285,7 @@ function mapView() {
 function homeView() {
   return `<div class="home">
     <header class="ch-head">
-      <p class="eyebrow">An interactive guide · HSDD v0.11</p>
+      <p class="eyebrow">An interactive guide · HSDD v0.14</p>
       <h1>Build large systems with AI agents, one reviewed phase at a time.</h1>
       <p class="lede">HSDD (Hierarchical Spec-Driven Development) splits a large spec into a tree of small pieces that meet only at versioned contracts. An agent builds one small piece per session, and a human reviews each one before the next begins.</p>
     </header>
