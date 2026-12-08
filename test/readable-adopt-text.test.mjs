@@ -116,6 +116,6 @@ test("an adopted contract's Validation describes the fixtures in the shape they 
 });
 
 test("no em dash and no banned phrase in hsdd-adopt", () => {
-  assert.ok(!SKILL.includes("—"), "em dash");
+  assert.ok(!SKILL.includes("\u2014"), "em dash");
   assert.ok(!/load-bearing/i.test(SKILL), "banned phrase");
 });
