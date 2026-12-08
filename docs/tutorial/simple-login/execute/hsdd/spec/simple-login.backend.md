@@ -39,7 +39,7 @@
 |------:|------|------|------|------------|
 | simple-login.backend.1 | Package, types and fixture rig | gate-only | ~200 loc, ≤6 tasks | none |
 | simple-login.backend.2 | Accounts, passwords and sessions | full-review | ~280 loc, ≤7 tasks | simple-login.backend.1 |
-| simple-login.backend.3 | HTTP service and scripts | full-review | ~350 loc, ≤7 tasks | simple-login.backend.1, simple-login.backend.2 |
+| simple-login.backend.3 | HTTP service and scripts | full-review | ~390 loc, ≤8 tasks | simple-login.backend.1, simple-login.backend.2 |
 
 Ordering policy: `interfaces-first`, from `hsdd/conventions.md`.
 
@@ -86,17 +86,18 @@ Ordering policy: `interfaces-first`, from `hsdd/conventions.md`.
 - **Produces:** [login-api@v1]
 - **Governed by:** [ADR-001, ADR-002, ADR-003]
 - **Scope:**
-  - Create the Fastify app with `POST /api/login` and `GET /api/me` of `login-api@v1`, built from a `Clock` and a `RandomSource` so that tests inject both (RFC §7).
+  - Create the Fastify app with `POST /api/login` and `GET /api/me` of `login-api@v1`, built from a `Clock` and a `RandomSource` so that tests inject both (RFC §7). `POST /api/login` starts each session with the expiry `sessionExpiry(clock.now())` from simple-login.backend.2, because the session store accepts any expiry and does not apply the lifetime of G3 itself.
   - Answer 400 `VALIDATION_FAILED` in place of Fastify's own answers to a body that is not JSON and to an unsupported `Content-Type`, which by default are 400 and 415 with Fastify's own body. A `Content-Type` of `application/json` with parameters, such as `application/json; charset=utf-8`, counts as `application/json`.
   - Keep every password and every session token out of the service's logs, in requests, answers and errors (RFC §9).
   - Add `backend/test/contract.test.ts`, which replays every fixture case of `login-api@v1` through `app.inject()` by the Replay rules of the contract, `me-expired-token` included, and checks each answer body against its schema definition.
+  - Add two tests of G3 at the HTTP boundary on the injected clock: the `expiresAt` of a `POST /api/login` answer equals the clock's time plus 30 minutes, and `GET /api/me` with that token still answers 200 at 30 minutes minus 1 ms. The fixture replay cannot catch a shorter lifetime, because it checks `expiresAt` against the schema only and `me-expired-token` catches only a longer one.
   - Add the entry point and the `start` script of D1, which run the app with the system clock and `crypto.randomBytes`.
   - Add the `replay` script of D1, built on the fixture rig of simple-login.backend.1.
-- **Size estimate:** ~6 files (~350 lines), <= 7 tasks
+- **Size estimate:** ~7 files (~390 lines), <= 8 tasks
 - **Gate:** node default plus contract replay for login-api: `cd backend && npx vitest run test/contract.test.ts`
-- **Verification:** With the service started by `start`, `replay` exits with status 0 and reports `me-expired-token` as skipped. A wrong password and an unknown username get the same status and body, and the service's output shows no password and no session token.
+- **Verification:** With the service started by `start`, `replay` exits with status 0 and reports `me-expired-token` as skipped. A sign-in on that service answers an `expiresAt` 30 minutes after the time of the request. A wrong password and an unknown username get the same status and body, and the service's output shows no password and no session token.
 - **Review tier:** full-review
-- **Dependencies:** simple-login.backend.1: the fixture rig and the domain types. simple-login.backend.2: the credential check, the session store and the profile.
+- **Dependencies:** simple-login.backend.1: the fixture rig and the domain types. simple-login.backend.2: the credential check, the session store, `sessionExpiry` and the profile.
 
 ### Phase dependency graph
 
@@ -119,3 +120,5 @@ flowchart TD
 ## Governance updates (pending reconcile)
 
 > Reconciled 2026-12-08 by hsdd-reconcile. Drained entries are in git history.
+
+> Emitted by hsdd-phase-plan on 2026-12-08. Rewrites the unshipped phase simple-login.backend.3 for the accepted Learning on the session lifetime in hsdd/verify/simple-login.backend.2.verification.md. No governance changes.
