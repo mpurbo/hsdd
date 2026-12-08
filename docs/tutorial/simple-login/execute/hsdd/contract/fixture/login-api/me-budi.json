@@ -1,0 +1,24 @@
+{
+  "case": "me-budi",
+  "given": "session:budi",
+  "request": {
+    "method": "GET",
+    "path": "/api/me",
+    "headers": {
+      "authorization": "Bearer {{token}}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "u2",
+      "username": "budi",
+      "displayName": "Budi Santoso",
+      "email": "budi@example.com",
+      "memberSince": "2025-01-09"
+    }
+  },
+  "guarantees": [
+    "G5"
+  ]
+}

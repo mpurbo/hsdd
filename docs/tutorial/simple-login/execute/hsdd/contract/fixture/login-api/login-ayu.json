@@ -1,0 +1,23 @@
+{
+  "case": "login-ayu",
+  "given": "none",
+  "request": {
+    "method": "POST",
+    "path": "/api/login",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "username": "ayu",
+      "password": "sunrise-42"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "token": "RRHSpIY1FtiMiBq8IeeG5YsE1uVd0GdfgUbXW1ibm8k",
+      "tokenType": "Bearer",
+      "expiresAt": "2026-12-08T09:30:00.000Z"
+    }
+  }
+}

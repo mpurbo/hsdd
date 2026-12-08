@@ -1,0 +1,23 @@
+{
+  "case": "me-expired-token",
+  "given": "expired-session:ayu",
+  "request": {
+    "method": "GET",
+    "path": "/api/me",
+    "headers": {
+      "authorization": "Bearer {{token}}"
+    }
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "Missing, unknown or expired session token."
+      }
+    }
+  },
+  "guarantees": [
+    "G3"
+  ]
+}

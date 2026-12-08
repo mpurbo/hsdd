@@ -1,0 +1,27 @@
+{
+  "case": "login-username-case",
+  "given": "none",
+  "request": {
+    "method": "POST",
+    "path": "/api/login",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "username": "Ayu",
+      "password": "sunrise-42"
+    }
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "INVALID_CREDENTIALS",
+        "message": "Incorrect username or password."
+      }
+    }
+  },
+  "guarantees": [
+    "G1"
+  ]
+}
