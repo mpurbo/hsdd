@@ -385,6 +385,14 @@ test("hsdd-phase-plan keeps the line of 6.8 on a pair of phases kept separate", 
   has(section(PLAN_SKILL, "## Sizing: the Phase Equivalent"), "The line names the two phases, says that they stay separate, and gives the reason in the reviewer's words: \"Phases 6 and 7 stay separate. Phase 7 changes how passwords are stored, and that change is reviewed on its own.\" It describes the plan as it is, not the drafts that led to it.");
 });
 
+test("hsdd-reconcile states how a confirm, a draft's amend and an implied fact are read", () => {
+  const r = read("skills/hsdd-reconcile/SKILL.md").replace(/\s+/g, " ");
+  assert.ok(r.includes("A node's `confirm` replaces the provisional ids of that node and leaves the ids of other nodes as they are."), "confirm");
+  assert.ok(r.includes("An amend to a contract whose `status` is `draft` is applied in place and bumps no version"), "a draft's amend");
+  assert.ok(r.includes("names `hsdd-contract` as the step that adds the case"), "a guarantee with no fixture");
+  assert.ok(r.includes("A fact that follows from what the node states counts as the same fact, and the report names the lines it follows from."), "an implied fact");
+});
+
 test("hsdd-phase-plan reads the parent's Dependencies and the decisions its edges name, and never a sibling's plan (5.3)", () => {
   const step = between(PLAN_SKILL, "\n2. **Reference the node spec.**", "\n3. **Define phases**");
   for (const s of [

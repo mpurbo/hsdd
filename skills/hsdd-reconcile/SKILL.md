@@ -80,6 +80,8 @@ edits governance files); this skill performs the semantic merge.
    `consumers`). When both producer and consumer ids are confirmed, flip
    `phase_ids: provisional` to `phase_ids: final`. A side with no planned
    phase consumers (external or human consumers only) counts as confirmed.
+   A node's `confirm` replaces the provisional ids of that node and leaves
+   the ids of other nodes as they are.
    **The version ripple:** when a confirmed version is one the node's
    header `Produces` or `Consumes` does not list, add it there. Then, for
    every node whose pending section this run drains, whether or not a
@@ -110,7 +112,11 @@ edits governance files); this skill performs the semantic merge.
    keeps the version; anything that could break a consumer goes to the human
    and bumps the version. An amend that changes what the schema or a
    fixture states changes the body, the schema and the fixtures in the same
-   change, as in step 5.
+   change, as in step 5. An amend to a contract whose `status` is `draft`
+   is applied in place and bumps no version: no consumer has shipped
+   against a draft. When an amend adds a guarantee that no fixture proves,
+   the report says so and names `hsdd-contract` as the step that adds the
+   case.
 7. **Finalize contract status.** Now that requests and amends are settled:
    for every contract with `phase_ids: final` and no `request` left
    unresolved, flip `status: draft` to `stable` **only if** its `## Validation`
@@ -170,6 +176,10 @@ edits governance files); this skill performs the semantic merge.
    | the same fact | drop the note |
    | a different fact | treat it as a collision (step 3): quote both sides, the human decides, and the losing plan is updated to match |
    | nothing | ask the human for the fact, name the step that records it (`hsdd-spec`'s Touch on the providing node, or `hsdd-adr`), and update the phases that assumed otherwise as after a collision |
+
+   A fact that follows from what the node states counts as the same fact,
+   and the report names the lines it follows from. A part of the note that
+   is neither stated nor follows is treated as "nothing".
 11. **Stamp each drained section**, replacing its "Emitted by" lines and
    its entries with one line:
    `> Reconciled {YYYY-MM-DD} by hsdd-reconcile. Drained entries are in git history.`

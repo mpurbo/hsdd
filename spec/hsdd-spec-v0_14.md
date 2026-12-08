@@ -1018,6 +1018,14 @@ and contract files are written at the root in a session of either skill
 (v0.10.0 §8.4). Creating a validation artifact that is missing stays
 `hsdd-contract`'s step (v0.10.0 §3.4, v0.11.0 §12.1).
 
+Three readings of v0.10.0 §8.4 go into the skill with it. A node's
+`confirm` replaces the provisional ids of that node and leaves the ids of
+other nodes as they are. An amend to a contract whose `status` is `draft`
+is applied in place and bumps no version, since no consumer has shipped
+against a draft. When an amend adds a guarantee that no fixture proves,
+the report says so and names `hsdd-contract` as the step that adds the
+case.
+
 ### 10.3 A `needs from` note
 
 A note that opens `needs from` (§5.4) is checked against the spec of the
@@ -1028,6 +1036,10 @@ node it names, the ADRs, and that node's plan:
 | the same fact | drops the note |
 | a different fact | treats it as a collision (v0.10.0 §8.4): both sides quoted, the human decides, the losing plan is updated to match |
 | nothing | asks the human for the fact, names the step that records it (`hsdd-spec`'s Touch on the providing node, or `hsdd-adr`), and updates the phases that assumed otherwise as after a collision |
+
+A fact that follows from what the node states counts as the same fact, and
+the report names the lines it follows from. A part of the note that is
+neither stated nor follows is treated as "nothing".
 
 ### 10.4 The stamp
 
