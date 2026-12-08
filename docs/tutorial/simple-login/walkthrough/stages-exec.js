@@ -106,7 +106,7 @@ const EXEC = [
         "The plan copies the ten Global Constraints word for word. Every task but the last starts with a failing test, and the last task writes the verification doc.",
         "Sonnet 5.5 at medium effort built the gate-only and spot-check phases. Opus 5.5 at high effort built the full-review phases. A full-review builder was one agent, so it ran the tasks itself, one at a time, and did not dispatch subagents.",
         `Both lanes worked in one working tree on one branch, with no git worktree: the backend lane in ${c("backend/")}, the web lane in ${c("web/")}. They touched different files.`,
-        "Step 8a and 8b: the review of backend.2 found that the fixture replay cannot see a wrong session lifetime. The owner accepted the Learning. hsdd-phase-plan rewrote backend.3, still unbuilt, to test the 30 minutes at the HTTP boundary, and hsdd-config switched it again.",
+        "Step 8a and 8b: the review of backend.2 found that the fixture replay cannot see a wrong session lifetime. The orchestrator accepted the Learning for the owner, which is an owner proxy decision. hsdd-phase-plan rewrote backend.3, still unbuilt, to test the 30 minutes at the HTTP boundary, and hsdd-config switched it again.",
       ])}
       ${say([
         "The web lane built its screens, web.3, against the fixtures and committed them at 13:09. The backend's HTTP service was committed at 13:21. That is the contract edge at work.",
