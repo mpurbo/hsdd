@@ -114,34 +114,48 @@ filled; everything else is literal.
 # Current Phase: {phase-id} - {Phase Name}
 
 ## Goal
+
 {the phase's Scope value, verbatim}
 
-## Where it sits
+## Node
 - Node: {node-id} · {the node's Purpose value, verbatim}
 - Owns: {Owns, verbatim}
 - Does not own: {Does not own, verbatim}
 - Isolation strategy: {Isolation strategy, verbatim}
 
 ## Phase
-{the phase's bullet block, verbatim, except that a Gate of `node default` is
-replaced by the plan's default gate command in backticks}
+
+{the phase's bullet block, verbatim, except that in its Gate the words
+`node default` are replaced by the plan's default gate command in backticks}
 
 ## Contracts
 ### {contract-id}@{version} · {consumes|produces|referenced} · {status}
+
 **Interface**
+
 {the contract's Interface section body, verbatim}
+
 **Guarantees**
+
 {the contract's Guarantees section body, verbatim}
+
 **Validation**
+
 {the contract's Validation section body, verbatim}
 
 ## Decisions
 ### ADR-{nnn}: {title} · {status}
+
 **Decision**
+
 {the ADR's Decision section body, verbatim}
+
 **Consequences**
+
 {the ADR's Consequences section body, verbatim}
+
 ### {node-id} {D-id} · node decision
+
 {the decision's entry in the node spec's Decisions section, verbatim}
 
 ## Open questions
@@ -180,16 +194,29 @@ replaced by the plan's default gate command in backticks}
   through hsdd-contract.
 
 ## Links (spec {spec-sha})
-- Phase section: hsdd/spec/{node-id}.md, heading "{the phase's heading line as written}"
+- Phase section: hsdd/spec/{node-id}.md, heading "{the phase's heading line as written, with its ### marks}"
 - Node spec: hsdd/spec/{node-id}.md
 - {contract-id}@{version}: hsdd/contract/{contract-file}
 - ADR-{nnn}: hsdd/adr/{adr-file}
 - Conventions: hsdd/conventions.md
 - Verification template: hsdd/templates/verification.md
+- Source: {path}, defines {the ids of its Defines line}
 ```
 
 **Filling it:**
 
+- **Goal:** the phase's Scope value. When the Scope is a list, its items
+  are copied as a list that starts at the left margin, each item verbatim.
+  A node field whose value is a nested list keeps its items as a nested
+  list under its line in the context's `## Node` section.
+- **Blank lines:** every copied body and every bold label line
+  (`**Interface**`, `**Decision**`) has one blank line before it and one
+  after it, as the template shows. Without them a label that follows a list
+  renders as part of the list.
+- **Gate:** the words `node default` are replaced by the plan's default
+  gate command in backticks, and the rest of the line stays as written. A
+  Gate that reads `node default plus contract replay for {slug}: ...` keeps
+  everything after those two words.
 - **Node fields** come from the node's own spec file (`hsdd/spec/{node-id}.md`):
   its field block, under `## Node` or directly under the title. When the file
   has no field block, use the `### {node-id}: …` block embedded in the parent's
@@ -203,24 +230,34 @@ replaced by the plan's default gate command in backticks}
   names it. A referenced subsection can name another contract: repeat until
   every contract id in the file has a subsection. Each subsection carries the
   contract's Interface, Guarantees and Validation; a contract with no
-  `## Validation` section has no Validation block. A contract named with
+  `## Validation` section has no Validation block. The label is
+  `**Guarantees**`, and its body is the body of the contract section whose
+  heading starts with `## Guarantees`. A contract's own headings are copied
+  as written, at the level they have; a contract subsection of the context
+  is told from them by the ` · ` in its heading. A contract named with
   `(ext)` or otherwise external and with no file under `hsdd/contract/` gets
   the subsection heading `### {contract-id}@{version} · consumes · external`
   (or `produces`, or `referenced`) and the single line
   `External contract; no file in hsdd/contract/.`, and the switch warns. When
   the file names no contract, omit the section.
 - **Decisions:** the ADRs the phase's Governed by names, the ADRs each
-  contract in the Contracts section names in its own Governed by, and every
-  ADR whose `affects` frontmatter names such a contract; each once, in ADR
-  number order. A `proposed` ADR keeps its subsection and gains the line
+  contract in the Contracts section names in its `governed_by` frontmatter,
+  every ADR whose `affects` frontmatter names such a contract, and every
+  ADR that an inlined ADR or an inlined node decision names; each once, in
+  ADR number order. A `proposed` ADR keeps its subsection and gains the line
   `Not binding until accepted.` under its heading. Then every node decision
-  the Phase block cites by id (`D{n}`; a range `D{n} to D{m}` cites each id
-  in it), from the node spec's Decisions section, verbatim, in number
-  order. When there are no ADRs and no cited node decisions, omit the
-  section.
-- **Open questions:** only the ids the phase or its contracts cite, with the
-  status and question from the owning spec's table. Omit the section when there
-  are none.
+  the Phase block cites: a bare `D{n}` (a range `D{n} to D{m}` cites each id
+  in it) from the phase's own node, and a decision cited with a node id in
+  front (`acme.web D4`) from that node's spec. Each is copied verbatim from
+  the Decisions section of its node's spec, the own node's first, in number
+  order, then other nodes' in the order the Phase block first names each
+  node, in number order within a node. When
+  there are no ADRs and no cited node decisions, omit the section.
+- **Open questions:** every open-question id that the file names: in the
+  Phase block, in an inlined contract, in an inlined ADR or in an inlined
+  node decision. Each line takes the status and the question from the
+  owning spec's table. The lines stand in the order in which the file first
+  names each id, from the top. Omit the section when there are none.
 - **Contract replay and Grandfathered lines:** read each produced
   contract's frontmatter. Every produced contract gets a place in the replay
   line; a contract with `validation: grandfathered` also gets its own
@@ -229,7 +266,16 @@ replaced by the plan's default gate command in backticks}
 - **Referenced line:** names every `referenced` contract, in the Contracts
   section's order. Omit it when there is none.
 - **Links:** one line per contract with a file in `hsdd/contract/`; an external
-  contract gets no Links line.
+  contract gets no Links line. The Phase section line quotes the heading
+  line as written, with its `###` marks. After the fixed lines, write one Source line
+  for each document that the node's `Sources` field names: its path, and the
+  ids that its entry in the root spec's `## Sources` says it defines, copied
+  verbatim. The path stands alone, without the section notes that the field
+  puts after it, and the ids stand without the closing period of the Defines
+  line. These lines say where the source ids in the copied text
+  (`AC-1.2`, `RFC §3`) are defined. When the entry names no ids, or the
+  root lists its sources on one line each, the line is the path alone. Omit
+  the lines when the node has no `Sources` field.
 - **Spec SHA:** `git -C hsdd rev-parse --short HEAD`. If
   `git -C hsdd status --porcelain -- spec contract adr conventions.md` prints
   anything, append `-dirty` and warn: the file cites text that is not
@@ -243,9 +289,11 @@ replaced by the plan's default gate command in backticks}
    sentence of your own into the file. Do not summarize a contract, reorder its
    guarantees, or drop a line you judge unimportant.
 2. **Self-contained.** Every contract, ADR and OQ id the file names, and
-   every node decision (`D{n}`) the Phase block cites, has its text inline
-   in its section; a contract the phase neither consumes nor
-   produces is inlined as `referenced`. Other phases' ids are never
+   every node decision the Phase block cites, a bare `D{n}` or one with a
+   node id in front, has its text inline in its section; a contract the
+   phase neither consumes nor produces is inlined as `referenced`. A source
+   id (`AC-1.2`, `RFC §3`) has its place instead of its text: the Source
+   line of the document that defines it. Other phases' ids are never
    inlined, and appear only where the phase's own fields name them: its
    Dependencies and Collides with lines, or its Scope, copied verbatim.
 3. **Push, not pull.** The links are for provenance and escalation. They never
@@ -376,14 +424,21 @@ Run this after writing-plans' self-review, before execution starts.
 
 **Filling it:**
 
-- **{N}** is the number in the phase's Size estimate (`<= 7 OpenSpec tasks`
-  gives 7). With no number there, use 8, the sizing ceiling.
+- **{N}** is the number of tasks in the phase's Size estimate, whichever
+  word follows it (`<= 7 tasks` and `<= 7 OpenSpec tasks` both give 7). With no
+  number there, use 8, the sizing ceiling.
 - **{gate command}** is the phase's Gate, with `node default` resolved, as in
-  the generic file.
+  the generic file. Constraint 4 takes that resolved value. Write the
+  template's backticks only when the value is one bare command. A value
+  that already carries backticks is written as it is, never with a second
+  pair.
 - **{tier line}** is one of these three, by the phase's Review tier:
-  - gate-only: `no design discussion in the plan; slim verification doc.`
-  - spot-check: `design notes only for a decision this phase actually settles; short verification doc.`
-  - full-review: `design rationale for every non-obvious choice; full verification doc.`
+  - gate-only: `no design discussion in the plan; slim verification doc`
+  - spot-check: `design notes only for a decision this phase actually settles; short verification doc`
+  - full-review: `design rationale for every non-obvious choice; full verification doc`
+
+  The lines carry no period: constraint 8 ends with the one period of the
+  template.
 - **{execution skill}** follows the phase's Review tier: `executing-plans`
   at gate-only and spot-check, `subagent-driven-development` at
   full-review. The tier already says how much independent review a phase
@@ -392,7 +447,8 @@ Run this after writing-plans' self-review, before execution starts.
   reviewer for every task.
 - **Constraint 11** is one line per installed tech skill that `conventions.md`
   or `CLAUDE.md` names (`When writing Rust, use fp-rust.`), numbered 11, 12,
-  … With none, there is no constraint 11 and `{last}` is 10.
+  … With none, there is no constraint 11 and `{last}` is 10. The braces of
+  the template line are never copied.
 
 ### Running a phase with superpowers
 
@@ -418,14 +474,18 @@ Run this after writing-plans' self-review, before execution starts.
    or forked truth, and every line below would be read from it: stop and
    re-point the submodule to the main line, or get explicit human
    confirmation. Same reason `hsdd-checkpoint` pins baselines
-   before reviewing content.
+   before reviewing content. The profile is declared by a line of
+   `hsdd/conventions.md` that starts with `Profile: standalone-spec-repo`,
+   with or without bold marks. The same words inside a sentence declare
+   nothing.
 2. **Find the phase.** Open the leaf-parent node spec and its `## Phase Plan`.
    Match the requested phase by its full id or by the short form the headings
    use; the files are named by the full id. Read the method from `--method` if
    given, else from conventions.
-3. **Gate.** If the phase's Gate is `node default` and the plan has no
-   `**Default gate:**` line, stop and report the missing line. Never invent a
-   command.
+3. **Gate.** If the phase's Gate contains the words `node default` and the
+   plan has no `**Default gate:**` line, stop and report the missing line.
+   Never invent a command. Replace only those words, and keep the rest of
+   the Gate as written.
 4. **ADRs.** If a referenced `ADR-NNN` has no file under `hsdd/adr/`, it was
    never materialized: stop and author it with `hsdd-adr` first. You must not
    invent the decision; the human supplies it. If the decision content is not
@@ -438,9 +498,24 @@ Run this after writing-plans' self-review, before execution starts.
    for OpenSpec, if its change is already under `openspec/changes/archive/`.
    Warn if a dependency phase has neither a verification doc nor a merged
    branch: its contracts and decisions may not be what this phase expects.
+   A merged branch is a branch of that phase merged into the main line;
+   where phases are built on the main line itself, the verification doc
+   alone decides.
+   A dependency phase is a phase id that the phase's Dependencies field or
+   its Depends on cell names. When Dependencies names a node that this
+   phase waits for, the dependency phases are every phase of that node over
+   a `hard` edge, and otherwise the phases of that node in the
+   `produced_by` of each contract that this phase consumes from it. The
+   edges between two nodes are the ones the Dependencies section of their
+   parent's spec declares. A node
+   that the field names only to say that it need not have shipped is not a
+   dependency. That holds when the field says so for the gate, even if the
+   Verification line uses that node once it has shipped.
 6. **Reconcile check.** If any contract the phase consumes or produces has
    `phase_ids: provisional` or is `status: draft`, or the node's plan has an
    unresolved `request` naming it, warn and recommend `hsdd-reconcile` first.
+   An emission line that reads `No governance changes.` and holds no entry
+   gives no warning.
    If the phase is listed under a request's `contingent phases`, stop and
    require explicit human confirmation before proceeding.
 7. **Template check.** If `hsdd/templates/verification.md` is missing, copy
@@ -455,8 +530,9 @@ Run this after writing-plans' self-review, before execution starts.
    leaves it missing or stale hands the coding session a dangling obligation.
 8. **Write the generic phase context** from the template above.
 9. **Self-contained gate.** Check rule 2 against the file you wrote: list every
-   `@v`, `ADR-` and `OQ` id in it, and every `D{n}` in the Phase block, and
-   confirm each has its subsection or line.
+   `@v`, `ADR-` and `OQ` id in it, and every `D{n}` in the Phase block, bare
+   or with a node id in front (`acme.web D4`), and confirm each has its
+   subsection or line.
    A contract id with none gets a `referenced` subsection, which can name
    further ids: list again until none is missing. Fix the file, never the
    rule.
@@ -517,8 +593,8 @@ review gate is not passed while an Outstanding item lacks a disposition**
       applies).
 - [ ] Every line in it is a verbatim excerpt, template text, or a link.
 - [ ] The self-contained gate passed: every contract, ADR and OQ id named,
-      and every node decision the Phase block cites, has its text inline, or
-      its external one-liner.
+      and every node decision the Phase block cites, bare or with a node id
+      in front, has its text inline, or its external one-liner.
 - [ ] Every contract subsection is headed `consumes` or `produces` exactly as
       the Phase block's Consumes and Produces say, or `referenced` for any
       other contract the file names, and carries the contract's Validation

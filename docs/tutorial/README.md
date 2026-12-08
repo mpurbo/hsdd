@@ -1,15 +1,19 @@
 # Tutorials
 
 Three recorded HSDD runs on one small product, each starting where the one
-before it ended. Every run was made with the released skills on a real
-repository, and every decision taken on the owner's behalf is marked
-**[owner proxy]** in its process log.
+before it ended. Every run was made on a real repository with the skills
+of the release its row names, and every decision taken on the owner's
+behalf is marked **[owner proxy]** in its process log.
 
 | # | Tutorial | What it shows | Skills |
 |---|----------|---------------|--------|
-| 1 | [simple-login](simple-login/) | A one-page PRD to running, tested code through every HSDD step: a backend node and a web node joined by two contracts, an integration node, and superpowers as the coding method. | v0.10.0 |
+| 1 | [simple-login](simple-login/) | A one-page PRD to running, tested code through every HSDD step: a backend node and a web node joined by one contract with 20 fixtures, an integration node, and superpowers as the coding method. | v0.14.0 |
 | 2 | [simple-login, update 1](simple-login-update/) | One change to the finished project through the change flow: intake, a contract version bump, appended phases, reconcile, and the checkpoint that closes the change. | v0.10.1 |
 | 3 | [simple-login, meeting rooms](meeting-rooms/) | A product-sized change planned unattended by `hsdd-auto`: PRD version 2 adds meeting-room booking for two offices in different time zones. 31 steps, 231 recorded decisions, one review sitting, twelve phases in three lanes. | v0.11.0 |
+
+Tutorials 2 and 3 were recorded on the tree of the first recording of
+tutorial 1, made with v0.10.0, so they start from a tree that differs from
+the `execute/` of tutorial 1 today.
 
 Each tutorial has the same three folders:
 

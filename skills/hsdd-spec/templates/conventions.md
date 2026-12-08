@@ -66,7 +66,7 @@ The spec repo's branch that "on main" means in every skill: a phase is
 shipped, and an intake record can close, once its verification doc is on
 this branch. Absent means `main`.
 
-## OpenSpec init
+## OpenSpec init (coding method `openspec` only)
 Run `openspec init` once, at the repo root (the directory holding `hsdd/`,
 this file's parent). One HSDD tree has one OpenSpec project; phases
 are isolated by the per-phase context switch (hsdd-config), not by separate
@@ -92,8 +92,8 @@ has one tree.
   section of the spec that owns the decision. Every other artifact cites
   the ID only.
 - Format (owning spec): summary table
-  `| ID | Question | Status | Waits on | Affects |` + one `### {ID}` detail
-  subsection per entry.
+  `| ID | Question | Status | Waits on | Affects |` + one
+  `### {ID}: {title}` detail subsection per entry.
 - Status: `OPEN` · `PARTIAL` (residual under *Waits on*) · `RESOLVED (date)`
   (row points at the landing artifact). `ext:` marks an external party;
   link the execution plan's E-track where one exists.
@@ -102,7 +102,7 @@ has one tree.
   open (`hsdd-reconcile` does this).
 
 ## Companion skills (recommended)
-Obra's superpowers (github.com/obra/superpowers), wired into OpenSpec by hsdd-config:
+Obra's superpowers (github.com/obra/superpowers), wired into the coding method by hsdd-config:
 - `brainstorming` during decomposition and phase planning
 - `test-driven-development`, `verification-before-completion` during apply
 - `systematic-debugging` on failure
@@ -120,7 +120,7 @@ project-defined policy names itself on the line above and describes its
 order here. `hsdd-phase-plan` reads this line; sizing, tiers, gates and the
 summary table do not depend on it.
 
-- One Phase Equivalent (PE) per phase: <= 8 OpenSpec tasks, roughly <= 400
+- One Phase Equivalent (PE) per phase: <= 8 tasks, roughly <= 400
   changed lines of non-generated code, one review sitting (~5h) end to end
 - Review tiers: gate-only | spot-check | full-review
 
@@ -129,7 +129,9 @@ summary table do not depend on it.
 
 `single-team` (default) or `multi-team`. Under `multi-team`, every node
 whose owning team differs from its parent's records `- **Team:**` in its
-spec; an integration node names exactly one owning team.
+spec; an integration node names exactly one owning team. A parent whose
+children belong to several teams has no `Team` line: the Team column of
+its child-node table names them.
 
 ## Contracts
 `hsdd/contract/INDEX.md` (generated) is the single index of established contracts.
@@ -141,16 +143,18 @@ contract change.
   are read-only during phase planning, at the root and in every worktree.
 - `hsdd-phase-plan` emits intended changes as a
   `## Governance updates (pending reconcile)` section in its own node's plan
-  file (`confirm` / `note` / `amend` / `request` entries).
+  file (`confirm` / `note` / `amend` / `request` entries). A `note` that
+  opens `needs from` states a fact that the plan assumes about a sibling
+  and that no contract, ADR or decision states.
 - After phase-plan branches merge, run `hsdd-reconcile` at the root: it drains
   pending sections, resolves `request` entries with the human, finalizes
   contract `phase_ids`, and regenerates the registries.
 - Planners never read sibling worktrees or other nodes' phase plans (sibling
-  node specs from hsdd-spec are shared and fine to read); contracts are the
-  only inter-node knowledge.
+  node specs from hsdd-spec are shared and fine to read); contracts, and the
+  decision that a `hard` edge names, are the only inter-node knowledge.
 
-### Execution protocol (per-phase OpenSpec cycles)
-- **`openspec/config.yaml` is ephemeral working state.** The `## Current Phase`
+### Execution protocol (per-phase coding cycles)
+- **`openspec/config.yaml` is ephemeral working state (coding method `openspec` only).** The `## Current Phase`
   block (and its companion contract/ADR blocks) is per-session working state,
   rewritten by every phase context switch. A merge conflict on it carries no
   information: resolve by taking either side, then re-run the phase context
@@ -170,7 +174,7 @@ contract change.
   `Collides with` entries naming each other execute serially on the node's
   integration branch. Spawn parallel worktrees only for phases with no
   collision between them.
-- **Capability naming.** Name OpenSpec capabilities after a stable feature
+- **Capability naming (coding method `openspec` only).** Name OpenSpec capabilities after a stable feature
   area within the node, not after the phase. Same-capability archives then
   serialize — colliding phases serialize anyway. Fall back to per-phase
   capability names only when genuinely parallel phases would contend on the

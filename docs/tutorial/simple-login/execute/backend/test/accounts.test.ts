@@ -1,34 +1,35 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import { ACCOUNTS, toProfile } from "../src/accounts.ts";
+import { fileURLToPath } from "node:url";
+import { describe, it, expect } from "vitest";
+import { demoAccounts } from "../src/accounts.ts";
+import { hashPassword } from "../src/credentials.ts";
+import { credentialsOf } from "./support.ts";
 
-const fixtureBody = (name: string): unknown =>
-  JSON.parse(
-    readFileSync(new URL(`../../hsdd/contract/fixture/profile-api/${name}.json`, import.meta.url), "utf8"),
-  ).response.body;
+const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
 
-describe("built-in accounts", () => {
-  it("Ayu's profile equals the me-ayu fixture", () => {
-    expect(toProfile(ACCOUNTS[0]!)).toEqual(fixtureBody("me-ayu"));
-  });
+describe("demo accounts", () => {
+  for (const name of ["login-ayu", "login-budi"]) {
+    it(`stores the password of ${name} as its scrypt hash`, () => {
+      const { username, password } = credentialsOf(name);
+      const stored = demoAccounts.find((a) => a.account.username === username);
+      expect(stored).toBeDefined();
+      expect(hex(hashPassword(password, Buffer.from(stored!.salt, "hex")))).toBe(stored!.hash);
+    });
+  }
 
-  it("Budi's profile equals the me-budi fixture", () => {
-    expect(toProfile(ACCOUNTS[1]!)).toEqual(fixtureBody("me-budi"));
-  });
-
-  it("usernames are unique", () => {
-    const names = ACCOUNTS.map((a) => a.username);
-    expect(new Set(names).size).toBe(names.length);
-  });
-
-  it("stores a 16-byte salt and a 64-byte scrypt key, in hex", () => {
-    for (const { password } of ACCOUNTS) {
-      expect(password.salt).toMatch(/^[0-9a-f]{32}$/);
-      expect(password.hash).toMatch(/^[0-9a-f]{128}$/);
+  it("gives each account its own 16-byte salt and a 64-byte hash", () => {
+    expect(demoAccounts).toHaveLength(2);
+    for (const { salt, hash } of demoAccounts) {
+      expect(Buffer.from(salt, "hex")).toHaveLength(16);
+      expect(Buffer.from(hash, "hex")).toHaveLength(64);
     }
+    expect(demoAccounts[0]!.salt).not.toBe(demoAccounts[1]!.salt);
   });
 
-  it("a profile never carries the password", () => {
-    expect(toProfile(ACCOUNTS[0]!)).not.toHaveProperty("password");
+  it("keeps no password in the source", () => {
+    const source = readFileSync(fileURLToPath(new URL("../src/accounts.ts", import.meta.url)), "utf8");
+    for (const name of ["login-ayu", "login-budi"]) {
+      expect(source).not.toContain(credentialsOf(name).password);
+    }
   });
 });

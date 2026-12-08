@@ -82,17 +82,40 @@ intermediate internal node (a "feature") rather than forcing a fixed tier.
 
    **Inventory the sources.** When the input includes or references
    documents (PRD, RFC, design doc, ticket), list each in a `## Sources`
-   section of the root spec — path or URL, its authority (accepted RFC |
-   approved PRD | draft | braindump | ticket | incident), and one line on
-   what it governs:
+   section, the last section of the root spec. Each source is one list
+   item: the path or URL in backticks, then three labelled items, in the
+   form below. **Authority** takes one of these values (accepted RFC |
+   approved PRD | draft | braindump | ticket | incident). **Governs** is
+   one line on what the document governs.
+   **Defines** names the ids that the document defines (its user stories,
+   its acceptance criteria, its section numbers). It is the one place in
+   the tree that says where such an id is defined. Leave Defines out for a
+   document that defines no ids:
 
    ```markdown
    ## Sources
 
-   - `docs/rfc-042-ingestion-api.md` — accepted RFC — ingestion API: batch
-     endpoint, idempotency, pagination, error envelope, rate limits, retention
-   - `docs/prd-fieldlog.md` — approved PRD — product scope, teams, v1 features
+   - `docs/rfc-042-ingestion-api.md`
+     - **Authority:** accepted RFC.
+     - **Governs:** ingestion API: batch endpoint, idempotency, pagination,
+       error envelope, rate limits, retention.
+     - **Defines:** RFC §1 to §9.
+   - `docs/prd-fieldlog.md`
+     - **Authority:** approved PRD.
+     - **Governs:** product scope, teams, v1 features.
+     - **Defines:** US-1 to US-6, AC-1.1 to AC-6.3.
+   - `docs/notes-2026-03.md`
+     - **Authority:** braindump, informative only, not decomposed: it repeats
+       the PRD.
    ```
+
+   A source that no node's `Sources` field names is marked on its Authority
+   line with the words "informative only, not decomposed" and a reason, and
+   has no Governs line. The root's `Sources` field lists the paths of the
+   sources that govern the tree, without the informative ones.
+
+   A root that already lists each source on one line keeps that form, and a
+   new entry follows the form the section has.
 
    Sources trickle down: when a node is split, each child's `Sources` field
    lists the subset of the parent's sources (or named sections of them)
@@ -126,7 +149,10 @@ intermediate internal node (a "feature") rather than forcing a fixed tier.
    producing sibling; its phases replay contract fixtures against live
    components and run end-to-end slices of the primary flows, and default to
    `full-review`. Because its edges are `hard`, the DAG schedules it after
-   the producers ship. A tree that is one leaf-parent needs none; its final
+   the producers ship. It also gets a `hard` edge to a sibling that produces
+   no contract when it runs that sibling's code. When it consumes the
+   contract of a sibling that it also runs, the pair has two edges in the
+   diagram: the `contract` edge and the `hard` edge. A tree that is one leaf-parent needs none; its final
    composition phase already covers it. An integration node spanning two
    teams' outputs still has exactly one owning team: whoever owns the
    composed, user-facing behavior.
@@ -139,26 +165,59 @@ intermediate internal node (a "feature") rather than forcing a fixed tier.
 4. **Map the typed dependency DAG and dev flow.** Tag every edge `hard`,
    `contract`, `event`, or `shared-model` (see table). Call out which nodes can
    proceed in parallel and which must wait. Minimize `hard` edges; they are the
-   critical path.
+   critical path. An edge that carries a contract is labelled
+   `{type}: {contract-id}@{version}` and matches the Consumes and Produces
+   columns of the child-node table.
+
+   **An edge that carries no contract.** A contract is the only thing a
+   node builds against before its producer ships. A `hard` edge can carry
+   something else: an integration node runs the real components of its
+   siblings, and to do so it must know a script name, a port, or the path
+   of a module and the names it exports. State each such fact now, before
+   either node is planned:
+
+   | The fact | Write it in |
+   |----------|-------------|
+   | is the providing node's own choice about its own surface (the name of its script, the path and the exports of its module, its port), and a sibling only reads it | a decision `D{n}` in the providing child's file |
+   | constrains how more than one node is built (one origin for two packages, a shared layout), or must outlive the node that provides it | an ADR, proposed as step 6 says |
+
+   The entry is concrete: the name, the path, the exported names and what
+   each reports, the port, the script and what it does. "The web app
+   exposes an API client" is not enough. "`web/src/api.ts` exports
+   `signIn(username, password)` and `fetchProfile(token)`, takes a base
+   URL, and reports a failure by the `code` of `login-api@v1`" is. The edge
+   label says what the edge carries and names the entry:
+   `hard: the web app's API client (acme.web D4)`.
+
+   This applies to an edge of type `hard` only: what an edge of type
+   `contract`, `event` or `shared-model` carries is a contract. If the
+   consumer tests against the thing with fixtures, or could be built in
+   parallel against it, the thing is an interface and gets a contract
+   (step 3). A decision is for what the consumer only needs to find and
+   run. A fact that surfaces after the decomposition is added the same
+   way, by a Touch on the providing node or by `hsdd-adr`.
 5. **Decide recursion per child.** Mark each child `internal` (recurse later) or
    `leaf-parent` (ready for `hsdd-phase-plan`).
 6. **Record cross-cutting decisions as ADRs.** When a decision spans more than one
    node or must outlive its node, propose an `ADR-{nnn}` and let the human accept
-   or edit it. Once accepted, hand off to `hsdd-adr` to materialize it as
-   `hsdd/adr/{nnn}-{title}.md` (frontmatter + Decision + Consequences) and set
-   `Governed by: [ADR-NNN]` on each affected node and contract. Do NOT leave an
+   or edit it. Once accepted, hand off to `hsdd-adr`, which writes it as
+   `hsdd/adr/{nnn}-{title}.md` (frontmatter + Decision + Consequences) and sets
+   `Governed by: [ADR-NNN]` on each affected node and contract. This skill
+   writes no `Governed by` line for an ADR that has no file. Do NOT leave an
    ADR as inline prose in the node spec: the registry and `hsdd-config` resolve
    ADRs by file. Keep ADRs few; node-local choices stay as `D{n}` in the node spec.
+   A node's own choice about its own surface, which a sibling only reads
+   over a `hard` edge, stays a `D{n}` in that node's spec (step 4).
 7. **Write one spec file per node.** The decomposed parent's spec goes to
    `hsdd/spec/{node-id}.md`, and every child — internal or leaf-parent —
    gets its own `hsdd/spec/{child-id}.md` at decomposition time. The parent
-   document embeds each child's header block (the `###` form) as a summary;
-   the child's file is the authoritative node spec: `hsdd-phase-plan`
-   appends the phase plan to it, and a later `hsdd-spec` run decomposes it
-   in place. Follow the standalone-file heading rule in every file (one `#`
-   title, `##` sections, no repeated `###` title). Include a Mermaid
-   dependency DAG in the parent. If `mermaid-pastel-style` is installed,
-   follow it.
+   document lists each child in its child-node table and does not copy the
+   child's header block; the child's file is the authoritative node spec:
+   `hsdd-phase-plan` appends the phase plan to it, and a later `hsdd-spec`
+   run decomposes it in place. Follow the standalone-file heading rule in
+   every file (one `#` title, `##` sections, no repeated `###` title).
+   Include a Mermaid dependency diagram in the parent. If
+   `mermaid-pastel-style` is installed, follow it.
 8. **Seed conventions.** At the root, create `hsdd/conventions.md` from the
    bundled template (`templates/conventions.md`): default layout, id scheme,
    companion-skill recommendation. (`hsdd-adopt` seeds it from the same
@@ -199,8 +258,13 @@ parent; never start a second tree, and never give a change request a spec
 of its own. Rules:
 
 - Existing children's ids are stable; the new child takes the next slug.
-- The parent's embedded child summaries and its Mermaid DAG gain the new
-  node; nothing else in the parent is rewritten.
+- The parent's child-node table and its dependency diagram gain the new
+  node, and so do its embedded child blocks in a parent that has them;
+  nothing else in the parent is rewritten.
+- An edge of the new child that carries no contract names its decision or
+  its ADR, as step 4 says. When an existing sibling provides the fact, a
+  Touch on that sibling adds the decision; the graft does not edit the
+  sibling's file.
 - The new child's `Sources` names the change request that caused it.
 - Any contract the new child consumes from a sibling goes through the normal
   `request` path at phase planning and the governance freeze; grafting does
@@ -209,8 +273,10 @@ of its own. Rules:
 ## Retiring a Node
 
 Features get deleted. A retired node takes `- **Status:** retired` in its
-own spec and in the parent's embedded summary. The file is **kept in
-place** so ids stay resolvable for history; `hsdd-checkpoint` excludes it
+own spec, and in the parent's embedded block of it when the parent has one.
+Its row in the parent's child-node table stays, so that the id still
+resolves.
+The file is **kept in place** so ids stay resolvable for history; `hsdd-checkpoint` excludes it
 from the atlas's active view. Contracts the node solely produced go to
 `retired` through `hsdd-reconcile`, where the live-consumer rule applies
 (a version with a remaining consumer is a checkpoint finding, not a
@@ -220,9 +286,11 @@ retirement). Never delete the spec file, and never reuse its id.
 
 **Touch.** Invoked as `touch {node}: {reason}`, change only what the
 invocation and the routed items name, in the node's own file and, when named,
-the parent's embedded summary of it. Never edit the node's `## Phase Plan`,
-except under the Citation touch paragraph; keep every id, the heading rule
-and the section order; record each change as a decision.
+the parent's copy of its lines: its row of the child-node table, the labels
+of its edges, and its embedded child block in a parent that has one. Never
+edit the node's `## Phase Plan`, except under the Citation touch paragraph;
+keep every id, the heading rule and the section order; record each change as
+a decision.
 
 **Citation touch.** When a source document moves to a new version, or a
 contract version is superseded, every artifact that cites the old version is
@@ -274,6 +342,10 @@ only citations and the sentences they sit in:
 - Report how many citations moved and how many were kept, as history or
   as a live earlier version.
 
+On the root, a citation touch that moves a source document also moves the
+path of its entry in `## Sources` and brings the entry's Defines line up to
+the ids that the new version defines.
+
 ## Dependency Types
 
 | Type | Meaning | Consumer can start before producer ships? |
@@ -282,6 +354,68 @@ only citations and the sentences they sit in:
 | contract | builds against the interface with mocks/fixtures | yes, once contract is stable |
 | event | loose async coupling via emitted events | yes, against the event schema |
 | shared-model | shares a value type (Money, Address) | yes, once the type exists |
+
+## Writing for the Reader
+
+Two readers use this document. An agent builds from it. An engineer reviews
+it first, and you write for the engineer. That engineer breaks work into
+tickets by hand, may read English as a second language, and has not read
+this skill, the source documents, or the conversation that produced the
+document. The engineer must understand each line on the first reading, and
+must not read the same fact twice. Short, plain and boring is the goal.
+
+- **State each fact once.** This is a hard rule. A section has no opening
+  paragraph that its list then repeats, and no closing summary. No sentence
+  repeats a field, a table, a diagram or another section. A fact also has
+  one document: a parent names a flow, the child node that owns the screen
+  describes the screen, and the contract states what the API answers. A
+  second place that needs the fact cites its id.
+- **Leave out what the reader already has.** Test each line: does the
+  engineer learn something that ordinary engineering practice does not
+  already tell them? Delete a line that fails the test. Leave out a section
+  that a template marks as conditional when nothing in it passes the test.
+- **Write a fact as a short labelled item.** A thing that the system has,
+  lacks or is limited to needs no verb: "No database.", "Exactly two
+  endpoints (`POST /api/login`, `GET /api/me`).", "Local laptop only."
+  Several facts of one kind go under one label as a nested list.
+- **Write behaviour as a full sentence.** When something acts, or a result
+  depends on a condition, the sentence names who acts, what they do and the
+  condition: "If the app holds no session token, it shows Login." Never
+  shorten that to "no token shows Login". Cases and steps go in a list, one
+  sentence per item. A deliverable or a step starts with its verb: "Create
+  the `web/` package."
+- **Use common words, and introduce the project's own words.** Choose the
+  word an engineer writes in a ticket: "when the backend is unreachable",
+  "use", "because". A word that every engineer knows (database, endpoint,
+  port) needs no introduction. A word that gets its meaning from this
+  project (token, session, slot) says on its first use in the document what
+  it is and where it comes from: "the session token that `POST /api/login`
+  returns". A term of this method (axis, leaf-parent, sizing floor, merge
+  candidate, append mode) appears only where a template puts it: as a field
+  name, a field value or a section heading.
+- **Write an id bare.** In the text an id stands alone: "(US-1)", "D3",
+  "ADR-002". No document carries a list of where its ids are defined,
+  because each kind of id has one place. A decision (`D3`) is defined in the
+  node spec that cites it, a decision of another node carries that node's id
+  (`acme.web D4`), and a phase id carries the id of its node. An ADR is a
+  file in `hsdd/adr/`, and a contract is a file in `hsdd/contract/`.
+  `## Sources` of the root spec names the ids that each source document
+  defines (`US-1`, `AC-2.3`, `RFC §4`).
+
+Before:
+
+> The page has two views and no router: the page is a function of the cart
+> value (an empty cart shows Catalog, a filled cart shows Checkout, except
+> while stock cannot be read: see D3).
+
+After:
+
+> - **Views:** Catalog and Checkout. No router.
+> - **Which view is shown:**
+>   - If the cart is empty, the page shows Catalog.
+>   - If the cart has items, the page shows Checkout.
+>   - If the stock service is unreachable, the page shows Catalog with an
+>     error message (D3, ADR-002).
 
 ## Node Spec Template
 
@@ -304,7 +438,10 @@ only citations and the sentences they sit in:
 **Team field.** The durable answer to "who builds what?" (the axis
 question). Record it when known. Under `**Teams:** multi-team` in
 conventions, every node whose owning team differs from its parent's carries
-it; under `single-team` it may be omitted everywhere. An integration node
+it; under `single-team` it may be omitted everywhere. A node whose children
+belong to more than one team carries no `Team` line: the Team column of its
+child-node table states the teams, and each child of such a node carries
+the line. An integration node
 names exactly one owning team. `- **Adopted:** as-built` is written by `hsdd-adopt`; this skill writes
 `promoted` in promotion mode (below) and never writes `as-built`.
 
@@ -323,14 +460,115 @@ section; omit it entirely only in a project with no source documents. List
 only the sources (or named sections) that govern this node — the field is
 context the next skill will read, not a bibliography.
 
-A node spec document also carries: Overview, child-node table, the typed
-dependency DAG (Mermaid), dev-flow sequencing, a contract matrix, and — when
-any exist — the `## Open questions` section (format below).
+**Field values.** **Purpose is one sentence** of at most 25 words: what the
+node does for whoever uses it. `Owns` and `Does not own` are lists of noun
+phrases separated by commas. `Isolation strategy` is one or two sentences;
+when it needs more, write it as a nested list under the field, one rule per
+item, each item on one line of the file. `Governed by` stands directly
+after `Produces`, where the template has it. Detail that does not fit a
+field goes to the Overview.
+
+**Sections of a node spec document,** in this order after the field block.
+Write a section only when its last column holds:
+
+| Section | Holds | Written when |
+|---------|-------|--------------|
+| `## Overview` | A list of labelled items with no paragraph before it (shape below). | always |
+| `## Decomposition strategy` | The split that was chosen, the split that was rejected, and the reason, in at most three sentences. | only when the split is not one child per team or deploy target that the sources name, or when a second split was considered |
+| `## Child nodes` | One table with a row per child: Node, Team, Purpose, Consumes, Produces, Spec file. | the node is internal |
+| `## Dependencies` | The Mermaid diagram, each edge labelled with its type and what it carries. Then the order of work as a list, one item per lane: which nodes run in parallel and which wait. | the node is internal |
+| `## Decisions` | Proposed ADRs by id, and node-local `D{n}` entries. A `D{n}` entry states its rule in full, with any text it takes from a source document: `hsdd-config` copies the entry into phase contexts, which do not carry the sources. | any exist |
+| `## Open questions` | The table and detail subsections (format below). | any exist |
+| `## Observed surface` | What the extractor saw. `hsdd-adopt` writes it, and promotion keeps it. | the node is adopted |
+| `## Phase Plan` | The plan that `hsdd-phase-plan` writes. Its last subsection is the phase dependency graph. | the node is a leaf-parent that has been planned |
+| `## Governance updates (pending reconcile)` | The pending section that `hsdd-phase-plan` writes. | with the plan |
+| `## Sources` | The source inventory of step 1. It is the last section. | at the root, when the input has source documents |
+
+A split that follows the teams or deploy targets the sources name needs no
+explanation: the child-node table already states it. An integration node
+needs none either.
+
+**A parent states each fact about its children once.** It holds no copy of
+a child's field block, no edge table and no contract matrix. The child-node
+table and the diagram state the edges, the child's own file holds its field
+block, and `hsdd/contract/INDEX.md` lists each contract with its producer
+and its consumers. The table's Team, Purpose, Consumes and Produces columns
+are the one copy that stays: a reviewer reads the split from the table.
+`hsdd-reconcile` keeps Consumes and Produces equal to the child's field
+block, and a touch that changes a child's Team or Purpose changes the row
+with it. Under `**Teams:** single-team` the Team column is left out. A
+child's Kind is in the child's own file only. A parent written before this
+rule keeps the sections it has: keep them true when you touch it, add none
+of them to it or to a new parent, and never convert it to the new shape.
+
+**Entries of `## Decisions`.** A node decision is
+`- **D{n}: {Title}.** {the rule, in full}`. A rule with several parts is a
+nested list under the entry. An ADR that this node proposes
+and that has no file yet is one entry: the id, a title, and one or two
+sentences on what must be decided and why it spans more than one node.
+When the owner has already decided it, the first sentence states the
+decision. When `hsdd-adr` writes the ADR's file, it reduces that entry to the id and
+the title: `- **ADR-001: Session model.**` The decision, its status and
+what it affects are then stated in the ADR file and nowhere in the node
+spec. The entry stays as the node's list of the decisions it proposed.
+
+**Where a rule lives: the Overview or a decision.** A rule about what the
+node does is stated in one of the two sections. Test it: would the rule
+exist if the node had made no choice?
+
+- **Yes: the Overview.** The rule is behaviour that a source requires of
+  the node. State it as a full sentence and name the source id: "If
+  `POST /api/login` answers 401, Login shows 'Incorrect username or
+  password.' (AC-1.2)".
+- **No: a decision `D{n}`.** The rule is a choice that the sources leave
+  open, or one that the node settled among alternatives: a stack that no
+  source fixes, where a value is stored, an answer to a case that the PRD
+  does not state.
+
+One kind of rule goes in neither section. What an interface answers (a
+status, a field and its type, an error code) is stated by its contract. When
+such a fact is settled during decomposition, write no `D{n}` for it: name
+it in your report as a fact for `hsdd-contract`.
+
+A phase cites a decision by its id, and the phase context then carries the
+decision's text. The phase context does not carry the Overview, so a phase
+states an Overview rule in its own Scope item, with the source id. Do not
+thin an Overview by moving required behaviour into decisions, and do not
+write a decision for behaviour that a source already fixes.
+
+**Shape of the Overview.** The Overview is a list of labelled items. No
+paragraph comes before the list. At the root the labels are Primary flows,
+Hard constraints, Success criteria and Assumptions. In any other node you
+choose the labels that fit, for example Screens, Rules and Limits. Leave
+out a label that has nothing to say. A flow is
+named with the id of its user story and is not described again: the source
+document and the child node that owns it hold the detail. The list is at
+most about 150 words at the root and about 120 words in any other node.
+When a node has more rules that a source requires than the count allows,
+keep the rules and shorten the other items.
+
+```markdown
+## Overview
+
+- **Primary flows:** A customer fills a cart (US-1), pays for it (US-2) and
+  gets a receipt by email (US-3).
+- **Hard constraints:**
+  - No stored card data.
+  - Exactly one payment provider.
+  - Prices in one currency.
+- **Success criteria:** A customer pays within 2 minutes of opening the cart.
+- **Assumptions:** The catalog does not change during a checkout.
+```
+
+**`## Sources` ends the root.** It is the one place that says which
+document defines a source id, so no node spec, ADR or contract carries a
+list of references. A node below the root has no `## Sources` section: its
+`Sources` field names the documents that govern it.
 
 **Headings in a standalone node spec file:** one `#` title (`# {node-id}:
 {Node Name}`), `##` for document sections; do not repeat the title as an
-inner `###` heading — the `###` form above is for embedding this block
-inside a parent document.
+inner `###` heading. The `###` heading of the template above appears only
+in a parent that was written with embedded child blocks.
 
 **Rendering rule.** Field blocks are bullet lists, never bare `**Field:**
 value` lines relying on soft line breaks; empty contract lists render
@@ -353,12 +591,20 @@ exist (omit the section only when there are none):
   plans, management documents — cites the ID only.
 - **Format,** in the owning spec: a summary table
   `| ID | Question | Status | Waits on | Affects |`, then one
-  `### {ID} — {title}` detail subsection per entry, so `grep {ID}` lands on
-  the definition.
+  `### {ID}: {title}` detail subsection per entry, with a colon, as a node,
+  a phase and an ADR are headed, so `grep {ID}` lands on the definition. An
+  existing heading in another form stays.
 - **Status vocabulary:** `OPEN` · `PARTIAL` (residual named under *Waits
   on*) · `RESOLVED (date)` (row points at where the decision landed — an
   ADR, a contract, a spec `D{n}`). `ext:` under *Waits on* marks an
   external party.
+- **Marking a question resolved.** The row's Status becomes
+  `RESOLVED (date)`, its Waits on cell names the artifact that holds the
+  answer, and the detail subsection gains one paragraph that opens
+  "Resolved on {date}" and says who decided and where the answer is. The
+  answer itself is stated in the artifact only. The skill that lands the
+  answer makes this edit: `hsdd-adr` for an ADR, `hsdd-contract` for a
+  contract, this skill for a `D{n}`.
 
 ## Unattended runs
 
@@ -406,6 +652,7 @@ When your arguments contain `--unattended {step}`, you run as step
 | Promotion confirmation | return | `promotion` |
 | Accepting a proposed ADR, the ordering policy, the coding method, teams mode, a decomposition the sources imply | decide | `judgement` when a careful engineer would ask |
 | Resolving an open question; a resolution that changes a read-only source sets `would_upstream` | decide | `judgement` or `upstream` |
+| A fact that a sibling needs over an edge with no contract (a script name, a port, a module's path and exports) and that no source states | decide | `judgement` when a careful engineer would ask |
 
 Promotion mode's confirmation stop asks one fixed question, "Promote `{node}`
 from as-built to governed with this decomposition?", which an unattended run
@@ -418,27 +665,39 @@ its words, whatever separator the project's prose rules put between them.
 - [ ] Every node has explicit consumed/produced contract ids.
 - [ ] Every node is testable in isolation (fixtures, mocks, schemas).
 - [ ] Every dependency edge is typed; parallel lanes are called out.
-- [ ] Each child is marked internal or leaf-parent.
-- [ ] Mermaid DAG matches the dependency table.
+- [ ] Each child is marked internal or leaf-parent in its own file.
+- [ ] Every edge of the diagram that carries a contract matches the Consumes
+      and Produces columns of the child-node table.
+- [ ] Every edge that carries no contract says in its label what it carries
+      and names the decision or the ADR that states it.
+- [ ] A new parent holds no copy of a child's field block, no edge table and
+      no contract matrix.
+- [ ] `## Sources` is the last section of the root, and each source names
+      the ids it defines.
 - [ ] `conventions.md` exists/updated at the root.
 - [ ] The decomposition axis at each level matches ownership stated by the
       human, not assumed — no node is owned by two teams.
 - [ ] Every child node has its own `hsdd/spec/{child-id}.md` file.
 - [ ] Every input source appears in the Sources of at least one node, or is
-      marked in the root `## Sources` as "informative only — not
-      decomposed", with a reason.
+      marked in the root `## Sources` as "informative only, not decomposed",
+      with a reason.
 - [ ] No node's Sources lists a document that does not govern it.
 - [ ] Field blocks are bullet lists and empty lists say "none".
+- [ ] The text follows Writing for the Reader: each fact once, facts as short
+      labelled items, behaviour as full sentences, the project's own words
+      introduced, and ids bare.
 - [ ] Every open question is defined once, in its owning spec, with a table
-      row and a `### {ID}` detail subsection; child views carry
+      row and a `### {ID}: {title}` detail subsection; child views carry
       `[inherits …]`; no cited ID lacks a definition.
 - [ ] OQ prefixes used by node specs are declared in `conventions.md`.
 - [ ] Under `multi-team`, every node whose team differs from its parent's
-      carries `- **Team:**`; no node is owned by two teams.
+      carries `- **Team:**`, and so does every child of a parent that
+      carries none; no node is owned by two teams.
 - [ ] Where children exchange contracts, an integration node exists or the
       decision not to add one is stated in the parent (one line).
 - [ ] A graft kept every existing child id and touched only the new child's
-      file, the parent's summaries and the parent's DAG.
+      file, the parent's child-node table and the parent's diagram (and its
+      embedded child blocks, in a parent that has them).
 - [ ] A retired node's file is kept; its contracts' retirement went through
       `hsdd-reconcile`.
 - [ ] Promotion: the human confirmed before `- **Adopted:** promoted` was

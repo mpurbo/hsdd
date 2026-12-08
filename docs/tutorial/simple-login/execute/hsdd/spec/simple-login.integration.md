@@ -1,62 +1,83 @@
-# simple-login.integration: End-to-end integration
+# simple-login.integration: Integration
 
 - **Kind:** leaf-parent
-- **Purpose:** prove the real service and the real web app work together, end to end
-- **Owns:** the root `package.json` scripts, the end-to-end browser test, the run instructions
-- **Does not own:** any code under `backend/` or `web/`
-- **Consumes:** [auth-api@v1, profile-api@v1]
+- **Purpose:** Runs the real backend and the web app's API client together and owns the root scripts.
+- **Team:** frontend developer
+- **Owns:** the root `package.json`, the root scripts `dev` and `test:e2e`, the integration run
+- **Does not own:** the service, the web app, the fixtures of `login-api@v1`
+- **Consumes:** [login-api@v1]
 - **Produces:** none
-- **Sources:** hsdd/context/prd-simple-login.md (Success, Team and delivery, Demo accounts), hsdd/context/rfc-simple-login.md (§1 Summary, §7 Testing, §8 Repository layout)
+- **Governed by:** [ADR-002, ADR-003]
+- **Sources:** [hsdd/context/prd-simple-login.md (US-1, US-2, Success), hsdd/context/rfc-simple-login.md (§1, §7, §8)]
 - **Decomposes into:** phases (see hsdd-phase-plan)
-- **Isolation strategy:** none by design: its edges are `hard`, so it runs the real service and the real web app and drives a real browser against them
+- **Isolation strategy:** Needs no mocks: it starts the shipped service by simple-login.backend D1 and calls it through simple-login.web D1, checking each answer against `login-api@v1`.
 
 ## Overview
 
-The node that turns two independently tested halves into one product. It
-starts the real backend and the real web app, replays the contract fixtures
-through the dev proxy, and drives a browser through every acceptance
-criterion in the PRD. It also owns the one command a newcomer runs to start
-everything.
+- **Integration run:** `test:e2e` (D1) runs these steps:
+  - Start the service with the backend's `start` script.
+  - Run the backend's `replay` script against it.
+  - Sign in as each demo account through the web app's API client, and read the profile (AC-1.1, AC-2.1).
+  - Sign in with a wrong password and with an unknown username, and check that both fail with `INVALID_CREDENTIALS` (AC-1.2).
+  - Read the profile with no token and with an unknown token, and check that both fail with `UNAUTHORIZED`.
+  - Stop the service.
+- **Success criteria:** Sign-in followed by the profile read finishes in under 3 seconds (PRD Success).
+
+## Decisions
+
+- **D1: Root package and scripts.** The root `package.json` has two npm scripts:
+  - `dev` starts the service with the backend's `start` script and the web dev server (simple-login.web D2) side by side, and stops both when it is stopped.
+  - `test:e2e` runs the integration run and exits with status 0 only if every step passes. It waits until the service answers on port 3000 before the first request.
+- **D2: No expired-session case.** The integration run leaves out the expired-session case, because it cannot set the backend's clock. The backend's `test` script and the web app's `check` script cover AC-2.3.
 
 ## Phase Plan
 
 | Phase | Name | Tier | Size | Depends on |
 |------:|------|------|------|------------|
-| simple-login.integration.1 | End-to-end run and browser test | full-review | ~6 files (~280 lines), ≤6 tasks | simple-login.backend.2, simple-login.web.3 |
+| simple-login.integration.1 | Root scripts and integration run | full-review | ~220 loc, ≤6 tasks | none |
 
-Ordering policy: `interfaces-first` (from `hsdd/conventions.md`). The node
-is one composition phase, so the policy only fixes its place: last, after
-both producers have shipped. Commands run from the repository root (the
-directory holding `hsdd/`).
+Ordering policy: interfaces-first. The node has one phase, because it produces no interface for a later phase to build on, and all of its work fits one review.
 
-### simple-login.integration.1: End-to-end run and browser test
+### simple-login.integration.1: Root scripts and integration run
 
-- **Consumes:** [auth-api@v1, profile-api@v1]
+- **Consumes:** [login-api@v1]
 - **Produces:** none
-- **Scope:** the root `package.json`: `install:all` (installs `backend/` and `web/`), `dev` (starts the real backend and the web dev server together, and Ctrl-C stops both; a small Node script, no extra dependency), and `test` (backend gate, backend replay, web gate, then `e2e`); a Playwright suite (Chromium, or the installed Chrome) whose `webServer` starts the real backend and the real web dev server; browser tests for AC-1.1, AC-1.2, AC-1.3, AC-2.1, AC-2.2, AC-2.3 (seeded with a token the backend never issued, which profile-api@v1 guarantees answers like an expired one), AC-3.1, and the PRD's success metric (Home within 3 seconds of Sign in); a contract replay through the dev proxy: every `exact` fixture request sent to the web dev server's `/api` gets the fixture's response, with tokens from real sign-ins; a `README.md` with the run instructions and the demo accounts. The backend's development address is `http://127.0.0.1:3000` (auth-api@v1).
-- **Size estimate:** ~6 files (~280 lines), <= 6 OpenSpec tasks
-- **Gate:** `npm test`
-- **Verification:** from a fresh clone, `npm run install:all && npm run dev`, open `http://localhost:5173`, sign in as `ayu`, see the profile, reload, still signed in, sign out; then the same with a wrong password.
+- **Governed by:** [ADR-002, ADR-003]
+- **Scope:**
+  - Create the root `package.json` with the two scripts of D1 and `concurrently` as its only dev dependency, with no npm workspaces. `dev` runs the backend's `start` script (simple-login.backend D1) and the web dev server (simple-login.web D2) through `concurrently --kill-others`.
+  - Create `e2e/run.ts`, the integration run that `test:e2e` runs with Node.js 24, which starts the service with the backend's `start` script, waits at most 10 seconds for its first answer on port 3000 (D1), and stops it after the last step, also when a step fails. If port 3000 already answers before the run starts the service, the run fails at once, because it would test a service it did not start.
+  - Add a step that runs the backend's `replay` script against the started service (simple-login.backend D1).
+  - Add a step that signs in as each demo account with `signIn` and then reads the profile with `fetchProfile`, through `createApiClient("http://localhost:3000")` (simple-login.web D1), using the request body of `login-ayu.json` or `login-budi.json` in `hsdd/contract/fixture/login-api/` and expecting the response body of `me-ayu.json` or `me-budi.json` (AC-1.1, AC-2.1). Each sign-in and its profile read together must finish in under 3 seconds (PRD Success).
+  - Add a step that signs in with the request bodies of `login-wrong-password.json` and `login-unknown-username.json`, and checks that both calls resolve to `{ ok: false, code: "INVALID_CREDENTIALS" }` (AC-1.2).
+  - Add a step that reads the profile with an empty session token and with the session token of `me-unknown-token.json`, and checks that both calls resolve to `{ ok: false, code: "UNAUTHORIZED" }`, with no expired-session case (D2). The request with no `Authorization` header is `me-no-header.json`, which the `replay` step already sends.
+- **Size estimate:** ~3 files (~220 lines), <= 6 tasks
+- **Gate:** `npm run test:e2e`
+- **Verification:**
+  - `npm run test:e2e` passes twice in a row, and after each run nothing listens on port 3000.
+  - While `npm run dev` is running, `npm run test:e2e` fails at once with a message about port 3000.
+  - With `npm run dev`, a person signs in as `ayu` at `http://localhost:5173` and sees Home; after Ctrl-C nothing listens on port 3000 or 5173.
 - **Review tier:** full-review
-- **Dependencies:** simple-login.backend.2 (hard: the real service), simple-login.web.3 (hard: the complete web app)
+- **Dependencies:**
+  - simple-login.backend: `login-api@v1` and the `start` and `replay` scripts (simple-login.backend D1), shipped.
+  - simple-login.web: the API client (simple-login.web D1) and the dev server (simple-login.web D2), shipped.
 
 ### Phase dependency graph
 
 ```mermaid
 %%{init:{'theme':'base','themeVariables':{'primaryTextColor':'#1e293b','lineColor':'#475569','edgeLabelBackground':'#ffffff','tertiaryTextColor':'#1e293b'}}}%%
 flowchart TD
-    B2["simple-login.backend.2<br/>Sign-in, sessions, endpoints"]
-    W3["simple-login.web.3<br/>Home screen, session flow"]
-    I1["simple-login.integration.1<br/>End-to-end run and browser test"]
+    P1["simple-login.integration.1<br/>Root scripts and integration run"]
+    XB["simple-login.backend"]
+    XW["simple-login.web"]
 
-    B2 -. "hard: the running service" .-> I1
-    W3 -. "hard: the running web app" .-> I1
+    XB -. "login-api@v1; start and replay scripts (simple-login.backend D1)" .-> P1
+    XW -. "API client and dev server (simple-login.web D1, D2)" .-> P1
 
-    style B2 fill:#dbeafe,stroke:#2563eb,color:#1e293b
-    style W3 fill:#dbeafe,stroke:#2563eb,color:#1e293b
-    style I1 fill:#d1fae5,stroke:#059669,color:#1e293b
+    style P1 fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
+    style XB fill:#dbeafe,stroke:#2563eb,color:#1e293b
+    style XW fill:#dbeafe,stroke:#2563eb,color:#1e293b
 ```
 
 ## Governance updates (pending reconcile)
 
-> Reconciled 2026-10-29 by hsdd-reconcile. Drained entries are in git history.
+> Reconciled 2026-12-08 by hsdd-reconcile. Drained entries are in git history.

@@ -130,6 +130,8 @@ re-implementing them; `hsdd-config` wires them into each phase's coding session,
 
 ## The skill set
 
+The skills write their documents to be reviewed by an engineer who has not read the method: each fact is stated once, in common words and full sentences.
+
 | Skill | Use it to |
 |-------|-----------|
 | `hsdd-spec` | Turn a brain-dump into a high-level spec, or decompose any node into child nodes. Recursive: runs at the root and every internal level. |
@@ -266,6 +268,9 @@ do. Every write is a dry run until `--write`. See the
 - [v0.13 specification](spec/hsdd-spec-v0_13.md): the delta that gives
   `hsdd-intake` the `manual` class and sweep mode; read it with v0.10, v0.11
   and v0.12.
+- [v0.14 specification](spec/hsdd-spec-v0_14.md): the delta that makes the
+  documents the skills write readable by an engineer who has not read the
+  method; read it with v0.10 to v0.13.
 - [User's guide](docs/users-guide.md): three worked examples (single-level,
   multi-level and brownfield), then running the project week to week,
   unattended runs, and what to do when a project drifts outside the method.

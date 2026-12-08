@@ -1,0 +1,16 @@
+{
+  "case": "login-401-username-uppercase",
+  "given": "no-session",
+  "request": {
+    "method": "POST",
+    "path": "/api/login",
+    "headers": { "Content-Type": "application/json" },
+    "body": { "username": "Ayu", "password": "sunrise-42" }
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": { "code": "INVALID_CREDENTIALS", "message": "Incorrect username or password." }
+    }
+  }
+}

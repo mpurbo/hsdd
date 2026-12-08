@@ -14,6 +14,7 @@ const t = (id, label) => `<button class="term" ${act("term", id)}>${label}</butt
 const c = (s) => `<code>${esc(s)}</code>`;
 const chip = (cls, text) => `<span class="chip ${cls}">${text}</span>`;
 const fields = (rows) => `<dl class="fields">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+const list = (items) => `<ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
 const key = (html) => `<div class="key"><b>Key idea</b><p>${html}</p></div>`;
 const seg = (action, current, options, label = "") =>
   `<div class="seg" role="group"${label ? ` aria-label="${esc(label)}"` : ""}>${options
@@ -130,24 +131,24 @@ const FAQ = [
 // ---------------------------------------------------------------- example: acme (greenfield)
 
 const ACME_INFO = {
-  "acme": [["Kind", "internal (root)"], ["Purpose", "Merchant onboarding platform: sign-up, verification, billing"], ["Sources", "docs/onboarding-prd.md (PRD), docs/platform-rfc.md (RFC), designs/onboarding (design)"], ["Decomposes into", "acme.backend, acme.mobile, acme.web"]],
-  "acme.backend": [["Kind", "internal"], ["Team", "backend"], ["Purpose", "APIs, sign-in, billing, and the catalog"], ["Produces", "auth-token@v1, merchant-model@v1, onboarding-events@v1"], ["Sources", "docs/onboarding-prd.md (§2-4), docs/platform-rfc.md"], ["Decomposes into", "acme.backend.auth, acme.backend.billing, acme.backend.catalog"]],
-  "acme.mobile": [["Kind", "internal"], ["Team", "mobile"], ["Purpose", "The merchant app"], ["Consumes", "auth-token@v1, onboarding-events@v1"], ["Decomposes into", "child nodes (not shown)"]],
-  "acme.web": [["Kind", "internal"], ["Team", "web"], ["Purpose", "The merchant web console"], ["Consumes", "auth-token@v1, merchant-model@v1"], ["Decomposes into", "child nodes (not shown)"]],
-  "acme.backend.auth": [["Kind", "leaf-parent"], ["Team", "backend"], ["Purpose", "Sign merchants in and issue the tokens other nodes verify"], ["Owns", "login, token issuance, sessions"], ["Does not own", "merchant profiles, billing"], ["Consumes", "none"], ["Produces", "auth-token@v1"], ["Governed by", "ADR-001"], ["Sources", "docs/onboarding-prd.md (§3), docs/platform-rfc.md (§auth)"], ["Decomposes into", "phases (see phase plan)"], ["Isolation strategy", "provider X's sandbox and the auth-token@v1 fixtures"]],
+  "acme": [["Kind", "internal (root)"], ["Purpose", "Lets a merchant sign up, submit the business details for review, and follow the review on a phone or in a browser."], ["Owns", "the split into backend, mobile app and web console"], ["Does not own", "payments, merchant support"], ["Consumes", "none"], ["Produces", "none"], ["Sources", "docs/onboarding-prd.md, docs/platform-rfc.md, designs/onboarding"], ["Decomposes into", "acme.backend, acme.mobile, acme.web"], ["Isolation strategy", "Each child is built and tested against the contracts it consumes and their example payloads, without the other children."]],
+  "acme.backend": [["Kind", "internal"], ["Team", "backend"], ["Purpose", "Signs merchants in, keeps their profiles, and runs the review."], ["Produces", "auth-token@v1, merchant-model@v1, onboarding-events@v1"], ["Sources", "docs/onboarding-prd.md (§2-4), docs/platform-rfc.md"], ["Decomposes into", "acme.backend.auth, acme.backend.billing, acme.backend.catalog"]],
+  "acme.mobile": [["Kind", "internal"], ["Team", "mobile"], ["Purpose", "Lets a merchant sign up and follow the review on a phone."], ["Consumes", "auth-token@v1, onboarding-events@v1"], ["Decomposes into", "child nodes (not shown)"]],
+  "acme.web": [["Kind", "internal"], ["Team", "web"], ["Purpose", "Lets a merchant sign up and follow the review in the web console."], ["Consumes", "auth-token@v1, merchant-model@v1"], ["Decomposes into", "child nodes (not shown)"]],
+  "acme.backend.auth": [["Kind", "leaf-parent"], ["Team", "backend"], ["Purpose", "Signs merchants in and issues the tokens that other nodes verify."], ["Owns", "login, token issuance, sessions"], ["Does not own", "merchant profiles, billing"], ["Consumes", "none"], ["Produces", "auth-token@v1"], ["Governed by", "ADR-001"], ["Sources", "docs/onboarding-prd.md (§3), docs/platform-rfc.md (§auth)"], ["Decomposes into", "phases (see phase plan)"], ["Isolation strategy", "provider X's sandbox and the auth-token@v1 fixtures"]],
   "acme.backend.billing": [["Kind", "leaf-parent"], ["Team", "backend"], ["Purpose", "Plans, invoices, and charges"], ["Consumes", "auth-token@v1"], ["Decomposes into", "phases (see phase plan)"], ["Isolation strategy", "builds against the auth-token@v1 fixtures, never against auth's code"]],
   "acme.backend.catalog": [["Kind", "leaf-parent"], ["Team", "backend"], ["Purpose", "The merchant's product catalog"], ["Decomposes into", "phases (see phase plan)"]],
 };
 
 const AUTH_PHASES = [
-  { id: "acme.backend.auth.1", name: "Types + auth-token contract", short: "Types + contract", tier: "gate-only", size: "small", deps: "-", col: "-",
-    rec: [["Consumes", "none"], ["Produces", "none (the token and session types that auth-token@v1's Interface names)"], ["Scope", "Domain types for tokens and sessions, matching the contract schema"], ["Size estimate", "~4 files (~150 lines), <= 3 tasks"], ["Gate", "node default"], ["Verification", "the types compile and match auth-token's schema"], ["Review tier", "gate-only"], ["Dependencies", "none"]] },
-  { id: "acme.backend.auth.2", name: "Token issuance (provider X)", short: "Token issuance", tier: "full-review", size: "medium", deps: "1", col: "-",
-    rec: [["Consumes", "none"], ["Produces", "auth-token@v1"], ["Governed by", "ADR-001"], ["Scope", "Issue JWTs on login via provider X; sign, set claims, handle errors"], ["Size estimate", "~6 files (~400 lines), <= 6 tasks"], ["Gate", c("cargo test") + " plus contract replay for auth-token"], ["Verification", "a sandbox login returns a token whose claims match auth-token@v1"], ["Review tier", "full-review"], ["Dependencies", "acme.backend.auth.1 (the auth-token types)"]] },
-  { id: "acme.backend.auth.3", name: "Session store", short: "Session store", tier: "spot-check", size: "small", deps: "1", col: "4",
-    rec: [["Consumes", "none"], ["Produces", "none"], ["Scope", "Store sessions keyed by token id and expire them with the token"], ["Size estimate", "~4 files (~250 lines), <= 5 tasks"], ["Gate", "node default"], ["Verification", "a session disappears when its token expires"], ["Review tier", "spot-check"], ["Collides with", "acme.backend.auth.4 (both edit the router file)"], ["Dependencies", "acme.backend.auth.1 (the session types)"]] },
-  { id: "acme.backend.auth.4", name: "Auth API + wiring", short: "Auth API + wiring", tier: "full-review", size: "medium", deps: "2, 3", col: "3",
-    rec: [["Consumes", "none"], ["Produces", "none"], ["Scope", "Login and refresh endpoints wired to issuance and the session store"], ["Size estimate", "~7 files (~380 lines), <= 7 tasks"], ["Gate", "node default"], ["Verification", "a staging login returns a token and creates a session"], ["Review tier", "full-review"], ["Collides with", "acme.backend.auth.3 (both edit the router file)"], ["Dependencies", "acme.backend.auth.2 (issuance), acme.backend.auth.3 (sessions)"]] },
+  { id: "acme.backend.auth.1", name: "Types + auth-token contract", short: "Types + contract", tier: "gate-only", size: "small", deps: "none", col: "none",
+    rec: [["Consumes", "none"], ["Produces", "none (the token and session types that auth-token@v1's Interface names)"], ["Scope", list(["Add the domain types for tokens and sessions. They match the schema of auth-token@v1."])], ["Size estimate", "~4 files (~150 lines), <= 3 tasks"], ["Gate", "node default"], ["Verification", "the types compile and match auth-token's schema"], ["Review tier", "gate-only"], ["Dependencies", "none"]] },
+  { id: "acme.backend.auth.2", name: "Token issuance (provider X)", short: "Token issuance", tier: "full-review", size: "medium", deps: "acme.backend.auth.1", col: "none",
+    rec: [["Consumes", "none"], ["Produces", "auth-token@v1"], ["Governed by", "ADR-001"], ["Scope", list(["Issue a JWT on login through provider X.", "Set the token's claims as auth-token@v1 defines them, with the lifetime of D1.", "Return the error of auth-token@v1 when provider X rejects the login (US-1)."])], ["Size estimate", "~6 files (~400 lines), <= 6 tasks"], ["Gate", c("cargo test") + " plus contract replay for auth-token"], ["Verification", "a sandbox login returns a token whose claims match auth-token@v1"], ["Review tier", "full-review"], ["Dependencies", "acme.backend.auth.1 (the auth-token types)"]] },
+  { id: "acme.backend.auth.3", name: "Session store", short: "Session store", tier: "spot-check", size: "small", deps: "acme.backend.auth.1", col: "acme.backend.auth.4",
+    rec: [["Consumes", "none"], ["Produces", "none"], ["Scope", list(["Store each session under its token id. A session expires when its token expires."])], ["Size estimate", "~4 files (~250 lines), <= 5 tasks"], ["Gate", "node default"], ["Verification", "a session disappears when its token expires"], ["Review tier", "spot-check"], ["Collides with", "acme.backend.auth.4 (both edit the router file)"], ["Dependencies", "acme.backend.auth.1 (the session types)"]] },
+  { id: "acme.backend.auth.4", name: "Auth API + wiring", short: "Auth API + wiring", tier: "full-review", size: "medium", deps: "acme.backend.auth.2, acme.backend.auth.3", col: "acme.backend.auth.3",
+    rec: [["Consumes", "none"], ["Produces", "none"], ["Scope", list(["Add the login and refresh endpoints.", "Connect the endpoints to token issuance and the session store."])], ["Size estimate", "~7 files (~380 lines), <= 7 tasks"], ["Gate", "node default"], ["Verification", "a staging login returns a token and creates a session"], ["Review tier", "full-review"], ["Collides with", "acme.backend.auth.3 (both edit the router file)"], ["Dependencies", "acme.backend.auth.2 (issuance), acme.backend.auth.3 (sessions)"]] },
 ];
 const PHASE_BY_ID = Object.fromEntries(AUTH_PHASES.map((p) => [p.id, p]));
 
@@ -284,7 +285,7 @@ function mapView() {
 function homeView() {
   return `<div class="home">
     <header class="ch-head">
-      <p class="eyebrow">An interactive guide · HSDD v0.11</p>
+      <p class="eyebrow">An interactive guide · HSDD v0.14</p>
       <h1>Build large systems with AI agents, one reviewed phase at a time.</h1>
       <p class="lede">HSDD (Hierarchical Spec-Driven Development) splits a large spec into a tree of small pieces that meet only at versioned contracts. An agent builds one small piece per session, and a human reviews each one before the next begins.</p>
     </header>
@@ -445,11 +446,62 @@ function linkcheckTree(s) {
   return svg("0 0 760 156", "linkcheck: a root that is already a leaf-parent, with four phases", out);
 }
 
+// The sections of hsdd/spec/acme.md after its field block, as the user's guide's Example 2 shows them.
+const ACME_CHILDREN = [
+  ["Node", "Team", "Purpose", "Consumes", "Produces", "Spec file"],
+  ["acme.backend", "backend", "Signs merchants in, keeps their profiles, and runs the review.", "none", "auth-token@v1, merchant-model@v1, onboarding-events@v1", "`hsdd/spec/acme.backend.md`"],
+  ["acme.mobile", "mobile", "Lets a merchant sign up and follow the review on a phone.", "auth-token@v1, onboarding-events@v1", "none", "`hsdd/spec/acme.mobile.md`"],
+  ["acme.web", "web", "Lets a merchant sign up and follow the review in the web console.", "auth-token@v1, merchant-model@v1", "none", "`hsdd/spec/acme.web.md`"],
+];
+function rootSpecDoc() {
+  const k = (label) => `<span class="k">${label}</span>`;
+  const table = fixedTable(ACME_CHILDREN).split("\n");
+  table.splice(1, 0, table[0].replace(/[^|]/g, "-"));
+  return doc("hsdd/spec/acme.md", "the root spec after its field block", `<span class="h">## Overview</span>
+- ${k("Primary flows:")} A merchant signs up (US-1), submits the business
+  details for review (US-2) and follows the review until it ends (US-3).
+- ${k("Hard constraints:")}
+  - One account per merchant for the mobile app and the web console.
+  - No payment data.
+- ${k("Success criteria:")} A merchant finishes sign-up in under 10 minutes.
+
+<span class="h">## Child nodes</span>
+${table.join("\n")}
+
+<span class="h">## Dependencies</span>
+<span class="c">\`\`\`mermaid</span>
+flowchart LR
+    be -- "contract: auth-token@v1" --&gt; mo
+    be -- "contract: auth-token@v1" --&gt; we
+    be -- "shared-model: merchant-model@v1" --&gt; we
+    be -- "event: onboarding-events@v1" --&gt; mo
+<span class="c">\`\`\`</span>
+- ${k("First:")} Write \`auth-token@v1\`, \`merchant-model@v1\` and
+  \`onboarding-events@v1\` with their example payloads. Every lane waits for
+  them.
+- ${k("Backend lane:")} acme.backend.
+- ${k("Mobile lane:")} acme.mobile. It runs in parallel with the backend lane.
+- ${k("Web lane:")} acme.web. It runs in parallel with the backend lane.
+
+<span class="h">## Sources</span>
+- \`docs/onboarding-prd.md\`
+  - ${k("Authority:")} approved PRD.
+  - ${k("Governs:")} product scope, teams, onboarding flows, v1 features.
+  - ${k("Defines:")} US-1 to US-3, AC-1.1 to AC-3.4.
+- \`docs/platform-rfc.md\`
+  - ${k("Authority:")} accepted RFC.
+  - ${k("Governs:")} the backend's API, sign-in and tokens.
+- \`designs/onboarding\`
+  - ${k("Authority:")} draft.
+  - ${k("Governs:")} the sign-up and review screens on a phone and in a browser.`);
+}
+
 function inspector(s) {
   const id = s.node;
   if (FEATURE_NODES.some((f) => f.id === id)) {
     return `<div class="detail"><h3 class="mono">${id}</h3>${fields([["Kind", "internal"], ["Team", `${chip("bad", "backend + mobile + web")}`], ["Problem", "three owners, three toolchains, three deploy targets; nobody can hold its scope, and no single team can be assigned the node"]])}</div>`;
   }
+  if (id === "acme") return `<div class="detail"><h3 class="mono">${id}</h3>${fields(ACME_INFO[id])}</div>${rootSpecDoc()}`;
   const info = ACME_INFO[id] || LINKCHECK_INFO[id];
   if (info) return `<div class="detail"><h3 class="mono">${id}</h3>${fields(info)}</div>`;
   const p = PHASE_BY_ID[id];
@@ -459,7 +511,7 @@ function inspector(s) {
 
 function treeVisual(s) {
   const toolbar = s.step === 1
-    ? `<div class="bar"><span class="label">Split acme by</span>${seg("axis", s.axis, [["ownership", "Who builds it"], ["feature", "Feature, end to end"]], "Decomposition axis")}</div>`
+    ? `<div class="bar"><span class="label">Split acme by</span>${seg("axis", s.axis, [["ownership", "Who builds it"], ["feature", "Feature, end to end"]], "How to split acme")}</div>`
     : s.step === 4
       ? `<div class="bar"><span class="label">Example</span>${seg("example", s.example, [["linkcheck", "linkcheck: one level"], ["acme", "acme: multi-level"]], "Example project")}</div>`
       : `<div class="bar"><span class="label">Example: acme</span><span class="hint">Select a node to read its header</span></div>`;
@@ -493,12 +545,14 @@ A signed JWT with the claims { sub, exp, iat, scopes }.
 - sub never changes for a merchant`)
     + "\n"
     + rgn("", on("versioning"), `<span class="h">## Versioning</span>
-- v1 current. A breaking change requires v2 and a migration note.
-  v1 stays until every consumer has migrated.`)
+- Breaking: removing or retyping a claim, or shortening exp.`)
     + "\n"
     + rgn("", on("validation"), `<span class="h">## Validation</span>
 - schema: hsdd/contract/schema/auth-token.schema.json
-- fixture: hsdd/contract/fixture/auth-token/`));
+- fixture: hsdd/contract/fixture/auth-token/
+- <b>Schema format:</b> JSON Schema draft-07. The root describes one example payload.
+- <b>Example payload:</b> case, given, request and response.
+- <b>Replay:</b> the token differs at every login, so a test checks it against the schema only.`));
 }
 const PARTS = {
   meta: ["Frontmatter: metadata for the registry", "A script projects every contract's frontmatter into hsdd/contract/INDEX.md. Nobody maintains the index by hand, so it cannot drift. phase_ids starts provisional and only hsdd-reconcile flips it to final."],
@@ -542,7 +596,7 @@ function lanesView(s) {
 }
 
 const CONTEXT_FILES = [
-  ["in", "hsdd/spec/acme.backend.auth.md", "only the acme.backend.auth.2 section, plus where it sits: purpose, owns, does not own, isolation strategy"],
+  ["in", "hsdd/spec/acme.backend.auth.md", "only the acme.backend.auth.2 section, plus its node's purpose, owns, does not own and isolation strategy"],
   ["in", "hsdd/contract/auth-token.md", "only the Interface, Guarantees and Validation"],
   ["in", "hsdd/adr/001-auth-provider.md", "only the Decision and Consequences"],
   ["in", "Discipline", "test-first, the governance freeze, consume contracts only, how to write the verification doc"],
@@ -587,7 +641,7 @@ Use provider X with rotating asymmetric keys.
 function planTable(s, highlightTier = "") {
   const rows = AUTH_PHASES.map((p) => {
     const dim = highlightTier && p.tier !== highlightTier;
-    return `<tr ${act("phase", p.id)} tabindex="0" class="${s.phase === p.id ? "selected" : ""}${dim ? " dim" : ""}"><td class="mono">${p.id}</td><td>${p.name}</td><td>${chip(p.tier, p.tier)}</td><td>${p.size}</td><td>${p.deps}</td><td>${p.col}</td></tr>`;
+    return `<tr ${act("phase", p.id)} tabindex="0" class="${s.phase === p.id ? "selected" : ""}${dim ? " dim" : ""}"><td class="mono">${p.id}</td><td>${p.name}</td><td>${chip(p.tier, p.tier)}</td><td>${p.size}</td><td class="mono">${p.deps}</td><td class="mono">${p.col}</td></tr>`;
   }).join("");
   return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Phase</th><th>Name</th><th>Tier</th><th>Size</th><th>Depends on</th><th>Collides with</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -658,10 +712,14 @@ function contextDocView(s) {
     ${lands}
     ${doc("hsdd-context/acme.backend.auth.2.md", "the generic phase context (abridged)", `<span class="h"># Current Phase: acme.backend.auth.2 - Token issuance (provider X)</span>
 <span class="h">## Goal</span>
-Issue JWTs on login via provider X; sign, set claims, handle errors.
-<span class="h">## Where it sits</span>
-- Node: acme.backend.auth · Sign merchants in and issue the tokens
-  other nodes verify.
+- Issue a JWT on login through provider X.
+- Set the token's claims as auth-token@v1 defines them, with the
+  lifetime of D1.
+- Return the error of auth-token@v1 when provider X rejects the
+  login (US-1).
+<span class="h">## Node</span>
+- Node: acme.backend.auth · Signs merchants in and issues the tokens
+  that other nodes verify.
 - Owns: login, token issuance, sessions
 - Does not own: merchant profiles, billing
 <span class="h">## Phase</span>
@@ -673,6 +731,9 @@ A signed JWT with the claims { sub, exp, iat, scopes }. exp > iat ...
 <span class="h">## Decisions</span>
 ### ADR-001: Auth provider · accepted
 Use provider X with rotating asymmetric keys. ...
+### acme.backend.auth D1 · node decision
+- D1: Token lifetime. A token expires 15 minutes after the backend
+  issues it.
 <span class="h">## Discipline</span>
 - Test-first. Consume contracts only. Change nothing under hsdd/
   except this phase's verification doc.
@@ -932,7 +993,7 @@ Collisions: ${open ? "[2026-10-10-intake-\n  payout-scheduling.md]" : "none"}</p
     </div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>When two open intakes...</th><th>Rule</th></tr></thead><tbody>
       <tr class="${open ? "selected" : ""}"><td>touch the same node or contract</td><td>serialize, or merge into one record; write which, in both records</td></tr>
-      <tr><td>graft new children under the same parent</td><td>serialize: both edit the parent's child list and graph</td></tr>
+      <tr><td>graft new children under the same parent</td><td>serialize: both edit the parent's child-node table and diagram</td></tr>
       <tr><td>need the same as-built node promoted</td><td>promote once and share the result; the second never re-promotes</td></tr>
     </tbody></table></div>`;
 }
@@ -1323,7 +1384,7 @@ const CHAPTERS = [
     lede: "hsdd-spec turns your inputs into a root spec, then splits any node into children. It recurses until each piece is small enough to plan as phases.",
     steps: [
       { title: "Start at the root, and keep the sources", visual: treeVisual, body: () => `
-        <p>The inputs are whatever you already have: a PRD, an RFC, designs, a brain-dump. The root spec lists them in a ${c("## Sources")} section.</p>
+        <p>The inputs are whatever you already have: a PRD, an RFC, designs, a brain-dump. The root spec lists them in its last section, ${c("## Sources")}: each document with its authority, what it governs, and the ids it defines. The card for ${c("acme")} shows the sections of the root spec.</p>
         <p>Every ${t("node", "node")} below names the ${t("sources", "sources")} that govern it. Sources trickle down at each split, so a later step reads the original instead of a summary that thinned at every level.</p>
         ${key("The summary indexes the source; it never replaces it.")}` },
       { title: "Ask who builds what", visual: treeVisual, body: () => `

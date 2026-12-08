@@ -12,18 +12,19 @@ are singular. OpenSpec files stay where OpenSpec expects them (`openspec/`),
 and per-phase contexts stay in each implementation repo (`hsdd-context/`).
 
 - `hsdd/conventions.md`                       this file
-- `hsdd/context/`                             input documents (PRD, RFC); read-only sources cited by node specs. Not to be confused with `hsdd-context/` (generated per-phase contexts, below)
 - `hsdd/spec/{node-id}.md`                    node specs and leaf-parent phase plans
 - `hsdd/verify/{phase-id}.verification.md`    per-phase verification docs
-- `hsdd/contract/{slug}.md` + `hsdd/contract/INDEX.md`  first-class contracts (registry generated)
-- `hsdd/contract/schema/{slug}.schema.json`, `hsdd/contract/fixture/{slug}/`  executable validation for `stable` contracts
+- `hsdd/contract/{slug}.md` + `hsdd/contract/INDEX.md`  first-class contracts (registry generated); a later version is `{slug}.v{n}.md` beside the first
+- `hsdd/contract/schema/{slug}.schema.json`, `hsdd/contract/fixture/{slug}/`  executable validation for `stable` contracts (`{slug}.v{n}` for a later version)
 - `hsdd/adr/{nnn}-{title}.md` + `hsdd/adr/INDEX.md`     cross-cutting decisions (authored by hsdd-adr, registry generated)
 - `hsdd/scripts/gen-registry.mjs`             registry generator (copied verbatim from hsdd-contract)
 - `hsdd/scripts/seams/`                       seam extractor (copied verbatim from hsdd-adopt; present only in adopted trees)
+- `hsdd/scripts/seal/`                        seal scripts (copied verbatim from hsdd-seal; present only in sealed trees)
+- `hsdd/scripts/sweep/`                       sweep script (copied verbatim from hsdd-intake; present only in swept trees)
 - `hsdd/templates/verification.md`            verification-doc template, copied from hsdd-config
 - `openspec/config.yaml` + `openspec/changes/` config and one change per phase
 - `hsdd-context/{phase-id}.md` (+ `hsdd-context/superpowers/{phase-id}.md`)  generic phase context and its superpowers derivative, written by hsdd-config in the implementation repo
-- `hsdd/management/`                          management layer (progress, execution plans, milestones, intake records, atlas), written only by hsdd-checkpoint, hsdd-milestone and hsdd-intake (intake records)
+- `hsdd/management/`                          management layer (progress, execution plans, milestones, intake records, atlas), written only by hsdd-checkpoint, hsdd-milestone and hsdd-intake (intake and sweep records), and `hsdd-auto`'s report step, for an intake record's `## Produced`; hsdd-seal writes the seal plan and its result
 - `hsdd/management/archive/`                  sealed milestone documents (closed campaigns)
 - `hsdd/summary/`                             optional reading aids (hsdd-summary); absent means none are rendered
 
@@ -45,7 +46,9 @@ the profile moves no paths.
   are discarded — atomically.
 - Multi-phase epics are never squash-merged (per-phase history is the
   velocity data and the audit trail).
-- List the implementation repos here (lane + repo name). Their filesystem
+- List the implementation repos here (lane + repo name).
+  Name each by the last path segment of its `origin` remote, the name sweep
+  records use. Their filesystem
   paths differ per machine, so cross-repo skills take those paths from the
   invoking prompt, not from this file.
 
@@ -56,7 +59,14 @@ the profile moves no paths.
 the generic phase context, then the derivative for this method;
 `/hsdd-config {phase-id} --method {method}` overrides it for one phase.
 
-## OpenSpec init
+## Main line
+**Main line:** main
+
+The spec repo's branch that "on main" means in every skill: a phase is
+shipped, and an intake record can close, once its verification doc is on
+this branch. Absent means `main`.
+
+## OpenSpec init (coding method `openspec` only)
 Run `openspec init` once, at the repo root (the directory holding `hsdd/`,
 this file's parent). One HSDD tree has one OpenSpec project; phases
 are isolated by the per-phase context switch (hsdd-config), not by separate
@@ -71,21 +81,21 @@ has one tree.
 - Contract: `{slug}@v{n}` (`auth-token@v1`)
 - ADR: `ADR-{nnn}`; node-local decision: `D{n}`
 - User story / acceptance: `US-{n}` / `AC-{n}.{y}`
-- Open question: root `OQ{n}`; node `OQ-{prefix}{n}` (declare prefixes here,
-  e.g. `B` = backend, `F` = frontend); child view of a parent question:
-  `[inherits OQ{n}]`
+- Open question: root `OQ{n}`; node `OQ-{prefix}{n}`; child view of a parent
+  question: `[inherits OQ{n}]`. Declared prefixes:
+  - `B` = `simple-login.backend`
+  - `W` = `simple-login.web`
+  - `I` = `simple-login.integration`
 
 ## Open questions (OQ)
-- Prefixes in this tree: `B` = simple-login.backend, `W` = simple-login.web,
-  `I` = simple-login.integration.
 - IDs are stable — never renumbered, never reused. Resolved entries keep
   their row and detail subsection (audit trail); never delete them.
 - One definition home: defined exactly once, in the `## Open questions`
   section of the spec that owns the decision. Every other artifact cites
   the ID only.
 - Format (owning spec): summary table
-  `| ID | Question | Status | Waits on | Affects |` + one `### {ID}` detail
-  subsection per entry.
+  `| ID | Question | Status | Waits on | Affects |` + one
+  `### {ID}: {title}` detail subsection per entry.
 - Status: `OPEN` · `PARTIAL` (residual under *Waits on*) · `RESOLVED (date)`
   (row points at the landing artifact). `ext:` marks an external party;
   link the execution plan's E-track where one exists.
@@ -94,7 +104,7 @@ has one tree.
   open (`hsdd-reconcile` does this).
 
 ## Companion skills (recommended)
-Obra's superpowers (github.com/obra/superpowers), wired into OpenSpec by hsdd-config:
+Obra's superpowers (github.com/obra/superpowers), wired into the coding method by hsdd-config:
 - `brainstorming` during decomposition and phase planning
 - `test-driven-development`, `verification-before-completion` during apply
 - `systematic-debugging` on failure
@@ -112,16 +122,18 @@ project-defined policy names itself on the line above and describes its
 order here. `hsdd-phase-plan` reads this line; sizing, tiers, gates and the
 summary table do not depend on it.
 
-- One Phase Equivalent (PE) per phase: <= 8 OpenSpec tasks, roughly <= 400
+- One Phase Equivalent (PE) per phase: <= 8 tasks, roughly <= 400
   changed lines of non-generated code, one review sitting (~5h) end to end
 - Review tiers: gate-only | spot-check | full-review
 
 ## Teams
-**Teams:** single-team
+**Teams:** multi-team
 
 `single-team` (default) or `multi-team`. Under `multi-team`, every node
 whose owning team differs from its parent's records `- **Team:**` in its
-spec; an integration node names exactly one owning team.
+spec; an integration node names exactly one owning team. A parent whose
+children belong to several teams has no `Team` line: the Team column of
+its child-node table names them.
 
 ## Contracts
 `hsdd/contract/INDEX.md` (generated) is the single index of established contracts.
@@ -133,16 +145,18 @@ contract change.
   are read-only during phase planning, at the root and in every worktree.
 - `hsdd-phase-plan` emits intended changes as a
   `## Governance updates (pending reconcile)` section in its own node's plan
-  file (`confirm` / `note` / `amend` / `request` entries).
+  file (`confirm` / `note` / `amend` / `request` entries). A `note` that
+  opens `needs from` states a fact that the plan assumes about a sibling
+  and that no contract, ADR or decision states.
 - After phase-plan branches merge, run `hsdd-reconcile` at the root: it drains
   pending sections, resolves `request` entries with the human, finalizes
   contract `phase_ids`, and regenerates the registries.
 - Planners never read sibling worktrees or other nodes' phase plans (sibling
-  node specs from hsdd-spec are shared and fine to read); contracts are the
-  only inter-node knowledge.
+  node specs from hsdd-spec are shared and fine to read); contracts, and the
+  decision that a `hard` edge names, are the only inter-node knowledge.
 
-### Execution protocol (per-phase OpenSpec cycles)
-- **`openspec/config.yaml` is ephemeral working state.** The `## Current Phase`
+### Execution protocol (per-phase coding cycles)
+- **`openspec/config.yaml` is ephemeral working state (coding method `openspec` only).** The `## Current Phase`
   block (and its companion contract/ADR blocks) is per-session working state,
   rewritten by every phase context switch. A merge conflict on it carries no
   information: resolve by taking either side, then re-run the phase context
@@ -155,11 +169,14 @@ contract change.
   re-plan or copy a plan onto a diverged sibling lineage. `hsdd-reconcile`
   runs once, at the root lineage, after the node plans are merged there; its
   commit exists only on the root.
+- **Commit messages.** Every commit of a phase names its phase id in its
+  message (`acme.backend.auth.3: token refresh`), so the checkpoint and a
+  sweep can attribute it.
 - **Textual contention serializes.** Phases whose plan sections carry
   `Collides with` entries naming each other execute serially on the node's
   integration branch. Spawn parallel worktrees only for phases with no
   collision between them.
-- **Capability naming.** Name OpenSpec capabilities after a stable feature
+- **Capability naming (coding method `openspec` only).** Name OpenSpec capabilities after a stable feature
   area within the node, not after the phase. Same-capability archives then
   serialize — colliding phases serialize anyway. Fall back to per-phase
   capability names only when genuinely parallel phases would contend on the

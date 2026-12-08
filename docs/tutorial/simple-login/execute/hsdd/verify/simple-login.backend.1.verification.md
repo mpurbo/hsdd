@@ -1,72 +1,49 @@
-# Verification: simple-login.backend.1 - Service skeleton, domain types, contract replay rig
-
-> Depth: gate-only (slim). Plan: `docs/superpowers/plans/2026-10-29-simple-login.backend.1.md`.
+# Verification: simple-login.backend.1 — Package, types and fixture rig
 
 ## Commands to run
-
-From the repository root (the directory holding `hsdd/`):
-
-```bash
-npm --prefix backend install     # once, on a fresh checkout
-npm --prefix backend run gate    # tsc --noEmit, then vitest run
+```
+cd backend && npm install
+cd backend && npm run typecheck && npm test
 ```
 
 ## Expected output
-
-`tsc` prints nothing; Vitest reports `Test Files  3 passed (3)` and
-`Tests  17 passed (17)`; exit code 0.
+`tsc --noEmit` exits 0 with no output. Vitest reports 4 test files and 25 tests passed: 20 fixture-vs-root tests, 1 loader test (20 cases), 1 body-check test, 1 mutant-root test, 1 types test, 1 ports test.
 
 Checklist:
-
-- [ ] Both built-in accounts' profiles equal the `me-ayu` and `me-budi` fixture bodies.
-- [ ] All ten fixtures (five per contract) validate against their schemas.
-- [ ] The rig replays every fixture of both contracts against an app that returns it.
-- [ ] `buildApp` has no routes yet (`GET /api/me` is 404).
+- [x] The rig loads all 20 fixture cases in place from `hsdd/contract/fixture/login-api/`.
+- [x] Each fixture file matches the schema root.
+- [x] `checkBody` accepts a fixture body and rejects an extra `password` field on `profile` and a wrong-definition body.
+- [x] `typecheck` passes on the types and interfaces alone.
+- [x] Nothing under `hsdd/` changed except this file.
 
 ## Observed
-
-2026-10-29 23:59 WIB, Node 24.18.0, TypeScript 7.0.2, Vitest 5.0.5,
-Fastify 5.12.7, Ajv 8.20.0: `tsc` clean; `Test Files  3 passed (3)`,
-`Tests  17 passed (17)`, exit 0.
-
-Notes:
-
-- `package-lock.json` is git-ignored in `backend/`: the repository's local
-  pre-commit guard rejected a lockfile line (an integrity hash happened to
-  contain a guarded word). Versions float within the `package.json` ranges.
-- Ajv and ajv-formats are CommonJS; under `nodenext` the rig takes their
-  classes from `.default`.
+2026-12-08, on Node v24.18.0 (`node -v` printed v24.18.0), after `npm ci` in `backend/`. Gate run as given, `cd backend && npm run typecheck && npm test`: `tsc --noEmit` printed no errors, then
+```
+ Test Files  4 passed (4)
+      Tests  25 passed (25)
+```
+Red step for the ports task: with `backend/src/ports.ts` moved away, `npm run typecheck` failed:
+```
+test/ports.test.ts(2,73): error TS2307: Cannot find module '../src/ports.ts' or its corresponding type declarations.
+test/ports.test.ts(10,44): error TS7006: Parameter 'n' implicitly has an 'any' type.
+```
+The file was restored and the gate was green again.
 
 ## Outstanding
-
-- none
+- The `start` and `replay` scripts of D1 are not in this phase's scope and do not exist yet.
 
 ## Learnings
-
-- The phase context had no contract text: this phase neither consumes nor
-  produces a contract, yet it builds the replay rig, which needs the
-  fixture format and the placeholder rules. Those live in each contract's
-  `## Validation` section, which the switch never injects, so the session
-  followed the Links to `hsdd/contract/*.md`. dropped (a finding about
-  hsdd-config's selection rules, not about this tree; carried to the
-  HSDD owner in the tutorial's process log)
+- Vitest strips type-only imports, so a test that imports only types passes before the source exists. The failing-first signal for the types and ports tasks was `npm run typecheck`, not `npm test`. dropped (a property of the tooling, handled by running typecheck in the failing step)
+- The phase scope names the `typecheck` and `test` scripts, while D1 lists four; `start` and `replay` are left to a later phase. dropped (later phases in the node spec own them)
 
 ## Metrics
-
-- Agent wall-clock: about 6 minutes (23:54 to 23:59 WIB), plan included.
-- Gate failures before green: 1 (`tsc`: Ajv's CommonJS default import is
-  not constructable under `nodenext`; fixed by taking `.default`).
-- Product diff: 378 lines in 10 files (74 in `src/`, 262 in `test/`, 42
-  config). Process artifacts: plan 135 lines, phase context and derivative
-  168 lines, this doc 75 lines.
+5 tasks, 105 source lines, 69 test lines, 0 gate failures before green.
 
 ## Sign-off
-- Reviewer / date: Claude as owner proxy (the owner was unavailable), 2026-10-30
-- Review tier applied: gate-only (gate re-run green, 17/17; diff not read, as the tier allows)
-- Disposition of each Outstanding item: none outstanding
-- Disposition of each Learning: the one Learning is dropped (reason recorded with it)
-
-> The review gate is not passed while an Outstanding item or a Learning
-> lacks a disposition. Dispositions execute at the root through the owning
-> skill (hsdd-contract, hsdd-adr, a node-spec edit), by the human running
-> the gate.
+- Reviewer / date: Claude for the owner (delegated), 2026-12-08
+- Review tier applied: gate-only
+- Disposition of each Outstanding item:
+  - `start` and `replay` scripts not yet in scope: verified (simple-login.backend.3 added both; `backend/test/main.test.ts` pins `start` as `node src/main.ts` and `backend/test/replay-main.test.ts` pins `replay` as `node src/replay-main.ts`; both passed in the gate run of 2026-12-08, 16 files, 158 tests)
+- Disposition of each Learning:
+  - Vitest strips type-only imports: dropped (a property of the tooling, handled by running typecheck in the failing step)
+  - `start` and `replay` left to a later phase: dropped (later phases in the node spec own them)

@@ -121,24 +121,59 @@ test("the citation-touch rule says the parent's touch moves the copies of a chil
   assert.ok(norm(spec).includes("| `citation-touch` | the target's file (on a node, never its parent's spec, whose copy of the node's lines the parent's own touch moves, §12.4);"), "spec 7.3");
 });
 
-// The ask-point table of each skill, as spec 12.1 gives it: the bold skill heading, then its pipe lines.
+// The ask-point table of each skill, as a spec's 12.1 gives it: the bold skill heading, then its pipe
+// lines. v0.11.0 gives each of the six skills a table; v0.14.0 gives four of them rows to add.
 const specLines = spec.split("\n");
-const specTable = (s) => {
-  const i = specLines.findIndex((l) => l === `**\`${s}\`**`);
-  assert.ok(i >= 0, `no table heading for ${s}`);
+const spec14 = readFileSync(join(ROOT, "spec", "hsdd-spec-v0_14.md"), "utf8");
+const spec14Lines = spec14.slice(spec14.indexOf("\n### 12.1 The unattended tables\n"), spec14.indexOf("\n### 12.2 Step texts\n")).split("\n");
+const tableIn = (lines, s) => {
+  const i = lines.findIndex((l) => l === `**\`${s}\`**`);
+  if (i < 0) return null;
   const rows = [];
-  for (let k = i + 1; k < specLines.length; k++) {
-    if (specLines[k].startsWith("|")) rows.push(specLines[k]);
+  for (let k = i + 1; k < lines.length; k++) {
+    if (lines[k].startsWith("|")) rows.push(lines[k]);
     else if (rows.length > 0) break;
   }
   return rows;
 };
+const specTable = (s) => {
+  const rows = tableIn(specLines, s);
+  assert.ok(rows !== null, `no table heading for ${s}`);
+  return rows;
+};
+// The rows v0.14.0 adds, without the table's two header lines.
+const addedRows = (s) => (tableIn(spec14Lines, s) ?? []).slice(2);
+const GAIN_ROWS = ["hsdd-spec", "hsdd-phase-plan", "hsdd-contract", "hsdd-reconcile"];
 
 for (const s of SIX) test(`${s} carries every row of its spec 12.1 table`, () => {
   const rows = specTable(s);
   assert.ok(rows.length >= 4, `rows found for ${s}`);
   const section = norm(unattended(s).section);
   for (const row of rows) assert.ok(section.includes(norm(row)), `${s}: ${row.slice(0, 70)}`);
+});
+
+test("v0.14.0 12.1 gives rows to four skills, six rows in all", () => {
+  assert.ok(spec14Lines.length > 10, "the section of the v0.14 specification");
+  assert.deepEqual(SIX.filter((s) => addedRows(s).length > 0).sort(), [...GAIN_ROWS].sort());
+  assert.equal(GAIN_ROWS.reduce((n, s) => n + addedRows(s).length, 0), 6);
+});
+
+// hsdd-intake is left out: v0.13.0 gave its table a row, which the sweep tests hold.
+for (const s of SIX.filter((x) => x !== "hsdd-intake")) test(`${s}'s table is the rows of v0.11.0 12.1 followed by the rows of v0.14.0 12.1, word for word`, () => {
+  const mine = unattended(s).section.split("\n").filter((l) => l.startsWith("|"));
+  assert.deepEqual(mine, [...specTable(s), ...addedRows(s)]);
+});
+
+test("hsdd-spec's Touch paragraph is the one v0.14.0 12.1 quotes", () => {
+  const open = "**Touch** paragraph (v0.11.0 §12.1) reads: \"";
+  const i = spec14.indexOf(open);
+  assert.ok(i >= 0, "the quoted paragraph");
+  const quoted = norm(spec14.slice(i + open.length, spec14.indexOf("\"\n", i + open.length)));
+  assert.ok(quoted.startsWith("Invoked as `touch {node}: {reason}`") && quoted.endsWith("record each change as a decision."), quoted);
+  assert.ok(quoted.includes("its row of the child-node table, the labels of its edges, and its embedded child block in a parent that has one."));
+  const t = skill("hsdd-spec");
+  const j = t.indexOf("**Touch.**");
+  assert.equal(norm(t.slice(j, t.indexOf("\n\n", j))), `**Touch.** ${quoted}`);
 });
 
 // Every section or paragraph the build added, from its marker to the next `## ` heading (or end of file).

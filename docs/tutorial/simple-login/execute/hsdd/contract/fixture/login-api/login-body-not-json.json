@@ -1,0 +1,21 @@
+{
+  "case": "login-body-not-json",
+  "given": "none",
+  "request": {
+    "method": "POST",
+    "path": "/api/login",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "rawBody": "{\"username\": \"ayu\", \"password\": "
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_FAILED",
+        "message": "Username and password must be non-empty strings."
+      }
+    }
+  }
+}

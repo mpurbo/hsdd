@@ -12,8 +12,11 @@ description: >
 
 # HSDD Contract: First-Class Versioned Interfaces
 
-A contract is the **only** thing one HSDD node may know about another. It is a
-standalone, versioned file, not prose buried in a spec.
+A contract is the **only** thing one HSDD node builds against before its
+producer ships. It is a standalone, versioned file, not prose buried in a
+spec. What a node only needs to find and run on a sibling (a script name, a
+port) is not a contract: `hsdd-spec` writes it as a decision that a `hard`
+edge names.
 
 **Core principle:** A contract has two parts with two jobs. The YAML frontmatter
 is machine-readable metadata projected into the registry. The body is the
@@ -69,13 +72,19 @@ phase_ids: provisional  # provisional | final; flipped only by hsdd-reconcile
 - G2: exp is always greater than iat
 
 ## Versioning
-- v1 current. Breaking changes require v2 + a migration note. v1 stays until all
-  consumers migrate.
 - Breaking: removing or retyping a claim field, or shortening `exp`.
 
 ## Validation
 - schema: hsdd/contract/schema/auth-token.schema.json
 - fixture: hsdd/contract/fixture/auth-token/
+- **Schema format:** {the dialect, what the root of the schema describes,
+  and which part of the schema a real output is checked against}
+- **Example payload:** {the fields of one fixture file}
+- **Replay:** {how a test compares a real output with a fixture: the values
+  that differ at every run, the state a case needs and how a test sets it
+  up, and any case that a test in another process cannot replay}
+- **Shared code:** {the path and the owning phase of a code-level artifact
+  that both sides consume}
 ```
 
 Keep the frontmatter complete and accurate: it is the source of truth for the
@@ -93,8 +102,99 @@ never by its filename.
 `governed_by` is the contract's side of the `Governed by` link an ADR's
 `affects` requires; the registry generator keeps it and projects nothing from
 it. Each bullet under `## Guarantees / invariants` opens `G{n}:` so fixtures
-and phase gates can cite one guarantee by id. The `Breaking:` line under
+and phase gates can cite one guarantee by id. In the Interface and the
+Guarantees, a field is a table row or a labelled item, and what the
+producer answers on which condition is a full sentence.
+
+The `Breaking:` line under
 `## Versioning` names what counts as breaking for this contract.
+`## Versioning` holds that line, a `Not breaking:` line when the contract
+needs one, and, in a version after the first, the migration note with its
+mode. No line states the version or the status again: the frontmatter has
+them.
+
+**The `## Validation` section** opens with the two path lines, which
+scripts and `hsdd-reconcile` read. Labelled items follow, each written only
+when it has something to say. No label is `schema`, `fixture` or `fixtures`
+alone: `hsdd-auto` reads a list item that opens with one of those words and
+a colon as a path line, with or without bold marks. The schema and the
+fixtures need no owner line. Their writer is fixed: this skill, or
+`hsdd-reconcile` when it applies an amend or the answer to a request, at
+the root, and never a phase. **Shared code** names every code-level
+artifact that both sides consume and a phase writes (a types file, a
+shared package).
+
+**Closing an open question.** When authoring a contract settles an open
+question, land the answer in the contract and mark the question resolved in
+its owning spec: the row's Status becomes `RESOLVED (date)`, its Waits on
+cell names the contract, and the detail subsection gains one paragraph that
+opens "Resolved on {date}" and says who decided and where the answer is.
+Change nothing else in that file, and state the answer in the contract
+only. The run's report names `hsdd-reconcile`'s sweep of citations as the
+next step. In an unattended run the table of Unattended runs routes this
+edit to the owning node.
+
+## Writing for the Reader
+
+Two readers use this document. An agent builds from it. An engineer reviews
+it first, and you write for the engineer. That engineer breaks work into
+tickets by hand, may read English as a second language, and has not read
+this skill, the source documents, or the conversation that produced the
+document. The engineer must understand each line on the first reading, and
+must not read the same fact twice. Short, plain and boring is the goal.
+
+- **State each fact once.** This is a hard rule. A section has no opening
+  paragraph that its list then repeats, and no closing summary. No sentence
+  repeats a field, a table, a diagram or another section. A fact also has
+  one document: a parent names a flow, the child node that owns the screen
+  describes the screen, and the contract states what the API answers. A
+  second place that needs the fact cites its id.
+- **Leave out what the reader already has.** Test each line: does the
+  engineer learn something that ordinary engineering practice does not
+  already tell them? Delete a line that fails the test. Leave out a section
+  that a template marks as conditional when nothing in it passes the test.
+- **Write a fact as a short labelled item.** A thing that the system has,
+  lacks or is limited to needs no verb: "No database.", "Exactly two
+  endpoints (`POST /api/login`, `GET /api/me`).", "Local laptop only."
+  Several facts of one kind go under one label as a nested list.
+- **Write behaviour as a full sentence.** When something acts, or a result
+  depends on a condition, the sentence names who acts, what they do and the
+  condition: "If the app holds no session token, it shows Login." Never
+  shorten that to "no token shows Login". Cases and steps go in a list, one
+  sentence per item. A deliverable or a step starts with its verb: "Create
+  the `web/` package."
+- **Use common words, and introduce the project's own words.** Choose the
+  word an engineer writes in a ticket: "when the backend is unreachable",
+  "use", "because". A word that every engineer knows (database, endpoint,
+  port) needs no introduction. A word that gets its meaning from this
+  project (token, session, slot) says on its first use in the document what
+  it is and where it comes from: "the session token that `POST /api/login`
+  returns". A term of this method (axis, leaf-parent, sizing floor, merge
+  candidate, append mode) appears only where a template puts it: as a field
+  name, a field value or a section heading.
+- **Write an id bare.** In the text an id stands alone: "(US-1)", "D3",
+  "ADR-002". No document carries a list of where its ids are defined,
+  because each kind of id has one place. A decision (`D3`) is defined in the
+  node spec that cites it, a decision of another node carries that node's id
+  (`acme.web D4`), and a phase id carries the id of its node. An ADR is a
+  file in `hsdd/adr/`, and a contract is a file in `hsdd/contract/`.
+  `## Sources` of the root spec names the ids that each source document
+  defines (`US-1`, `AC-2.3`, `RFC §4`).
+
+Before:
+
+> The page has two views and no router: the page is a function of the cart
+> value (an empty cart shows Catalog, a filled cart shows Checkout, except
+> while stock cannot be read: see D3).
+
+After:
+
+> - **Views:** Catalog and Checkout. No router.
+> - **Which view is shown:**
+>   - If the cart is empty, the page shows Catalog.
+>   - If the cart has items, the page shows Checkout.
+>   - If the stock service is unreachable, the page shows Catalog with an
+>     error message (D3, ADR-002).
 
 ## Provisional Phase Ids and the Writer Rule
 
@@ -157,6 +257,37 @@ table above lists them: example payloads for `api` and `event`, edge cases
 for `schema` and `shared-model`, a sample tree for `file`, recorded
 invocations for `cli`. A phase never writes them; the producing phase's gate replays
 them.
+
+**The shape of an example payload.** A contract of kind `api` or `event`
+states under **Example payload** and **Replay** what one fixture file
+holds and how a test replays it. The producer's gate, the consumers' tests
+and the integration phase are written from that text by three planners who
+do not read each other's plans. Use this shape unless the contract's
+Validation states another:
+
+- One JSON file per case, named `{case}.json`.
+- `case`: the file name without `.json`.
+- `given`: the state that the case needs before it runs. Its values are
+  defined under **Replay**. A case that needs none says so with a value
+  that Replay defines.
+- For kind `api`: `request` (`method` and `path`, with `headers` and `body`
+  when the request has them) and `response` (`status` and `body`).
+- For kind `event`: `message`, the payload as it is emitted.
+- `guarantees`: the ids of the guarantees that the case proves. Optional.
+
+**Replay** then states four things:
+
+- which values differ at every run (a token, a timestamp), that the
+  fixture holds an example value there, and that a test checks those
+  against the schema only;
+- for each value of `given`, how a test brings the producer into that
+  state;
+- how a request carries a value that exists only at run time (a token that
+  `given` provides): the placeholder that stands for it;
+- which cases a test in another process cannot replay, and why.
+
+The other kinds keep the fixtures of the table above. An adopted `v0`
+contract keeps the fixtures that adoption lifted, in the shape they have.
 
 **Grandfathered contracts.** A contract that was already `stable` without
 an artifact when the project upgraded carries `validation: grandfathered` in
@@ -380,6 +511,7 @@ When your arguments contain `--unattended {step}`, you run as step
 | Under `lockstep`, a consumer node of v{n} with no migration phase planned | route an `insert-step` of kind `phase-plan-append` on that node | none |
 | The ADR `affects` handoff of a bump | route an `insert-step` of kind `adr-update` on each such ADR, and never edit the ADR yourself | none |
 | Interface and guarantee choices the sources leave open | decide | `judgement` when a careful engineer would ask |
+| An open question that the contract settles | land the answer in the contract, and route an `insert-step` of kind `spec-touch` on the owning node to mark the question resolved; never edit the spec yourself | `judgement` or `upstream` |
 
 Under an unattended run, a breaking change to a `stable` contract under
 `compatibility: versioned` is returned to the orchestrator. Under an
@@ -392,13 +524,20 @@ to it" reads "in this step's changes".
 - [ ] `consumers` lists phase ids that consume this version now; migrated ones are under `former_consumers`, never deleted.
 - [ ] The Interface section is concrete enough to mock against.
 - [ ] At least one guarantee/invariant is stated.
+- [ ] The text follows Writing for the Reader: each fact once, facts as short
+      labelled items, behaviour as full sentences, the project's own words
+      introduced, and ids bare.
 - [ ] A breaking change bumped the version in a new file beside the old one
       (`{slug}.v{n}.md`, its schema and fixtures likewise), and its migration
       note names the mode; under `lockstep` the old version is `deprecated`
       in the same run, with its sunset named.
 - [ ] The registry was regenerated.
 - [ ] `phase_ids` is present (`provisional` until `hsdd-reconcile` finalizes it).
-- [ ] Every code-level artifact both sides consume (types file, fixtures, shared package) names its canonical path and its owner in the Interface or Validation section: the owning phase for code, `hsdd-contract` for validation artifacts.
+- [ ] Every code-level artifact that both sides consume and a phase writes
+      (a types file, a shared package) names its path and its owning phase
+      under **Shared code**.
+- [ ] A contract of kind `api` or `event` states under **Example payload**
+      and **Replay** what one fixture file holds and how a test replays it.
 - [ ] A contract or version created by this run has its schema and its
       kind's fixtures written at the canonical paths.
 - [ ] Open questions are cited by ID only — never defined here; prose

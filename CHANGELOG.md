@@ -7,6 +7,112 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - Unreleased
+
+Documents an engineer can read. Reviewers of generated specs, phase plans
+and phase contexts reported statements of the obvious, compressed sentences,
+references that did not say where they were defined, words of the method in
+the text, and a phase's Scope written as one block. The skills said what a
+document must contain and never said who reads it, and the templates asked
+for the same fact in several places. This release names the reader, says
+where each fact is stated once, and changes the templates to match. No script reads
+differently.
+
+Specification: `spec/hsdd-spec-v0_14.md`, a delta; read it with v0.10.2,
+v0.11.0, v0.12.0 and v0.13.1.
+
+### Upgrading from 0.13.1
+
+Reinstall the thirteen skills. No existing artifact is rewritten, and no
+skill converts a document from the old shape to the new one. What a project
+sees:
+
+- **Writing for the Reader** applies from the next document an authoring
+  skill writes. Documents already written stay as they are.
+- **A node spec** written from now on has the new order of sections and an
+  Overview of labelled items. A touch on an existing spec keeps the sections
+  it has.
+- **A parent** written from now on has one child-node table and one
+  `## Dependencies` section, and no copy of a child's field block, no edge
+  table and no contract matrix. An existing parent keeps them, and the
+  skills keep them true. The scripts read a child's own file first, so both
+  forms parse.
+- **A root's `## Sources`** is a list of labelled items in the last section
+  of a new root. A root that lists each source on one line keeps that form
+  and its place.
+- **Sibling needs** apply from the next decomposition or graft. An existing
+  tree gains a decision only when a planner emits a `needs from` note.
+- **A phase's Scope** is a list in new phases. A plan appended to an
+  existing node writes its new phases as lists, and phases already in the
+  plan keep their Scope. A Depends on cell names phase ids in new plans.
+- **A new ADR, contract or contract version** has the new section shapes. An
+  existing file changes only when its owning skill edits it for another
+  reason, and then only in the lines it edits.
+- **A phase context** is written from the next phase switch with `## Node`
+  where it had `## Where it sits`. A context already written is a record.
+- **`hsdd-auto`**: recopy `hsdd/scripts/auto/` as after any release.
+
+### Added
+
+- **Writing for the Reader**, one section carried word for word by
+  `hsdd-spec`, `hsdd-phase-plan`, `hsdd-adr`, `hsdd-contract` and
+  `hsdd-adopt`, each of which gates on it. It names the reader (an engineer
+  who breaks work into tickets by hand, may read English as a second
+  language, and has not read the skill, the sources or the conversation) and
+  gives six rules:
+  - Each fact is stated once, in one section of one document.
+  - What ordinary engineering practice already tells the reader is left out.
+  - A fact is a short labelled item and needs no verb ("No database.").
+  - Behaviour is a full sentence with who acts and on what condition.
+  - Words are common, and a word that gets its meaning from the project is
+    introduced on its first use.
+  - An id is written bare. Each kind of id has one place: a decision in its
+    node spec, an ADR in `hsdd/adr/`, a contract in `hsdd/contract/`, and a
+    source id in the document that `## Sources` of the root names for it.
+- **What a node needs from a sibling when no contract carries it.** A
+  contract is still the only thing a node builds against before its
+  producer ships. Some edges carry something else, such as a script name, a
+  port, or the path of a module and the names it exports. That fact is now
+  written before either node is planned: in a decision of the node that
+  provides it when it is that node's own choice, or in an ADR when it
+  constrains more than one node or must outlive the node that provides it.
+  Reconcile may report a gap and still may not edit a plan to close it.
+- **The user's guide has an upgrade section**, "From 0.13.1 to 0.14.0",
+  which says what a project sees, and its examples show the new shapes.
+
+### Changed
+
+- **A node spec's sections have a fixed order** (`hsdd-spec`), and the
+  Overview is a list of labelled items. `## Decomposition strategy` is
+  written only when the split is not one child per team or deploy target
+  that the sources name, or when a second split was considered.
+- **A parent states each fact about its children once** (`hsdd-spec`): a
+  child-node table with the columns Node, Team, Purpose, Consumes, Produces
+  and Spec file, and a `## Dependencies` section with the diagram and the
+  dev flow. `hsdd-reconcile`'s version ripple and `hsdd-adopt` cover both
+  forms.
+- **A phase's Scope is a list of deliverables** (`hsdd-phase-plan`), each
+  item a full sentence that starts with a verb, on one line of the file.
+- **An ADR and a contract have shaped sections** (`hsdd-adr`,
+  `hsdd-contract`), and a contract's `## Validation` states the shape of an
+  example payload and how a test replays it.
+- **The phase context** (`hsdd-config`): the node's section is headed
+  `## Node`, a Scope written as a list is copied into Goal as a list, Links
+  carries one Source line for each source document of the node with the ids
+  it defines, and a sibling's decision is copied in when the phase cites it.
+  A node decision states its rule in full, because the phase context
+  carries the decision and not the source.
+- **A rewrite of an unshipped phase** (`hsdd-phase-plan`) follows the
+  rules of an appended phase. Its emission line names the reason for the
+  rewrite, and reads `No governance changes.` when no contract, ADR or
+  convention changes.
+- **`hsdd-auto`**: five step texts (the root spec, the mid-level spec, the
+  graft, the citation touch and the phase plan) follow the new shapes, and
+  two lines that the scripts print change their words. The tokens, the schema
+  and the gates are unchanged.
+- **The tutorial**: simple-login is recorded again with this release. The
+  other two tutorials follow in 0.14.1.
+
 ## [0.13.1] - Unreleased
 
 A sweep tells the work of a phase from a small fix. Under 0.13.0 the only link

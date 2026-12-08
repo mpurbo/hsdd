@@ -1,0 +1,21 @@
+{
+  "case": "login-form-encoded",
+  "given": "none",
+  "request": {
+    "method": "POST",
+    "path": "/api/login",
+    "headers": {
+      "content-type": "application/x-www-form-urlencoded"
+    },
+    "rawBody": "username=ayu&password=sunrise-42"
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_FAILED",
+        "message": "Username and password must be non-empty strings."
+      }
+    }
+  }
+}

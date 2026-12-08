@@ -1,58 +1,58 @@
-import { randomBytes } from "node:crypto";
-import { describe, expect, it } from "vitest";
-import { SESSION_TTL_MS, createSessionStore, isLive } from "../src/sessions.ts";
+import { describe, it, expect } from "vitest";
+import type { Clock, RandomSource } from "../src/ports.ts";
+import { createSessionStore } from "../src/sessions.ts";
+import { fixture } from "./support.ts";
 
-const START = Date.parse("2026-10-29T10:00:00.000Z");
+const clock: Clock = { now: () => new Date("2026-12-08T09:00:00.000Z") };
+const later = new Date("2026-12-08T09:30:00.000Z");
 
-/** A clock the test moves by hand. */
-const testClock = () => {
-  let now = START;
-  return { clock: () => new Date(now), advance: (ms: number) => void (now += ms) };
-};
+/** Fills each draw with its call number: 1, 2, 3, ... */
+function counterRandom() {
+  const lengths: number[] = [];
+  const random: RandomSource = {
+    bytes(length) {
+      lengths.push(length);
+      return new Uint8Array(length).fill(lengths.length);
+    },
+  };
+  return { random, lengths };
+}
 
 describe("session store", () => {
-  it("issues a 43-character base64url token from 32 random bytes, expiring in exactly 30 minutes", () => {
-    const sizes: number[] = [];
-    const { clock } = testClock();
-    const store = createSessionStore(clock, (size) => (sizes.push(size), randomBytes(size)));
-    const session = store.issue("u_001");
-    expect(sizes).toEqual([32]);
-    expect(session.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(session.accountId).toBe("u_001");
-    expect(session.expiresAt.getTime()).toBe(START + SESSION_TTL_MS);
-    expect(SESSION_TTL_MS).toBe(30 * 60 * 1000);
+  it("mints the token from 32 bytes of the random source, base64url without padding", () => {
+    const { random, lengths } = counterRandom();
+    const token = createSessionStore({ clock, random }).start("u1", later);
+    expect(lengths).toEqual([32]);
+    expect(token).toBe(Buffer.from(new Uint8Array(32).fill(1)).toString("base64url"));
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 
-  it("resolves a token until just before expiresAt, and not at or after it", () => {
-    const { clock, advance } = testClock();
-    const store = createSessionStore(clock, randomBytes);
-    const { token } = store.issue("u_001");
-    advance(SESSION_TTL_MS - 1);
-    expect(store.resolve(token)?.accountId).toBe("u_001");
-    advance(1);
-    expect(store.resolve(token)).toBeUndefined();
-    advance(1000);
-    expect(store.resolve(token)).toBeUndefined();
+  it("resolves a token to its user id and expiry", () => {
+    const store = createSessionStore({ clock, ...counterRandom() });
+    expect(store.lookup(store.start("u2", later))).toEqual({ userId: "u2", expiresAt: later });
   });
 
-  it("does not resolve a token it never issued", () => {
-    const { clock } = testClock();
-    expect(createSessionStore(clock, randomBytes).resolve("A".repeat(43))).toBeUndefined();
+  it("keeps an earlier session of the same user after a second sign-in (G4)", () => {
+    const store = createSessionStore({ clock, ...counterRandom() });
+    const first = store.start("u1", later);
+    const second = store.start("u1", later);
+    expect(second).not.toBe(first);
+    expect(store.lookup(first)?.userId).toBe("u1");
+    expect(store.lookup(second)?.userId).toBe("u1");
   });
 
-  it("keeps both tokens when the same account signs in twice", () => {
-    const { clock } = testClock();
-    const store = createSessionStore(clock, randomBytes);
-    const first = store.issue("u_001");
-    const second = store.issue("u_001");
-    expect(first.token).not.toBe(second.token);
-    expect(store.resolve(first.token)?.accountId).toBe("u_001");
-    expect(store.resolve(second.token)?.accountId).toBe("u_001");
+  it("resolves no token that it did not issue", () => {
+    const store = createSessionStore({ clock, ...counterRandom() });
+    store.start("u1", later);
+    const unknown = fixture("me-unknown-token").request.headers["authorization"]!.replace(/^Bearer /, "");
+    expect(store.lookup(unknown)).toBeUndefined();
   });
 
-  it("isLive is a strict comparison against expiresAt", () => {
-    const session = { token: "t", accountId: "u_001", expiresAt: new Date(START) };
-    expect(isLive(session, new Date(START - 1))).toBe(true);
-    expect(isLive(session, new Date(START))).toBe(false);
+  it("refuses a repeated token rather than end another session (G4)", () => {
+    const random: RandomSource = { bytes: (length) => new Uint8Array(length).fill(7) };
+    const store = createSessionStore({ clock, random });
+    const first = store.start("u1", later);
+    expect(() => store.start("u2", later)).toThrow("session token collision");
+    expect(store.lookup(first)?.userId).toBe("u1");
   });
 });

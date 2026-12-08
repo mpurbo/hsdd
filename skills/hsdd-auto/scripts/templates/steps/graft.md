@@ -40,8 +40,9 @@ Each line names its file; check it there before relying on it.
 ### What to do
 
 follow graft mode (v0.10.0 §11.4): the new child takes the next slug; the
-parent's child summaries and DAG gain it; contracts it consumes from siblings
-are left to the child's phase plan's `request` entries.
+parent's child-node table and dependency diagram gain it, and so do its
+embedded child blocks in a parent that has them; contracts it consumes from
+siblings are left to the child's phase plan's `request` entries.
 
 ### Done when
 

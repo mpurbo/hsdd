@@ -81,11 +81,11 @@ const rootSpecFacts = (ctx) => [
 const parentSummaryLines = (ctx, node) => {
   const parents = [...ctx.tree.nodes.values()].filter((n) => n.decomposesInto.includes(node.id));
   if (parents.length === 0) {
-    return [cite(node.id === ctx.tree.root ? `${code(node.id)} is the root: no parent embeds a summary of it` : `No spec names ${code(node.id)} in its **Decomposes into:**`, node.file)];
+    return [cite(node.id === ctx.tree.root ? `${code(node.id)} is the root: it has no parent` : `No spec names ${code(node.id)} in its **Decomposes into:**`, node.file)];
   }
   return parents.flatMap((p) => {
     const s = p.summaries.find((x) => x.id === node.id);
-    if (!s) return [cite(`Parent ${code(p.id)} names ${code(node.id)} in **Decomposes into:** but embeds no summary of it`, p.file)];
+    if (!s) return [cite(`Parent ${code(p.id)} names ${code(node.id)} in **Decomposes into:** and holds no embedded child block of it: its row is in the parent's \`## Child nodes\` table`, p.file)];
     return [
       cite(`Parent ${code(p.id)} embeds ${code(node.id)} under ${code(`### ${s.heading}`)}`, p.file),
       ...Object.entries(s.fields).map(([k, v]) => cite(`Parent ${code(p.id)}'s summary **${k}:** ${v === "" ? "(empty)" : v}`, p.file)),

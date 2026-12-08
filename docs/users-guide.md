@@ -246,19 +246,41 @@ You: "Write a high-level spec for linkcheck, a CLI that crawls a site and
 
 `hsdd-spec` runs at the root. It recognizes the project is one coherent
 responsibility that fits a handful of phases, so it marks the root a
-**leaf-parent** rather than inventing sub-nodes. `hsdd/spec/linkcheck.md`:
+**leaf-parent** rather than inventing sub-nodes.
+
+Every document the skills write is written to be reviewed by an engineer
+before anything is built from it. A node spec opens with a field block: one
+line per field, with a Purpose of one sentence. The `## Overview` that
+follows is a short list of labelled items with no paragraph before it. At
+the root the labels are Primary flows, Hard constraints, Success criteria
+and Assumptions, and a label with nothing to say is left out.
+`hsdd/spec/linkcheck.md`:
 
 ```markdown
 # linkcheck: Broken Link Checker CLI
 
 - **Kind:** leaf-parent
-- **Purpose:** crawl a site, check every link, report the broken ones
+- **Purpose:** Crawls a site, checks every link it finds, and reports the broken ones.
+- **Owns:** the crawler, the link checker, the report, the command line
+- **Does not own:** fixing broken links
 - **Consumes:** none
 - **Produces:** [linkcheck-report@v1]
-- **Decomposes into:** phases (see phase plan)
-- **Isolation strategy:** pure HTML parsing and pure report formatting are testable
-  with fixtures; the HTTP checker is mocked in tests.
+- **Decomposes into:** phases (see hsdd-phase-plan)
+- **Isolation strategy:** HTML parsing and report formatting are pure and are tested with fixtures. The tests mock the HTTP checker.
+
+## Overview
+
+- **Primary flows:** A user runs `linkcheck` with a start URL. The tool
+  crawls the site and prints a report of the broken links.
+- **Hard constraints:**
+  - Crawls only the host of the start URL.
+  - If any link is broken, the tool exits with a non-zero code.
+- **Success criteria:** A site of 1,000 pages is checked in under 5 minutes.
 ```
+
+The input was a one-line prompt, so the spec has no `Sources` field and no
+`## Sources` section. The phase plan of Step 3 is added to this same file,
+after the Overview.
 
 For a project this small there is just one outward contract (the report format).
 The "contracts" between phases are simply the domain types defined in phase 1.
@@ -284,17 +306,46 @@ node hsdd/scripts/gen-registry.mjs
 You: "Write the phase plan for linkcheck."
 ```
 
-`hsdd-phase-plan` orders the phases by the project's ordering policy (`interfaces-first` unless `hsdd/conventions.md` says otherwise), each one PE (<= 8 OpenSpec tasks), opening
-with the phase summary table:
+`hsdd-phase-plan` orders the phases by the project's ordering policy
+(`interfaces-first` unless `hsdd/conventions.md` says otherwise), each one
+PE (at most 8 tasks of the coding method's plan). It writes a
+`## Phase Plan` section into `hsdd/spec/linkcheck.md`. The section opens
+with the node's default gate, `` **Default gate:** `cargo test` ``, and the
+phase summary table:
 
 | Phase | Name | Tier | Size | Depends on |
 |------:|------|------|------|------------|
-| linkcheck.1 | Types + report contract | gate-only | small | - |
-| linkcheck.2 | HTML link extractor | spot-check | small | 1 |
-| linkcheck.3 | HTTP checker | full-review | medium | 1 |
-| linkcheck.4 | Crawl + report + CLI | full-review | medium | 2, 3 |
+| linkcheck.1 | Types + report contract | gate-only | small | none |
+| linkcheck.2 | HTML link extractor | spot-check | small | linkcheck.1 |
+| linkcheck.3 | HTTP checker | full-review | medium | linkcheck.1 |
+| linkcheck.4 | Crawl + report + CLI | full-review | medium | linkcheck.2, linkcheck.3 |
 
-and the dependency graph as a Mermaid flowchart:
+The Depends on column names phases by their full ids, or `none`.
+
+Each phase then has its own section. Its Scope is a list of what the phase
+delivers, one full sentence per item, starting with a verb. A fact that a
+contract, an ADR or a node decision already states is cited by its id and
+not written again. The section of the first phase:
+
+```markdown
+### linkcheck.1: Types + report contract
+
+- **Consumes:** none
+- **Produces:** [linkcheck-report@v1]
+- **Scope:**
+  - Create the `linkcheck` crate with its test command.
+  - Add the types `Link`, `LinkResult` and `Report`, as the schema of `linkcheck-report@v1` defines them.
+  - Add a test that checks a report against the schema of `linkcheck-report@v1`.
+- **Size estimate:** ~5 files (~150 lines), <= 4 tasks
+- **Gate:** node default plus contract replay for linkcheck-report: `cargo test --test report_contract`
+- **Verification:** A sample report that the types produce passes the schema check.
+- **Review tier:** gate-only
+- **Dependencies:** none
+```
+
+After the last phase section, under the heading
+`### Phase dependency graph`, the plan draws the dependencies as a Mermaid
+flowchart:
 
 ```mermaid
 flowchart TD
@@ -373,13 +424,62 @@ You: "Write a high-level spec for acme, the merchant onboarding platform in
       docs/onboarding-prd.md, with a backend, a mobile app, and a web console."
 ```
 
-`hsdd-spec` splits the root into three internal nodes and names the contracts
-between them. Because the input is a document, `hsdd/spec/acme.md` records it
-in a `## Sources` section, and each node it governs carries a
-`- **Sources:** docs/onboarding-prd.md (§...)` line. Sources trickle down at
-every split, so a later phase planner reads the original instead of trusting
-the summary ([spec §2.6](../spec/hsdd-spec-v0_10.md)). The root spec also
-includes this typed dependency DAG:
+`hsdd-spec` splits the root into three internal nodes, one per team, and
+names the contracts between them. It writes the root spec,
+`hsdd/spec/acme.md`, and one file for each child.
+
+A parent spec states each fact about its children once. After its field
+block and its Overview, it has two sections that a leaf-parent does not
+have. `## Child nodes` holds the child-node table, with a row per child:
+its team, its purpose, the contracts it consumes and produces, and its
+spec file. `## Dependencies` draws the edges between the children and then
+gives the order of work. The parent holds no copy of a child's field block,
+because the child's own file holds it. It also has no edge table and no
+contract matrix. Parents written before 0.14.0 used those two tables to
+list the edges and the producer and consumers of each contract. Now the
+diagram shows the edges, and `hsdd/contract/INDEX.md` lists each contract
+with its producer and its consumers. The top of
+`hsdd/spec/acme.md`:
+
+```markdown
+# acme: Merchant Onboarding Platform
+
+- **Kind:** internal
+- **Purpose:** Lets a merchant sign up, submit the business details for review, and follow the review on a phone or in a browser.
+- **Owns:** the split into backend, mobile app and web console
+- **Does not own:** payments, merchant support
+- **Consumes:** none
+- **Produces:** none
+- **Sources:** [docs/onboarding-prd.md]
+- **Decomposes into:** acme.backend, acme.mobile, acme.web
+- **Isolation strategy:** Each child is built and tested against the contracts it consumes and their example payloads, without the other children.
+
+## Overview
+
+- **Primary flows:** A merchant signs up (US-1), submits the business
+  details for review (US-2) and follows the review until it ends (US-3).
+- **Hard constraints:**
+  - One account per merchant for the mobile app and the web console.
+  - No payment data.
+- **Success criteria:** A merchant finishes sign-up in under 10 minutes.
+
+## Child nodes
+
+| Node | Team | Purpose | Consumes | Produces | Spec file |
+|------|------|---------|----------|----------|-----------|
+| acme.backend | backend | Signs merchants in, keeps their profiles, and runs the review. | none | auth-token@v1, merchant-model@v1, onboarding-events@v1 | `hsdd/spec/acme.backend.md` |
+| acme.mobile | mobile | Lets a merchant sign up and follow the review on a phone. | auth-token@v1, onboarding-events@v1 | none | `hsdd/spec/acme.mobile.md` |
+| acme.web | web | Lets a merchant sign up and follow the review in the web console. | auth-token@v1, merchant-model@v1 | none | `hsdd/spec/acme.web.md` |
+```
+
+The root has no `Team` line, because its children belong to three teams
+and the Team column of the table names them. The split follows those teams,
+so the spec has no `## Decomposition strategy` section: the table already
+shows the split. A split that does not follow the teams, or a choice
+between two splits, gets that section, with the reason in at most three
+sentences.
+
+`## Dependencies` labels each edge with its type and what it carries:
 
 ```mermaid
 %%{init:{'theme':'base','themeVariables':{'primaryTextColor':'#1e293b','lineColor':'#475569','edgeLabelBackground':'#ffffff','tertiaryTextColor':'#1e293b'}}}%%
@@ -388,19 +488,63 @@ flowchart LR
     mo["acme.mobile"]
     we["acme.web"]
 
-    be -- "auth-token@v1 (contract)" --> mo
-    be -- "auth-token@v1 (contract)" --> we
-    be -- "merchant-model@v1 (shared-model)" --> we
-    be -- "onboarding-events@v1 (event)" --> mo
+    be -- "contract: auth-token@v1" --> mo
+    be -- "contract: auth-token@v1" --> we
+    be -- "shared-model: merchant-model@v1" --> we
+    be -- "event: onboarding-events@v1" --> mo
 
     style be fill:#dbeafe,stroke:#2563eb,color:#1e293b
     style mo fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
     style we fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
 ```
 
+Then it gives the order of work, one item per lane:
+
+```markdown
+- **First:** Write `auth-token@v1`, `merchant-model@v1` and
+  `onboarding-events@v1` with their example payloads. Every lane waits for
+  them.
+- **Backend lane:** acme.backend.
+- **Mobile lane:** acme.mobile. It runs in parallel with the backend lane.
+- **Web lane:** acme.web. It runs in parallel with the backend lane.
+```
+
 Because the edges are `contract`, `shared-model`, and `event` (not `hard`), the
 mobile and web teams can build against mocks as soon as the contracts are
 `stable`. They do not wait for the backend implementation.
+
+A contract is what a node builds against before its producer ships. A
+`hard` edge means that the consumer waits until the producer has shipped,
+and it can carry something that is not an interface. An integration node,
+which runs the real components of its siblings together, must know a
+script name, a port, or the path of a module and the names it exports.
+`hsdd-spec` states such a fact before either node is planned. When the fact
+is the providing node's own choice about its own surface, it is a decision
+`D{n}` in that node's spec. When it constrains how more than one node is
+built, it is an ADR. The edge label names it, for example
+`hard: the web app's API client (acme.web D4)`. A planner reads the
+contracts of its node's edges and, over a `hard` edge, also the decision or
+the ADR that the edge names. It never reads a sibling's phase plan.
+
+Because the input is a document, the root spec ends with a `## Sources`
+section. Each source is a list item with three labelled items: its
+authority, what it governs, and the ids it defines. This section is the one
+place in the tree that says where an id such as `US-2` is defined:
+
+```markdown
+## Sources
+
+- `docs/onboarding-prd.md`
+  - **Authority:** approved PRD.
+  - **Governs:** product scope, teams, onboarding flows, v1 features.
+  - **Defines:** US-1 to US-3, AC-1.1 to AC-3.4.
+```
+
+Each node the PRD governs carries a `- **Sources:**` line that names it,
+with the sections that govern that node:
+`- **Sources:** [docs/onboarding-prd.md (US-1, Sign-in)]`. Sources trickle
+down at every split, so a later phase planner reads the original instead of
+trusting the summary ([spec §2.6](../spec/hsdd-spec-v0_10.md)).
 
 ### Step 2: Recurse into the backend
 
@@ -409,8 +553,10 @@ You: "Break down @hsdd/spec/acme.backend.md into auth, billing, and catalog subs
 ```
 
 `hsdd-spec` runs again, now for an internal node, producing
-`acme.backend.auth.md`, `acme.backend.billing.md`, `acme.backend.catalog.md`. The
-`auth` node is small enough to phase, so it is marked `leaf-parent`. If `billing`
+`acme.backend.auth.md`, `acme.backend.billing.md`, `acme.backend.catalog.md`.
+`hsdd/spec/acme.backend.md` gains the same two sections as the root: a
+child-node table and `## Dependencies`. The `auth` node is small enough to
+phase, so it is marked `leaf-parent`. If `billing`
 were too big, you would recurse once more (insert an internal node) rather than
 forcing a flat phase split.
 
@@ -420,20 +566,59 @@ forcing a flat phase split.
 You: "Define the auth-token contract: auth produces it, billing and mobile consume it."
 ```
 
-`hsdd-contract` writes `hsdd/contract/auth-token.md` (frontmatter + interface +
-guarantees + `v1`) and, as in Example 1, its executable validation artifact:
-`hsdd/contract/schema/auth-token.schema.json` from the Interface, and example
-payloads under `hsdd/contract/fixture/auth-token/`, the fixtures billing and
-mobile will build against. The choice of auth provider affects more than one
-node and must outlive the auth subsystem, so `hsdd-spec` proposes an ADR and
-hands it to `hsdd-adr` to materialize:
+`hsdd-contract` writes `hsdd/contract/auth-token.md`: the frontmatter, then
+`## Interface`, `## Guarantees / invariants`, `## Versioning` and
+`## Validation`. As in Example 1, it also writes the executable validation
+artifact: `hsdd/contract/schema/auth-token.schema.json` from the Interface,
+and example payloads under `hsdd/contract/fixture/auth-token/`, the fixtures
+billing and mobile will build against. An example payload is one JSON file
+for one case of the interface, such as a login that provider X rejects.
+
+`## Versioning` says what counts as a breaking change. It does not repeat
+the version or the status, because the frontmatter holds them.
+`## Validation` opens with the two paths that scripts read. Labelled items
+follow: how the schema is written, what one example payload holds, and how
+a test replays it. The backend's gate, billing's tests and mobile's tests
+are planned by three planners who do not read each other's plans, so each
+of them takes these facts from the contract:
+
+```markdown
+## Versioning
+
+- Breaking: removing or retyping a claim, or shortening `exp`.
+
+## Validation
+
+- schema: hsdd/contract/schema/auth-token.schema.json
+- fixture: hsdd/contract/fixture/auth-token/
+- **Schema format:** JSON Schema draft-07. The root describes one example
+  payload.
+- **Example payload:** `case`, `given`, `request` (`method`, `path` and
+  `body`) and `response` (`status` and `body`).
+- **Replay:** A test sends `request` to the backend, which runs against
+  provider X's sandbox, and compares the answer with `response`. The token
+  differs at every login, so a test checks it against the schema only.
+  `given` is `none` in every case, because a login needs no earlier state.
+```
+
+The choice of auth provider affects more than one node and must outlive the
+auth subsystem. So when `hsdd-spec` decomposed `acme.backend` in Step 2, it
+proposed an ADR: one entry under `## Decisions` in
+`hsdd/spec/acme.backend.md`, with the id, a title, and one or two sentences
+on what must be decided and why it spans more than one node. You accept the
+proposal and hand it to `hsdd-adr` to materialize:
 
 ```text
 You: "Write the ADR for the auth provider decision."
 ```
 
-`hsdd-adr` writes `hsdd/adr/001-auth-provider.md`. The frontmatter mirrors a contract,
-so the same generator projects it into `hsdd/adr/INDEX.md`:
+`hsdd-adr` writes `hsdd/adr/001-auth-provider.md`. The frontmatter mirrors a
+contract, so the same generator projects it into `hsdd/adr/INDEX.md`. Its
+`affects` line is the one place that names the nodes and contracts the
+decision affects. `## Context` is one short paragraph: the problem, and the
+constraint that forces a decision. `## Decision` is one sentence, or, when
+the decision has several parts, one sentence that names the choice followed
+by a numbered list with one rule per item. `## Consequences` is a list:
 
 ```markdown
 ---
@@ -446,18 +631,36 @@ date: 2026-07-02
 # ADR-001: Auth provider
 
 ## Context
-Login must work across mobile and web, and key material must rotate.
+
+Merchants sign in to the mobile app and the web console with one account,
+and the security policy requires the keys that sign tokens to rotate. The
+choice of provider sets how the backend signs a token and how other nodes
+verify it.
+
 ## Decision
-Use provider X with rotating asymmetric keys.
+
+The backend signs merchants in through provider X and signs each token with
+an asymmetric key that rotates.
+
+1. Provider X checks the email and the password. The backend never stores
+   a password.
+2. The backend publishes its current public keys at a JWKS endpoint: a URL
+   that lists the keys a verifier accepts.
+
 ## Consequences
-- token verification needs the public JWKS endpoint
-- key rotation is a hard dependency for auth.2
+
+- A node that verifies a token reads the public keys from the JWKS endpoint.
+- Key rotation must work before acme.backend.auth.2 can pass its gate.
 ```
 
-It also sets `Governed by: [ADR-001]` on `acme.backend.auth` and `auth-token@v1`,
-then regenerates the registry (`node hsdd/scripts/gen-registry.mjs`). The ADR is a
-file, not a section in the node spec, so `hsdd-config` can later inject only its
-Decision and Consequences into the `auth.2` phase context.
+`hsdd-adr` also sets `Governed by: [ADR-001]` on `acme.backend.auth` and
+`governed_by: [ADR-001]` on `auth-token@v1`, then regenerates the registry
+(`node hsdd/scripts/gen-registry.mjs`). It reduces the proposal's entry in
+`hsdd/spec/acme.backend.md` to the id and the title,
+`- **ADR-001: Auth provider.**`, so the decision is stated in the ADR file
+only. The ADR is a file, not a section in the node spec, so `hsdd-config`
+can later inject only its Decision and Consequences into the `auth.2` phase
+context.
 
 ### Step 4: Phase-plan the leaf-parent
 
@@ -467,10 +670,16 @@ You: "acme.backend.auth is small enough to phase. Write its phase plan."
 
 | Phase | Name | Tier | Size | Depends on | Collides with |
 |------:|------|------|------|------------|---------------|
-| acme.backend.auth.1 | Types + auth-token contract | gate-only | small | - | - |
-| acme.backend.auth.2 | Token issuance (provider X) | full-review | medium | 1 | - |
-| acme.backend.auth.3 | Session store | spot-check | small | 1 | 4 |
-| acme.backend.auth.4 | Auth API + wiring | full-review | medium | 2, 3 | 3 |
+| acme.backend.auth.1 | Types + auth-token contract | gate-only | small | none | none |
+| acme.backend.auth.2 | Token issuance (provider X) | full-review | medium | acme.backend.auth.1 | none |
+| acme.backend.auth.3 | Session store | spot-check | small | acme.backend.auth.1 | acme.backend.auth.4 |
+| acme.backend.auth.4 | Auth API + wiring | full-review | medium | acme.backend.auth.2, acme.backend.auth.3 | acme.backend.auth.3 |
+
+The Depends on column names phases only. A dependency on another node is
+written in the phase's own Dependencies field and drawn as a dashed edge of
+the plan's graph. When billing is planned, for example, its phase that
+consumes `auth-token@v1` names the contract in its Dependencies field, and
+its Depends on cell names only billing's own earlier phases.
 
 The plan ends with a pending-governance section; drain it with a quick
 reconcile before configuring, as in Example 1. The contract can become
@@ -484,54 +693,106 @@ You: "/hsdd-phase acme.backend.auth.2"
 ```
 
 The phase switch injects only what `auth.2` needs. The OpenSpec session for
-`auth.2` never sees the billing spec, the web spec, or sibling phases:
+`auth.2` never sees the billing spec, the web spec, or sibling phases. The
+phase context is configuration for the coding agent, and every line in it
+is copied from a governance file. Each contract, ADR and node decision that
+the phase names is copied in full, so a Scope item can cite `D1` instead of
+repeating it. A source id such as `US-1` is not copied: a Source line under
+`## Links` names the document that defines it.
 
 ```yaml
   <!-- hsdd-phase-context:begin -->
   # Current Phase: acme.backend.auth.2 - Token issuance (provider X)
 
   ## Goal
-  Issue JWTs on login via provider X; sign, set claims, handle errors.
 
-  ## Where it sits
-  - Node: acme.backend.auth · Sign merchants in and issue the tokens other nodes verify.
+  - Issue a JWT on login through provider X.
+  - Set the token's claims as auth-token@v1 defines them, with the lifetime of D1.
+  - Return the error of auth-token@v1 when provider X rejects the login (US-1).
+
+  ## Node
+  - Node: acme.backend.auth · Signs merchants in and issues the tokens that other nodes verify.
   - Owns: login, token issuance, sessions
   - Does not own: merchant profiles, billing
-  - Isolation strategy: provider X's sandbox and auth-token@v1 fixtures
+  - Isolation strategy: Tests run against provider X's sandbox and the example payloads of auth-token@v1.
 
   ## Phase
+
   - **Consumes:** none
-  - **Produces:** auth-token@v1
-  - **Governed by:** ADR-001
-  - **Scope:** Issue JWTs on login via provider X; sign, set claims, handle errors.
-  - **Size estimate:** ~6 files (~400 lines), <= 6 OpenSpec tasks
-  - **Gate:** `cargo test` plus contract replay for auth-token
-  - **Verification:** a sandbox login returns a token whose claims match auth-token@v1
+  - **Produces:** [auth-token@v1]
+  - **Governed by:** [ADR-001]
+  - **Scope:**
+    - Issue a JWT on login through provider X.
+    - Set the token's claims as auth-token@v1 defines them, with the lifetime of D1.
+    - Return the error of auth-token@v1 when provider X rejects the login (US-1).
+  - **Size estimate:** ~6 files (~400 lines), <= 6 tasks
+  - **Gate:** `cargo test` plus contract replay for auth-token: `cargo test --test auth_token_contract`
+  - **Verification:** A login in provider X's sandbox returns a token whose
+    claims match auth-token@v1.
   - **Review tier:** full-review
   - **Dependencies:** acme.backend.auth.1 (the auth-token types)
 
   ## Contracts
   ### auth-token@v1 · produces · stable
+
   **Interface**
-  A signed JWT with the claims `{ sub, exp, iat, scopes }`.
+
+  - **Endpoint:** `POST /auth/login`, with the body
+    `{ "email": string, "password": string }`.
+  - **Token:** a signed JWT with the claims `sub`, `exp`, `iat` and `scopes`.
+  - If provider X accepts the login, the backend answers 200 with
+    `{ "token": string }`.
+  - If provider X rejects the login, the backend answers 401 with the error
+    code `INVALID_CREDENTIALS`.
+
   **Guarantees**
-  - `exp > iat`
-  - `sub` never changes for a merchant.
+
+  - G1: `exp` is always greater than `iat`.
+  - G2: `sub` never changes for a merchant.
+
   **Validation**
+
   - schema: hsdd/contract/schema/auth-token.schema.json
   - fixture: hsdd/contract/fixture/auth-token/
+  - **Schema format:** JSON Schema draft-07. The root describes one example
+    payload.
+  - **Example payload:** `case`, `given`, `request` (`method`, `path` and
+    `body`) and `response` (`status` and `body`).
+  - **Replay:** A test sends `request` to the backend, which runs against
+    provider X's sandbox, and compares the answer with `response`. The token
+    differs at every login, so a test checks it against the schema only.
+    `given` is `none` in every case, because a login needs no earlier state.
 
   ## Decisions
   ### ADR-001: Auth provider · accepted
+
   **Decision**
-  Use provider X with rotating asymmetric keys.
+
+  The backend signs merchants in through provider X and signs each token with
+  an asymmetric key that rotates.
+
+  1. Provider X checks the email and the password. The backend never stores
+     a password.
+  2. The backend publishes its current public keys at a JWKS endpoint: a URL
+     that lists the keys a verifier accepts.
+
   **Consequences**
-  - token verification needs the public JWKS endpoint
-  - key rotation is a hard dependency for auth.2
+
+  - A node that verifies a token reads the public keys from the JWKS endpoint.
+  - Key rotation must work before acme.backend.auth.2 can pass its gate.
+
+  ### acme.backend.auth D1 · node decision
+
+  - **D1: Token lifetime.** A token expires 15 minutes after the backend
+    issues it.
 
   ## Discipline
   - Test-first: write each behavior's failing test, and see it fail, before
-    the code that makes it pass.
+    the code that makes it pass. A test of behavior that a merged dependency
+    phase already delivered fails first against the tree before that phase,
+    or against a named mutant; the verification doc's Observed says which.
+  - Commits: every commit of this phase names acme.backend.auth.2 in its
+    message, so the checkpoint and a sweep can attribute it.
   - Governance freeze: change nothing under hsdd/ except this phase's
     verification doc; contracts, ADRs, specs and conventions change only
     through hsdd-contract, hsdd-adr and hsdd-reconcile.
@@ -557,6 +818,7 @@ The phase switch injects only what `auth.2` needs. The OpenSpec session for
   - ADR-001: hsdd/adr/001-auth-provider.md
   - Conventions: hsdd/conventions.md
   - Verification template: hsdd/templates/verification.md
+  - Source: docs/onboarding-prd.md, defines US-1 to US-3, AC-1.1 to AC-3.4
   <!-- hsdd-phase-context:end -->
 ```
 
@@ -623,6 +885,15 @@ Billing's section might read:
   - assumption: `hsdd/contract/fixture/auth-token/`
   - contingent phases: acme.backend.billing.2
 ```
+
+A planner may find that its node relies on a fact from a sibling that no
+contract, ADR or decision states, such as the name of a script the sibling
+provides. If the answer changes which phases exist, the planner stops and
+asks you. Otherwise it writes its assumption in the Scope item that depends
+on it and adds a note to this section:
+``- note: needs from `acme.backend.auth`: {the fact, as this plan assumes it}``.
+`hsdd-reconcile` checks the note against the sibling's spec, the ADRs and
+the sibling's plan before it drops it.
 
 Merge both branches (clean by construction), then at the root:
 
@@ -775,26 +1046,28 @@ nothing below what the first change will need.
 
 The tree has no `hsdd/conventions.md` yet, so once you confirm, the skill
 seeds it from `hsdd-spec`'s template and copies the registry generator. Then
-one file per node. `hsdd/spec/legacy-pay.payouts.md`:
+one file per node. The root, `hsdd/spec/legacy-pay.md`, is a parent like the
+root of Example 2: a child-node table with a row per node, and a
+`## Dependencies` diagram whose edges come from the seams the extractor
+found. Each node's own file has `hsdd-spec`'s field block, with a Purpose of
+one sentence. An as-built spec has no `## Overview`: its header and its
+`## Observed surface` are all that the run knows.
+`hsdd/spec/legacy-pay.payouts.md`:
 
 ```markdown
 # legacy-pay.payouts: Payouts (as built)
 
 - **Kind:** leaf-parent
-- **Purpose:** schedule and settle merchant payouts, as currently deployed;
-  treasury signs off on settlement runs
+- **Purpose:** Schedules and settles merchant payouts as deployed today, and treasury signs off on each settlement run.
 - **Team:** payments-team
-- **Owns:** payouts and payout_batches tables, the settlement job, GET and
-  POST /v1/payouts
-- **Does not own:** invoicing (legacy-pay.billing), merchant profiles
-  (legacy-pay.merchant)
+- **Owns:** the payouts table, the payout_batches table, the settlement job, `GET /v1/payouts`, `POST /v1/payouts`
+- **Does not own:** invoicing (legacy-pay.billing), merchant profiles (legacy-pay.merchant)
 - **Consumes:** [kyc-verified-events@v0]
 - **Produces:** [payouts-api@v0, payout-settled-events@v0]
 - **Sources:** none
 - **Adopted:** as-built
 - **Decomposes into:** phases (only when this subtree changes)
-- **Isolation strategy:** exercised today through tests/payouts/ and the
-  staging environment; the settlement job has no tests
+- **Isolation strategy:** The tests in `tests/payouts/` and the staging environment exercise the node today. The settlement job has no tests.
 
 ## Observed surface
 
@@ -804,9 +1077,9 @@ one file per node. `hsdd/spec/legacy-pay.payouts.md`:
 - tables: none found
 - topics: produces payout.settled; consumes kyc.verified
 - owners: @payments-team, @treasury
-- unknown: settlement retry logic (no tests, no docs)
-- unknown: who consumes payout.settled outside this repository
-- unknown: the payouts and payout_batches tables live in db/migrations, outside this module; tooling did not attribute them
+- unknown: The settlement job retries a failed payout, and no test or document says how.
+- unknown: No document says which systems outside this repository consume payout.settled.
+- unknown: The migrations in db/migrations create the payouts and payout_batches tables, outside this module, so the extractor did not attribute them to it.
 ```
 
 The split is per section. The bullet header claims intent and is yours.
@@ -818,8 +1091,9 @@ an unprefixed render records `./`, the whole repository. That is why `Owns`
 names the two tables while the surface says `tables: none found`: the
 migrations live under `db/`, outside the module, so the extractor
 attributes no table to it, and the third `unknown:` line says so. The
-`unknown:` lines are yours again, and they are required: a node with none
-is a node nobody looked at. `Isolation strategy` says how the node is
+`unknown:` lines are yours again, each one a full sentence about what
+nobody can see yet, and they are required: a node with none is a node
+nobody looked at. `Isolation strategy` says how the node is
 tested today, not how you wish it were.
 
 ### Step 4: Contracts at v0, with what the fixtures do not reach
@@ -848,21 +1122,38 @@ phase_ids: provisional
 # Contract: payouts-api
 
 ## Interface
-GET /v1/payouts?merchant_id=   -> 200 [{ id, merchant_id, amount, status }]
-POST /v1/payouts { merchant_id, amount } -> 201 { id, status: "scheduled" }
-Errors use the { error: { code, message } } envelope from src/payouts/openapi.yaml.
+
+- `GET /v1/payouts?merchant_id={id}` answers 200 with the merchant's
+  payouts, each `{ id, merchant_id, amount, status }`.
+- `POST /v1/payouts` with `{ merchant_id, amount }` creates a payout and
+  answers 201 with `{ id, status: "scheduled" }`.
+- An error answer uses the envelope `{ error: { code, message } }` of
+  `src/payouts/openapi.yaml`.
 
 ## Guarantees / invariants
-- A payout id is never reused.
-- status moves scheduled -> settled -> paid and never backwards.
+
+- G1: A payout id is never reused.
+- G2: A payout's `status` moves from `scheduled` to `settled` to `paid`,
+  and never back.
 
 ## Versioning
-- v0 is observed behavior. Additive changes keep v0; a redesign mints v1
-  with a migration note.
+
+- Breaking: removing a field, changing the type of a field, or adding a
+  required field to a request.
+- Not breaking: adding an optional field to a request or a response.
 
 ## Validation
+
 - schema: hsdd/contract/schema/payouts-api.schema.json
 - fixture: hsdd/contract/fixture/payouts-api/
+- **Schema format:** JSON Schema draft-07, converted from
+  `src/payouts/openapi.yaml`. The root describes one recorded exchange.
+- **Example payload:** One JSON file per case, lifted from
+  `tests/payouts/` in the shape those tests record: `request` and
+  `response`.
+- **Replay:** A test sends `request` and compares the status and the body
+  of the answer with `response`. `id` differs at every run, so a test
+  checks it against the schema only.
 
 ## Observed completeness
 - covered by fixtures: happy path, 4xx envelope, pagination
@@ -877,7 +1168,9 @@ phase plan on each side confirms them through `hsdd-reconcile` as usual.
 maintained: a fixture added later through `hsdd-contract` updates the
 block in the same edit, and a block left stale while fixtures arrive is a
 checkpoint finding. `v0` is permanent: extension under `additive-only`
-never exits it; only a genuine redesign mints `v1`.
+never exits it; only a genuine redesign mints `v1`. The contract's
+`## Validation` describes the fixtures in the shape they were lifted in;
+adoption does not reshape them.
 
 ### Step 5: Prove the tree, and stop
 
@@ -956,7 +1249,8 @@ a later change to the same node consumes the promoted spec.
 Then `hsdd-phase-plan`, reconcile, phase context, cycles and gates, exactly
 as Example 2. Phase 1 confirms `payouts-api@v0`'s `produced_by` as
 `legacy-pay.payouts.1`; the contract keeps `v0`. Each phase names the
-intake record in its Scope, and the PRD stays in the node's Sources.
+intake record in the last item of its Scope, and the PRD stays in the
+node's Sources.
 The weekly checkpoint finds those Scope citations and appends the phases to
 the record's `## Produced` ledger; when every listed phase has its
 verification doc on main, it ticks the record `**Status:** closed`.
@@ -1147,6 +1441,14 @@ derived and never edited:
 
 `/hsdd-summary` check lists any page or prose that has gone stale.
 
+The plan page reads a node spec in either shape. It takes each node's
+fields from the node's own file, so a parent written before 0.14.0, with a
+copy of each child's field block, and a parent with only a child-node table
+give the same page. A phase's card shows its Scope as a list because
+`hsdd-phase-plan` keeps each Scope item on one line of the file. A Depends
+on cell must name phases or `none`: a cell that names a node is reported as
+not parsed.
+
 ### Milestones
 
 Once every leaf-parent in the campaign's scope is phase-planned, which is
@@ -1169,9 +1471,17 @@ slips stay visible.
 Open questions get the same discipline as contracts: minted once in the owning
 spec (`OQ{n}` at the root, `OQ-B3`-style in nodes, prefixes declared in
 `conventions.md`) with a status table (`OPEN` / `PARTIAL` / `RESOLVED (date)`);
-every other artifact cites the ID. Phase plans mark contingent phases
+every other artifact cites the ID. Each question also has a detail
+subsection in the owning spec, headed with its id, a colon and a title:
+`### OQ-B3: Retry window`. Phase plans mark contingent phases
 `contingent (OQ-…)`, and both the milestone tail and the checkpoint's health
-pass are built from those markers. An ID that is cited but never defined, the
+pass are built from those markers. A plan that goes ahead on an assumed
+answer marks the Scope item that depends on it `(assumed, OQ-B3)`, so that
+reconcile finds the item when the real answer arrives. When an ADR or a
+contract settles a question, the skill that writes it marks the question
+`RESOLVED (date)` in the owning spec and adds one paragraph to its detail
+subsection that opens "Resolved on {date}" and says who decided and where
+the answer is. An ID that is cited but never defined, the
 classic `OQ-B3` phantom, is a finding, not a typo.
 
 ### Multi-repo projects
@@ -1491,8 +1801,9 @@ it; that is why the raw document sits in Sources too, where a version move
 is a citation touch. A session that reads the wiki at large instead of a
 filed answer pulls an unbounded amount of text into its context; the
 filed-answer rule exists for that. And a public tree over a private wiki
-leaks nothing as long as Sources lines stay one line and a pointer, which
-is what the rule already says.
+leaks nothing as long as each Sources entry stays a pointer (a path, its
+authority, and what it governs and defines), which is what the rule
+already says.
 
 ### Small fixes and small requests on a launched system
 
@@ -1962,7 +2273,9 @@ opens a new campaign.
   keep them reachable. A summary thins at every level; the pointer does not.
   Phase planning reads the node's sources, not just the node spec.
 - **Keep `hard` edges rare.** They are the critical path. Prefer `contract`,
-  `event`, and `shared-model` edges so teams parallelize.
+  `event`, and `shared-model` edges so teams parallelize. A `hard` edge that
+  carries no contract names, in its label, the decision or the ADR that
+  states what it carries.
 - **Plan against frozen governance.** `hsdd/contract/`, `hsdd/adr/`, and
   `hsdd/conventions.md` are read-only during phase planning, even at the root.
   Changes ride the plan's pending-governance section until `hsdd-reconcile`
@@ -1972,7 +2285,8 @@ opens a new campaign.
 - **Materialize ADRs as files, not prose.** A cross-cutting decision belongs in
   `hsdd/adr/{nnn}-{title}.md` with frontmatter (via `hsdd-adr`), so the registry and
   the phase context can find it. A decision internal to one node stays a `D{n}` in
-  that node's spec.
+  that node's spec. So does a node's own choice about its own surface, such
+  as a script name that a sibling reads over a `hard` edge.
 - **Match review depth to risk.** Reserve `full-review` for orchestration,
   business logic, integrations, and security. Let scaffolding be `gate-only`.
 
@@ -1984,6 +2298,54 @@ Upgrades are additive: reinstall the skills, and nothing already written is
 rewritten. Each release's entry in the [changelog](../CHANGELOG.md) has the
 full list of changes. The notes below say what changes for a project in
 flight, newest release first.
+
+### From 0.13.1 to 0.14.0
+
+Reinstall the thirteen skills. No existing document is rewritten, and no
+skill converts a document from the old shape to the new one. The skills
+now write each node spec, phase plan, ADR and contract to be reviewed by an
+engineer, in the shapes this guide shows. A project sees the change in the
+next document a skill writes:
+
+- **Node specs.** A node spec written from now on has the new order of
+  sections and an Overview of labelled items. A touch on an existing spec
+  keeps the sections it has.
+- **Parents.** A new parent has a child-node table and a `## Dependencies`
+  section, and no copy of a child's field block, no edge table and no
+  contract matrix. An existing parent keeps those sections, and the skills
+  keep them true. The scripts read a child's own file first, so both shapes
+  parse.
+- **Sources.** A new root lists its sources as labelled items, in the last
+  section. A root that lists each source on one line keeps that form and
+  its place, and a new entry follows the form the section has.
+- **Facts a sibling needs.** From the next decomposition or graft, a fact
+  that a `hard` edge carries without a contract is a decision or an ADR
+  that the edge names. An existing tree gains such a decision only when a
+  planner emits a `needs from` note.
+- **Phase plans.** New phases have a Scope that is a list. A plan appended
+  to an existing node writes its new phases as lists, and the phases
+  already in the plan keep their Scope. A Size estimate that says
+  "OpenSpec tasks" stays valid. In a new plan, the Depends on column names
+  phases only. An existing cell that names a node is still reported as not
+  parsed, as before.
+- **ADRs and contracts.** The new shapes apply to a new ADR, a new
+  contract or a new version. An existing file changes only when its owning
+  skill edits it for another reason, and then only in the lines it edits.
+- **Open questions.** A new detail subsection is headed with a colon after
+  the id. An existing heading in another form stays.
+- **Phase contexts.** The next switch writes the new shape: the heading
+  `## Node`, one Source line per source document, and the decisions of
+  another node that the phase cites. A context already written is a
+  record and is not rewritten.
+- **Reconcile.** Draining a pending section leaves one stamp line, which
+  states what reconcile did. Nothing else changes for a project.
+- **Unattended runs.** The new step texts apply from the next rendered
+  step. Copy `hsdd/scripts/auto/` again, as after any release.
+
+`hsdd/conventions.md` is not rewritten either. The template's new wording
+reaches only a project whose conventions file is created after the
+upgrade. The [v0.14 specification](../spec/hsdd-spec-v0_14.md), §14.1, has
+the table.
 
 ### From 0.13.0 to 0.13.1
 

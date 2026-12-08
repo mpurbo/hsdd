@@ -4,11 +4,8 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // auth-api@v1 and profile-api@v1 development address; 127.0.0.1, not localhost.
-    proxy: { '/api': { target: 'http://127.0.0.1:3000' } },
+    port: 5173,
+    proxy: { '/api': { target: 'http://localhost:3000' } },
   },
-  test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
-  },
+  test: { environment: 'jsdom' },
 })

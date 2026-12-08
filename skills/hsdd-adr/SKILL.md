@@ -38,12 +38,14 @@ Consequences, never the Context or the alternatives behind them.
 
 | The decision... | Record it as |
 |-----------------|--------------|
-| affects more than one node or contract | ADR (file) |
+| constrains how more than one node or contract is built | ADR (file) |
 | must outlive the node that introduced it | ADR (file) |
 | is internal to one node and dies with it | `D{n}` in that node spec, not a file |
+| is the node's own choice about its own surface, which a sibling reads over a `hard` edge | `D{n}` in that node spec, not a file |
 
 When unsure, prefer `D{n}`. ADRs stay few on purpose; a directory full of ADRs is
-a smell. Promote a `D{n}` to an ADR later if a second node comes to depend on it.
+a smell. Promote a `D{n}` to an ADR later if a second node comes to be
+constrained by it.
 
 An ADR records the *decision*. If the decision also creates an interface between
 nodes (an API, an event schema, a shared type), author that interface separately
@@ -85,8 +87,92 @@ Keep `## Decision` and `## Consequences` clean and self-contained: `hsdd-config`
 injects only those two sections into a phase context. Deliberation belongs in
 `## Context` and `## Alternatives considered`, which are never injected.
 
+**Shape of the sections.** `## Context` is one short paragraph: the
+problem, and the constraint that forces a decision. It may say what the
+answer determines. It does not list the nodes and contracts that the
+decision affects: the frontmatter's `affects` is the one place for them. In
+an unattended run the decision ids follow the paragraph as a list, one per
+item, each saying what it covers.
+
+In `## Decision`:
+
+- A decision with one part is one sentence.
+- A decision with several parts opens with one sentence that names the
+  choice. The parts follow as a numbered list, one rule per item. No item
+  states again what the opening sentence says.
+
+`## Consequences` is a list, one consequence per item.
+
+**A project word is introduced at its first use in `## Decision`,** even
+when `## Context` has introduced it. `hsdd-config` copies Decision and
+Consequences into a phase context without Context, and a reviewer often
+reads the decision alone. This is the one place where the document
+introduces a word twice.
+
 `id`, `status`, `affects`, and `date` are always present. Omit `supersedes` /
 `superseded_by` (and `## Alternatives considered`) when empty.
+
+## Writing for the Reader
+
+Two readers use this document. An agent builds from it. An engineer reviews
+it first, and you write for the engineer. That engineer breaks work into
+tickets by hand, may read English as a second language, and has not read
+this skill, the source documents, or the conversation that produced the
+document. The engineer must understand each line on the first reading, and
+must not read the same fact twice. Short, plain and boring is the goal.
+
+- **State each fact once.** This is a hard rule. A section has no opening
+  paragraph that its list then repeats, and no closing summary. No sentence
+  repeats a field, a table, a diagram or another section. A fact also has
+  one document: a parent names a flow, the child node that owns the screen
+  describes the screen, and the contract states what the API answers. A
+  second place that needs the fact cites its id.
+- **Leave out what the reader already has.** Test each line: does the
+  engineer learn something that ordinary engineering practice does not
+  already tell them? Delete a line that fails the test. Leave out a section
+  that a template marks as conditional when nothing in it passes the test.
+- **Write a fact as a short labelled item.** A thing that the system has,
+  lacks or is limited to needs no verb: "No database.", "Exactly two
+  endpoints (`POST /api/login`, `GET /api/me`).", "Local laptop only."
+  Several facts of one kind go under one label as a nested list.
+- **Write behaviour as a full sentence.** When something acts, or a result
+  depends on a condition, the sentence names who acts, what they do and the
+  condition: "If the app holds no session token, it shows Login." Never
+  shorten that to "no token shows Login". Cases and steps go in a list, one
+  sentence per item. A deliverable or a step starts with its verb: "Create
+  the `web/` package."
+- **Use common words, and introduce the project's own words.** Choose the
+  word an engineer writes in a ticket: "when the backend is unreachable",
+  "use", "because". A word that every engineer knows (database, endpoint,
+  port) needs no introduction. A word that gets its meaning from this
+  project (token, session, slot) says on its first use in the document what
+  it is and where it comes from: "the session token that `POST /api/login`
+  returns". A term of this method (axis, leaf-parent, sizing floor, merge
+  candidate, append mode) appears only where a template puts it: as a field
+  name, a field value or a section heading.
+- **Write an id bare.** In the text an id stands alone: "(US-1)", "D3",
+  "ADR-002". No document carries a list of where its ids are defined,
+  because each kind of id has one place. A decision (`D3`) is defined in the
+  node spec that cites it, a decision of another node carries that node's id
+  (`acme.web D4`), and a phase id carries the id of its node. An ADR is a
+  file in `hsdd/adr/`, and a contract is a file in `hsdd/contract/`.
+  `## Sources` of the root spec names the ids that each source document
+  defines (`US-1`, `AC-2.3`, `RFC §4`).
+
+Before:
+
+> The page has two views and no router: the page is a function of the cart
+> value (an empty cart shows Catalog, a filled cart shows Checkout, except
+> while stock cannot be read: see D3).
+
+After:
+
+> - **Views:** Catalog and Checkout. No router.
+> - **Which view is shown:**
+>   - If the cart is empty, the page shows Catalog.
+>   - If the cart has items, the page shows Checkout.
+>   - If the stock service is unreachable, the page shows Catalog with an
+>     error message (D3, ADR-002).
 
 ## Numbering and Filename
 
@@ -125,12 +211,20 @@ The link between an ADR and what it governs is by id, both ways:
 - The ADR lists every affected node and contract in frontmatter `affects`.
 - Each affected node, phase, and contract lists `Governed by: [ADR-NNN]` in its
   header (the node/phase shape). Add or update these when you author the ADR.
+  In a node or a phase the line stands directly after `Produces`.
 
 Keep both sides consistent: if `affects` names a node, that node's spec must carry
 the matching `Governed by`. Add `Governed by` when the affected node, phase, or
 contract spec is written or updated; if it does not exist yet, the id in `affects`
-is the forward reference until it does. A contract carries the link as the
+is the forward reference until it does. Name each forward reference in the
+run's report. A contract carries the link as the
 front-matter field `governed_by: [ADR-NNN, ...]`.
+
+**The proposal's entry.** When you write an ADR that a node spec proposed,
+reduce the proposal's entry in that spec's `## Decisions` to the id and the
+title: `- **ADR-001: Session model.**` The decision, its status and what it
+affects are then stated in the ADR file and nowhere in the node spec. The
+entry stays as the node's list of the decisions it proposed.
 
 **Amendments.** An in-place change that keeps the decision adds an entry
 `- {YYYY-MM-DD}: {what changed and why}` under `## Amendments` at the end of
@@ -258,7 +352,15 @@ When your arguments contain `--unattended {step}`, you run as step
 - [ ] Frontmatter has `id`, `status`, `affects`, `date`.
 - [ ] The decision is genuinely cross-cutting; a node-local one stayed a `D{n}`.
 - [ ] `## Decision` and `## Consequences` are self-contained (no reliance on Context).
-- [ ] Every id in `affects` carries a matching `Governed by: [ADR-NNN]`.
+- [ ] The text follows Writing for the Reader: each fact once, facts as short
+      labelled items, behaviour as full sentences, the project's own words
+      introduced, and ids bare.
+- [ ] Every id in `affects` that has a file carries the matching link
+      (`Governed by` in a node or a phase, `governed_by` in a contract). An
+      id with no file yet is a forward reference, and the run's report
+      names it.
+- [ ] The entry of this ADR in the node spec that proposed it holds the id
+      and the title only.
 - [ ] A superseding ADR set both `supersedes` and the old ADR's `superseded_by`.
 - [ ] No invented decision was written as `accepted`; an unknown decision is `proposed` with a TODO.
 - [ ] The registry was regenerated.

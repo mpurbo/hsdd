@@ -1,0 +1,20 @@
+{
+  "case": "me-unknown-token",
+  "given": "none",
+  "request": {
+    "method": "GET",
+    "path": "/api/me",
+    "headers": {
+      "authorization": "Bearer AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "UNAUTHORIZED",
+        "message": "Missing, unknown or expired session token."
+      }
+    }
+  }
+}

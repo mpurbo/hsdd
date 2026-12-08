@@ -1,0 +1,24 @@
+{
+  "case": "login-username-not-string",
+  "given": "none",
+  "request": {
+    "method": "POST",
+    "path": "/api/login",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "username": 42,
+      "password": "sunrise-42"
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_FAILED",
+        "message": "Username and password must be non-empty strings."
+      }
+    }
+  }
+}

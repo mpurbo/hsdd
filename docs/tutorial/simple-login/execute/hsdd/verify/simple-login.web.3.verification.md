@@ -1,211 +1,149 @@
-# Verification: simple-login.web.3 · Home screen and the session flow
-
-> Full-review depth. Written at apply, 2026-10-30, from the gate run, the
-> visual check and a fresh-context review. Commands run from the tutorial
-> project root (the directory holding `hsdd/` and `web/`).
+# Verification: simple-login.web.3 - Screens and entry point
 
 ## Commands to run
 
-```bash
-npm --prefix web install          # one-time, fresh checkout
-npm --prefix web run gate         # tsc --noEmit, then vitest run, then vite build
-npm --prefix web test -- src/App.test.tsx src/session/flow.test.ts src/home   # this phase's tests alone
-npm --prefix web run dev -- --host 127.0.0.1 --port 5173 --strictPort         # look at it
+One-time setup in a fresh checkout (Node.js 24 on `PATH`):
+
+```
+cd web && npm install
 ```
 
-This phase produces no contract, so there is no schema replay. It consumes
-profile-api@v1 (and auth-api@v1 for the sign-in step) only through the
-fixtures in `hsdd/contract/fixture/`, which the tests feed to a stubbed
-`fetch`.
+The gate:
+
+```
+cd web && npm run check
+```
+
+The browser check of the phase's Verification line:
+
+```
+cd web && npx vite                 # dev server on http://localhost:5173, proxies /api to :3000
+# the backend on port 3000, started by its own package (simple-login.backend), for steps 4 to 6
+```
+
+1. Open http://localhost:5173 with the backend stopped. Login shows the heading "Sign in", the fields Username and Password (the second masked), the button Sign in (disabled), and an empty line below the button.
+2. Type a username only: Sign in stays disabled. Type a password: it is enabled.
+3. Click Sign in with the backend stopped: nothing on the screen changes (the request gets a 502 from the dev server's proxy).
+4. Start the backend. Sign in as `ayu` / `sunrise-42`: Home shows "Hello, Ayu Lestari" and the rows Username `ayu`, Email `ayu@example.com`, Member since `14 March 2024`, then Sign out.
+5. Reload the page: Home again, with the same rows.
+6. Click Sign out: Login with empty fields and an empty message line; the network panel shows no request.
 
 ## Expected output
 
-- Gate exits 0: `tsc` silent; Vitest `Test Files  9 passed (9)`,
-  `Tests  79 passed (79)`; Vite writes `dist/` (25 modules).
-- This phase's 28 tests:
-  - `src/home/memberSince.test.ts` (8): `2024-03-14` gives
-    `14 March 2024` and `2025-01-09` gives `9 January 2025`. The date is
-    unchanged under `America/Los_Angeles`, `Asia/Jakarta` and
-    `Pacific/Kiritimati`. Unreadable values come back unchanged.
-  - `src/session/flow.test.ts` (12): every transition of the session
-    state machine, and four events that must be ignored.
-  - `src/home/HomeScreen.test.tsx` (3, AC-2.1): `Hello, Ayu Lestari` with
-    Username `ayu`, Email `ayu@example.com` and Member since
-    `14 March 2024` in wireframe order. Budi's own details. Sign out.
-  - `src/App.test.tsx` (6):
-    - Login with nothing stored, and no request.
-    - A stored session plus `me-ayu` gives Home, with
-      `Authorization: Bearer {token}` (AC-2.2).
-    - A stored session plus `me-expired-token` gives Login with
-      `Your session has expired. Please sign in again.`, and the session
-      is cleared (AC-2.3, D1).
-    - A stored session plus an unreachable server gives Login with
-      `Could not reach the server. Please try again.`, and the session is
-      kept.
-    - A stored session plus a server that never answers gives `Loading…`,
-      not Login.
-    - The walk.
-- The walk (the spec's verification line), with `fetch` stubbed by
-  `login-success` and `me-ayu`:
-  - Login, sign in, Home, unmount and re-render (reload), Home, Sign out,
-    Login with no notice.
-  - Exactly one storage write in the whole walk:
-    `simple-login.session` =
-    `{"token":"q8Vn3x…XyQ","expiresAt":"2026-10-29T10:30:00.000Z"}`.
-  - `localStorage` is empty and `document.cookie` is `''`.
-  - The requests are exactly `POST /api/login`, `GET /api/me`,
-    `GET /api/me`, so Sign out sends none (ADR-001).
-- Visual check: Login and Home match the PRD wireframe at 360 px.
+- `npm run check`: `tsc --noEmit` exits 0, then Vitest prints `Test Files  11 passed (11)` and `Tests  92 passed (92)`, with no React `act(...)` warning on stderr. The 92 are the 40 of web.1 and web.2 and 52 new: `text.test.ts` 14, `ui.test.ts` 3, `Login.test.tsx` 15, `Home.test.tsx` 9, `App.test.tsx` 8, `entry.test.ts` 3.
+- Browser steps 1 to 6 as described above. With the backend stopped, the only request after Sign in is `POST /api/login` answered 502.
+
+What a reviewer reads first, in this order:
+- `web/src/Home.tsx`: the effect, its `left` flag and `useEffectEvent` (one read per showing, late answers dropped).
+- `web/src/Login.tsx`: the `active` ref and the `signInText` branch (D3, D5).
+- `web/src/App.tsx`: the `View` ADT and the two ways out of Home.
+- `web/test/App.test.tsx`, the last test: a late `UNAUTHORIZED` after sign-out and a new sign-in.
 
 ## Observed
 
-2026-10-30, Node 24.18.0, npm 11.16.0, macOS.
+2026-12-08, Node.js v24.18.0, macOS. All commands run from the project root's `web/`.
 
-- Gate at 00:46, exit 0. `tsc --noEmit` (TypeScript 7.0.2) silent.
-  Vitest 5.0.5: `Test Files  9 passed (9)`, `Tests  79 passed (79)`.
-  Vite 8.3.5: 25 modules, `dist/assets/index-*.css 1.89 kB`,
-  `dist/assets/index-*.js 225.40 kB` (70.67 kB gzip), `built in 66ms`. The
-  same result at 00:37, before the review; no code changed in between.
-- Red runs, all planned. Each new test file first failed to resolve its
-  module. The five App load tests failed against the placeholder `App`
-  (no `Sign in` heading, no Home, no status, no `Loading…`).
-- The walk passed on its first run, because Task 4 had built what it
-  composes. A mutation check proved it can fail: with `clearSession()`
-  removed from `onSignOut`, it failed with
-  `expected '{"token":"q8Vn3xR2bT0kLw7YcZ1pHs5mJd9…' to be null`. The call
-  was then restored.
-- Visual check at 00:38: the dev server plus headless Chrome with a
-  throwaway profile, pages shown in 360 px iframes.
-  - With no backend and nothing stored, the real app shows Login as in
-    web.2.
-  - Home was rendered through a temporary preview entry. A script
-    generated its data module from the `me-ayu` and `login-success`
-    fixtures, so no values were hand-copied. It shows `Hello, Ayu Lestari`,
-    then Username / Email / Member since as a two-column list
-    (`14 March 2024`), then an outlined `Sign out`, matching the wireframe.
-  - With the `login-success` session stored and no backend, the real app
-    showed `Loading…`, then Login with
-    `Could not reach the server. Please try again.` The Vite log shows two
-    `http proxy error: /api/me` lines. That is React StrictMode's dev-only
-    double effect, and the first result is dropped by the effect's
-    `cancelled` flag.
-  - The preview files were deleted afterwards.
-- Governance freeze: every `hsdd/` and `hsdd-context/` input is
-  byte-identical to its source. The only files added under `hsdd/` are the
-  three web verification docs.
-- Design decisions and their rationale, beyond the plan's design notes:
-  - **`unavailable` on the load check keeps the stored session and shows
-    Login with the network message.** This departs from the node
-    Overview's "no token shows Login, a token shows Home" (RFC §6), because
-    Login is on screen while a token is stored. Two alternatives were
-    rejected:
-    - Clearing the session would sign the user out over a network blip.
-      In this demo the usual cause of "server down" is a backend restart,
-      which invalidates every token (ADR-001). With the token kept, the
-      next reload shows the accurate expiry message rather than a bare
-      Login.
-    - A retry view would add a screen the PRD wireframe does not have.
+### Gate
 
-    See Learnings.
-  - **After a sign-in the app goes through `checking` (one `GET /api/me`),
-    because Home needs `displayName`.** Two visible costs: a brief
-    `Loading…` between Login and Home, and if that GET fails, Login
-    remounts and the typed username is lost. Two alternatives were
-    rejected:
-    - Keeping Login busy until the profile arrives would break the rule,
-      carried from the web.2 review, that `onSignedIn` is synchronous.
-    - Delaying the `Loading…` line would add a timer.
-  - **Stale responses are guarded twice.** The effect's `cancelled` flag
-    drops a result that arrives after cleanup. This covers StrictMode's
-    re-mount, where the stale result arrives while the state is still
-    `checking` for the same token. The flag is verified by inspection and
-    by the dev log above, not by a test. The reducer also ignores events
-    that do not fit the state, and `flow.test.ts` pins that. The reducer
-    guard is defence in depth for an interleaving the UI cannot produce
-    yet: no fetch is in flight on Home.
-  - **`formatMemberSince` builds no `Date`.** A `Date`-based formatter gives
-    `13 March 2024` under `America/Los_Angeles`; the reviewer confirmed
-    that the time-zone test catches it.
-  - **Deviation from plan Task 4.** The reducer uses a lazy initialiser,
-    `useReducer(next, null, () => initialState(loadSession()))`, so storage
-    is read once per mount. The plan's form would read it on every render.
-- Final review (fresh context, full-review tier) returned 0 Critical,
-  0 Important and 7 Minor. Three were about what this doc must state, and
-  they are stated above and under Outstanding. The other four (a TZ
-  restore in a test, Review Focus 1 and 2 tested in halves, reducer
-  exhaustiveness, nits) are listed for the reviewer; no code changed.
+`cd web && npm run check`, exit 0:
+
+```
+> simple-login-web@0.0.0 check
+> tsc --noEmit && vitest run
+
+ RUN  v5.1.2 {repository}/web
+
+ Test Files  11 passed (11)
+      Tests  92 passed (92)
+   Start at  13:08:47
+   Duration  1.38s (environment 78%, import 10%, tests 10%, transform 1%)
+```
+
+A search of the full output for `warning` and `not wrapped in act` found nothing.
+
+### Red steps, and the mutants for tests that could not fail first
+
+No behavior of this phase existed in web.1 or web.2, so every red step ran against the tree before the phase's code. Where a test passed at red because it asserts that nothing happens, a named mutant of the final code was run to show the test can fail. Each mutant was reverted and the file re-run green.
+
+| Task | Red run | Mutants run after green, and the tests that failed |
+|------|---------|----------------------------------------------------|
+| 1 `text.ts` | `Failed to resolve import "../src/text.ts"` | day read through `new Date(date).getDate()`: "no time zone shifts the day (Pacific/Pago_Pago)" |
+| 2 `test/ui.ts` | `Failed to resolve import "./ui.ts"` | none needed |
+| 3 Login structure | `Failed to resolve import "../src/Login.tsx"` | an `if (!ready) return` guard in `onSubmit`, removed: no test failed, see What changed from the plan |
+| 4 Login results | 5 failed, 9 passed: the 3 tests that assert "nothing changes" passed at red | M1 `active` check removed: "an answer that arrives after Login is left changes nothing". M2 `UNAVAILABLE` clears the line: the two "keeps" tests. M3 `UNAVAILABLE` gets a text: all three `UNAVAILABLE` tests. M9 `client.signIn(username, password.trim())`: "the password is sent exactly as typed, spaces included" (test added after review; run against M9 first, then against the restored file) |
+| 5 Home | `Failed to resolve import "../src/Home.tsx"` | M4 `left` flag removed: the late-answer test. M5 `onExpired` used directly with `[client, token, onExpired]` as deps: "one profile read per showing" and "the onExpired of the latest render". M6 every error calls `onExpired`: the `UNAVAILABLE` test |
+| 6 App | `Failed to resolve import "../src/App.tsx"` | M4 again: "a late UNAUTHORIZED from a Home already left does not touch a new session" |
+| 7 Entry point | `Failed to resolve import "../src/main.tsx"` | M7 `createApiClient('http://localhost:3000')`: the D1 test. M8 `<StrictMode>` around App: the D1 test, through a `stubFetch` mismatch on the second read |
+
+### Headless browser check, no backend
+
+Nothing listened on port 3000 (checked with `lsof`). `npx vite --strictPort` in `web/`, then the installed Google Chrome in headless mode, driven over the DevTools protocol by a scratch script that uses Node.js 24's built-in `WebSocket` (no dependency added, script not committed). Clicks were real mouse events and typing was `Input.insertText`. Result on the final tree:
+
+```
+login, as loaded: {"text":"Sign in\nUsernamePasswordSign in","headings":["Sign in"],"inputs":[{"label":"Username","type":"text","value":""},{"label":"Password","type":"password","value":""}],"buttons":[{"text":"Sign in","disabled":true}],"status":"","statusFollowsButton":true}
+button disabled with only a username: true
+login, filled, before Sign in: {... "inputs":[{"label":"Username","type":"text","value":"ayu"},{"label":"Password","type":"password","value":"sunrise-42"}],"buttons":[{"text":"Sign in","disabled":false}],"status":"","statusFollowsButton":true}
+requests after Sign in: ["502 /api/login"]
+screen unchanged after Sign in: true
+requests after reload with a token: ["502 /api/me"]
+home, read UNAVAILABLE: {"text":"Sign out","headings":[],"inputs":[],"buttons":[{"text":"Sign out","disabled":false}],"status":null,"statusFollowsButton":false}
+after Sign out: {"text":"Sign in\nUsernamePasswordSign in", ... all values "", "disabled":true, "status":""}
+token after Sign out: null
+requests after Sign out: []
+console errors: []
+```
+
+"Screen unchanged" compares two snapshots as strings: visible text, headings, each input's label, type and value, each button's text and disabled state, and the message line, taken before the click and 1.5 seconds after it. Beyond the Verification line, the same run showed D5 on Home (a saved token, a 502 profile read, only Sign out) and AC-3.1 (Sign out forgets the token, empty Login, no request).
+
+### Design rationale
+
+1. **Pure core in `web/src/text.ts`.** The error text by code (D3), the expired-session text and the date format are plain functions with no React, so their tests need no DOM. `signInText` returns `undefined` for `UNAVAILABLE`, and that `undefined` is how Login knows to leave the line alone (D5). The type `SignInCode` makes the map total: a new code in `types.ts` fails `tsc` until it has a text.
+2. **`formatMemberSince` never builds a `Date`.** It reads year, month and day from the string's own digits, so no time zone can shift the day (the Scope's rule), and the test sets `TZ` to UTC-11 and UTC+14 to pin it. The day has no leading zero ("5 March 2024"); the Scope's one example, "14 March 2024", does not settle that, and this is the usual form of that date style. A string that is not `YYYY-MM-DD` with a month from 01 to 12 is shown unchanged: `api.ts` checks only that `memberSince` is a string, and showing the raw value is better than "undefined" or a wrong date. The day is not range-checked (`2024-02-31` would print "31 February 2024"); the contract fixes the format and the backend writes real dates.
+3. **`App` owns one `View` ADT and is the only writer of `sessionStorage`.** `View` is `{ screen: 'login'; notice: string } | { screen: 'home'; token: string }`, so a state with a token on Login or a notice on Home cannot be written. Login and Home report outcomes by callback (`onSignedIn`, `onSignOut`, `onExpired`) and never touch storage. The alternative, Home calling `forgetToken` itself, would put the storage rule in two places. The initial view is read lazily from `readToken()` once, which is what makes a reload keep Home (AC-2.2).
+4. **The expired-session text is Login's starting notice, not a separate screen state.** `notice` seeds the message line; a later sign-in result replaces it like any other text, and `UNAVAILABLE` keeps it (D5, tested).
+5. **Late answers are dropped where they arrive.** Home's read runs in an effect, so the flag is effect-local (`left`, set in the cleanup). Login's sign-in starts in an event handler, so its flag is a mount-scoped ref (`active`). Without Home's flag, the hazard is real, not cosmetic: after Sign out and a new sign-in, the old read's `UNAUTHORIZED` would forget the new token. The App test of Review Focus 1 pins exactly that, and mutant M4 fails it.
+6. **`useEffectEvent` for `onExpired`.** App passes new arrow functions on every render. With `onExpired` in the effect's dependencies, every re-render of App would start another profile read (mutant M5); without it, the effect would call the callback of the first render. `useEffectEvent` (stable since React 19.2; 19.3.1 is installed) gives the effect the latest callback while the dependencies stay `[client, token]`, so Home reads once per showing (D4). The alternatives, `useCallback` in App or a ref written during render, either move a correctness rule into the caller or rely on a pattern React's documentation discourages.
+7. **No submit guard in Login.** The plan had `onSubmit` return early when a field is empty. Mutant testing showed no test could tell the guard was there: HTML forbids implicit submission (Enter in a field) when the form's default button is disabled, and jsdom and Chrome both follow that. The guard was removed and a test pins the behavior that matters (Enter with an empty password sends nothing). D3's `VALIDATION_FAILED` text stays for the case the Scope names, a sign-in that somehow passes with an empty value.
+8. **Sign in is not disabled while a sign-in is pending.** A double click sends two sign-ins, and both succeed with different tokens (G4). App keeps one of the two tokens, normally the first: an answer that arrives after React has committed Login's unmount is dropped by the `active` ref (mutant M1 test), and an answer that arrives before that commit goes through `onSignedIn`, which writes storage and the view together. Either way the other session is never stored, and storage and Home always hold the same token. The button stays enabled because the cost is small, at most one extra session that is never stored and stays valid until it expires, which ADR-001's consequences already accept for a signed-out token, and because the late-answer guard keeps App consistent for every order of answers.
+9. **Fields after a failed sign-in.** The Scope says Login keeps its fields for `UNAVAILABLE`; it is silent for `INVALID_CREDENTIALS` and `VALIDATION_FAILED`. Login keeps them in every case (tested for `INVALID_CREDENTIALS`), so the user can fix one character. The message line changes only on a sign-in result, not on typing. Both are recorded as a Learning.
+10. **Markup.** The message line is a `<p role="status">` that is always rendered, empty when there is no message: the line has a fixed place below the button, and `status` is a polite live region, so a screen reader announces an error without moving focus. Home's rows are a `<dl>` (term and definition roles), rendered only once the profile is there, together with the heading; Sign out is always rendered (D4, D5).
+11. **No `StrictMode` in `main.tsx`.** In development `StrictMode` runs effects twice, which would send two profile reads for one showing and make the network panel contradict D4 during the browser check. Mutant M8 shows the double read. The trade-off is losing StrictMode's development warnings for this small app.
+12. **No `key` on Home.** The plan gave Home `key={token}`. App never goes from Home to Home, so no test could reach the key; it was removed for the same reason as the submit guard.
+13. **Test helpers in `web/test/ui.ts`.** `recording(client)` wraps the real client and lets a test await, inside `act`, every call a screen made, instead of polling. `holdFirst(stub)` passes each request to `stubFetch` at once, so the fixtures are matched in send order, and holds back only the first answer, which is how the late-answer tests arrange "the answer arrives after the screen is left". The file also registers Testing Library's `cleanup` and clears `sessionStorage` after each test, because Vitest globals are off and Testing Library cannot register its own cleanup.
+14. **Fixtures (ADR-003).** Every answer comes from `stubFetch` or from a fixture's `response` served directly. Two cases are served directly: `me-expired-token`, because `stubFetch` cannot replay `expired-session:*` (as in web.2), and `login-empty-username`'s answer, because the screen cannot send an empty value. The only hand-written failures are rejected `fetch` calls, which are not answers of `login-api@v1`. The exact-values rule is proved on the username side by `login-username-spaces` (username `"ayu "`), where `stubFetch` compares the sent body with the fixture's. No fixture has a password with spaces, so the password side is proved by a fake `ApiClient` that records the `signIn` call: a D1 result, not a `login-api@v1` payload, so ADR-003 holds.
+15. **`index.html`.** The title "Simple Login" is not in the Scope; it is a placeholder for the browser tab.
+
+### What changed from the plan
+
+- Task 3 sends the sign-in request (its Enter test needs one); Task 4 then adds result handling, so Task 4's red was "results not handled" (5 failed) rather than "no request sent". The plan was amended.
+- The submit guard (Task 3) and the `key` on Home (Task 6) were removed, as in rationale 7 and 12. The plan was amended.
+- Three test defects were fixed before their first run: a Home test that re-rendered with a new client (which should start a new read), a malformed `within(...)` query in the budi test, and an App helper whose `settle()` would have waited forever on the held read in the Review Focus 1 test.
 
 ## Outstanding
 
-- The walk against the real backend has not been run: by design, the
-  backend never runs in this node. What it takes: start the backend on
-  `127.0.0.1:3000` and walk the app in a browser (sign in as `ayu` /
-  `sunrise-42`, reload, Sign out), which is the integration node's job.
-- A screen-reader pass is still open. It was carried from
-  simple-login.web.2 and is now due, because web.3 mounts Login with the
-  `role="status"` notice already present. Live regions inserted together
-  with their content are often not announced, so a VoiceOver user may not
-  hear `Your session has expired. Please sign in again.` on arrival. What
-  it takes: VoiceOver on `npm --prefix web run dev` with an expired stored
-  session. If it is not announced, the fix belongs in `LoginScreen`:
-  render the region empty and fill it after mount, or move focus to the
-  message.
-- The effect's `cancelled` flag is verified by inspection and the StrictMode
-  dev log only (see Observed). What it takes to pin it: an App test under
-  `<StrictMode>` whose first `GET /api/me` answers after the second.
+- **Browser check, the part that needs the running backend** (steps 4 to 6 of Commands to run): `ayu` signs in and Home shows "Hello, Ayu Lestari" with the rows Username `ayu`, Email `ayu@example.com` and Member since `14 March 2024`; a reload keeps Home; Sign out returns to an empty Login. simple-login.backend had shipped no running service when this phase was built. The Home screen with a profile has not been seen in a browser; it is covered in jsdom by `Home.test.tsx`, `App.test.tsx` and `entry.test.ts`. To verify: start the backend on port 3000 and `npx vite` in `web/`, then follow steps 4 to 6.
+- Verified in this environment, so not outstanding: steps 1 to 3 (Login renders its heading, fields, button and empty line; the disabled rule; Sign in with no backend changes nothing), and additionally D5 on Home and Sign out with no request, through the headless run above.
 
 ## Learnings
 
-- The node spec is silent on a network failure during the load check. D1
-  covers only the 401, and D3 gives the copy but not what happens to the
-  stored session. The Overview's "no token shows Login, a token shows Home"
-  cannot hold in this case: Home has no profile to show. This phase keeps
-  the session and shows Login with the D3 network message (rationale in
-  Observed). spec-updated (D1 or D3 in hsdd/spec/simple-login.web.md: a
-  network failure on the load check keeps the stored session and shows
-  Login with the D3 network message; the Overview sentence gains that
-  exception)
-- auth-api@v1 limits the username to "1 to 64 characters" without saying
-  what a character is. The form's `maxLength` counts UTF-16 code units; the
-  web.2 review raised this from the contract text alone. The two readings
-  differ only for characters outside the Basic Multilingual Plane, such as
-  emoji. dropped (moot without sign-up: both built-in usernames are ASCII;
-  revisit if accounts become user-created)
+- The node spec is silent on two Login behaviors that a person meets at once: whether Login keeps its fields after `INVALID_CREDENTIALS` or `VALIDATION_FAILED` (the Scope says so only for `UNAVAILABLE`), and whether typing clears the message line. This phase keeps the fields and changes the line only on a sign-in result (rationale 9). Proposed addition to web D3, one sentence: "After a failed sign-in, Login keeps both fields as typed, and its message line changes only when a sign-in ends with `INVALID_CREDENTIALS` or `VALIDATION_FAILED`." The node spec has not changed. spec-updated (the sentence was added to D3 in `hsdd/spec/simple-login.web.md` at the gate; it records the behaviour the code and its tests already have and changes no phase)
+- A double click on Sign in starts two sessions, and the second token is never stored, so it lives on the backend until it expires (rationale 8). dropped (at most one extra session that is never stored, the exposure ADR-001's consequences already accept for a signed-out token; storage and Home stay consistent for every order of answers)
+- The contract fixes `memberSince` as `YYYY-MM-DD`, and D1 says an answer that `login-api@v1` does not describe becomes `UNAVAILABLE`. The client of simple-login.web.2 (`web/src/api.ts`) checks only that the field is a string, so today Home's raw-string fallback in `formatMemberSince` is the only defence: a malformed date is shown on Home instead of the Sign-out-only view of D5. The fix belongs in that client, as an appended phase of simple-login.web that makes `fetchProfile` answer `UNAVAILABLE` for a `memberSince` that is not `YYYY-MM-DD`; after it, the fallback cannot be reached. `formatMemberSince` also does not range-check the day: `2024-03-00` prints "0 March 2024". This phase leaves `web/src/api.ts` unchanged because it belongs to a shipped phase. dropped (not done in this run; if the owner wants it, it is an appended phase of simple-login.web that makes the client of simple-login.web.2 answer `UNAVAILABLE` for a `memberSince` that is not `YYYY-MM-DD`, which would also cover the day range)
 
 ## Metrics
 
-- Agent wall-clock: 00:31 to 00:47 (2026-10-30), about 16 minutes,
-  including about 8 minutes waiting on the fresh-context reviewer.
-- Gate failures before green: 0 (2 gate runs, both exit 0). Unplanned red
-  runs: 0. The walk's mutation check was planned (plan Task 5, Step 2).
-- Tokens: the final reviewer used 133,222 (as the harness reported). The
-  implementer's usage was not reported.
-- Product vs process: product 456 lines added and 9 removed across 11
-  files. That is 245 lines of app source (including 70 of CSS) and 211 of
-  tests, against the phase estimate of ~5 files and ~300 lines. Process:
-  the plan, 367 lines, and this doc, 203 lines.
-- Phase totals for the web lane (web.1 to web.3): 79 tests in 9 files;
-  three fresh-context reviews raised 2 Important findings (web.1's missing
-  request timeout, re-graded from Minor; web.2's phone autocapitalization),
-  both fixed test-first.
+- Gate failures before green: 0 (the gate was first run after Task 7 and passed; it was run again after the `key` removal and after the review fixes, and passed each time).
+- Red runs: 7, one per test-first task, all failing for the expected reason. Named mutants: 10 killed (M1 to M9 and the `Date` mutant), 1 survived (the submit guard, then removed).
+- Product diff: 189 lines of source (`text.ts` 26, `Login.tsx` 55, `Home.tsx` 51, `App.tsx` 38, `main.tsx` 7, `index.html` 12) and 593 lines of test, by `wc -l`. Process artifacts: the plan and this doc.
+- Agent and review wall-clock, and tokens: not reported by this harness.
 
 ## Sign-off
-- Reviewer / date: Claude as owner proxy (the owner was unavailable), 2026-10-30
-- Review tier applied: full-review: App.tsx and session/flow.ts read in full, the rest with the
-  phase's fresh reviewer's findings; gate re-run green (79/79)
-- Disposition of each Outstanding item: real-backend walk: deferred to simple-login.integration.1
-  (its browser suite walks every AC against the real service); screen-reader pass: waived (no
-  assistive technology here; listed for the owner); the effect's `cancelled` flag: waived (the
-  pure flow also ignores events that do not fit the current state, a second guard against a stale
-  answer)
-- Disposition of each Learning: (1) spec-updated, applied at this gate: D5 in
-  hsdd/spec/simple-login.web.md, and the Overview sentence gained its exception; (2) dropped as
-  proposed, but superseded at this gate: the backend's final review met the same ambiguity from
-  the other side, so auth-api@v1 now defines a character as a code point (a compatible
-  clarification through hsdd-contract, still v1). The form's `maxLength` counts UTF-16 units, so
-  it is stricter than the contract for emoji; moot while accounts are built in
-
-> The review gate is not passed while an Outstanding item or a Learning
-> lacks a disposition. Dispositions execute at the root through the owning
-> skill (hsdd-contract, hsdd-adr, a node-spec edit), by the human running
-> the gate.
+- Reviewer / date: Claude for the owner (delegated), 2026-12-08
+- Review tier applied: full-review; a second agent read the whole diff before the commit; its findings were applied by the builder
+- Disposition of each Outstanding item:
+  - Browser check with the running backend, steps 4 to 6: verified (done in simple-login.integration.1: `hsdd/verify/simple-login.integration.1.verification.md`, Observed, section "`npm run dev`, the run against it, the browser, Ctrl-C", paragraph "Browser check", against the real backend behind Vite's `/api` proxy)
+  - Steps 1 to 3, D5 on Home and Sign out with no request: verified (the headless run under Observed, "Headless browser check, no backend")
+- Disposition of each Learning:
+  - One sentence for D3 on fields and the message line after a failed sign-in: spec-updated (the sentence was added to D3 in `hsdd/spec/simple-login.web.md` at the gate; it records the behaviour the code and its tests already have and changes no phase)
+  - A double click on Sign in starts two sessions: dropped (at most one extra session that is never stored, the exposure ADR-001's consequences already accept for a signed-out token; storage and Home stay consistent for every order of answers)
+  - `memberSince` checked only as a string by the client: dropped (not done in this run; if the owner wants it, it is an appended phase of simple-login.web that makes the client of simple-login.web.2 answer `UNAVAILABLE` for a `memberSince` that is not `YYYY-MM-DD`, which would also cover the day range)

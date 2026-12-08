@@ -1,0 +1,20 @@
+{
+  "case": "me-200",
+  "guarantees": ["G2"],
+  "given": "active-session",
+  "request": {
+    "method": "GET",
+    "path": "/api/me",
+    "headers": { "Authorization": "Bearer J07sNC4Jk3ZnEQG2u6sZi6WOWqpG4bJThNwmYF1k-g4" }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "u1",
+      "username": "ayu",
+      "displayName": "Ayu Lestari",
+      "email": "ayu@example.com",
+      "memberSince": "2024-03-14"
+    }
+  }
+}
