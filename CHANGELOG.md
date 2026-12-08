@@ -5,7 +5,9 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.14.0] - 2026-12-08
+## [Unreleased]
+
+## [0.14.0] - Unreleased
 
 Documents an engineer can read. Reviewers of generated specs, phase plans
 and phase contexts reported statements of the obvious, compressed sentences,
@@ -13,7 +15,7 @@ references that did not say where they were defined, words of the method in
 the text, and a phase's Scope written as one block. The skills said what a
 document must contain and never said who reads it, and the templates asked
 for the same fact in several places. This release names the reader, says
-where each fact is stated once, and changes four templates. No script reads
+where each fact is stated once, and changes the templates to match. No script reads
 differently.
 
 Specification: `spec/hsdd-spec-v0_14.md`, a delta; read it with v0.10.2,
