@@ -404,8 +404,9 @@ test: **would the rule exist if the node had made no choice?**
   "If `POST /api/login` answers 401, Login shows 'Incorrect username or
   password.' (AC-1.2)".
 - **No: a decision `D{n}`.** The rule is a choice that the sources leave
-  open, or one that the node settled among alternatives: a stack, where a
-  value is stored, an answer to a case the PRD does not state. The entry
+  open, or one that the node settled among alternatives: a stack that no
+  source fixes, where a value is stored, an answer to a case the PRD does
+  not state. The entry
   states its rule in full, with any text it takes from a source document,
   because `hsdd-config` copies the entry into phase contexts, which do not
   carry the sources.
@@ -456,7 +457,8 @@ id still resolves, and the atlas shows which nodes are active.
 `## Decisions` holds node decisions and, in the node that proposed them,
 ADRs.
 
-- A node decision is `- **D{n}: {Title}.** {the rule, in full}`.
+- A node decision is `- **D{n}: {Title}.** {the rule, in full}`. A rule
+  with several parts is a nested list under the entry.
 - An ADR that the node proposes and that has no file yet is one entry: the
   id, a title, and one or two sentences on what must be decided and why it
   spans more than one node. When the owner has already decided it, the
@@ -1208,7 +1210,10 @@ states the rule is named; this list says where the text goes.
   Touch paragraph reads as §12.1 gives it. In graft mode an edge of the
   new child that carries no contract names its decision or ADR, and when
   an existing sibling provides the fact, a Touch on that sibling adds the
-  decision (§5.2). One paragraph after the Citation touch list states the
+  decision (§5.2). An integration node also gets a `hard` edge to a
+  sibling that produces no contract when it runs that sibling's code, and
+  a pair that has both a contract and a `hard` dependency has two edges
+  in the diagram. One paragraph after the Citation touch list states the
   Defines line of §4.8; the list itself is shared with `hsdd-adr` and
   `hsdd-contract`, stays as v0.11.0 §12.4 gives it, and its "embedded
   summary" is the embedded child block of chapter 2. New quality gates:

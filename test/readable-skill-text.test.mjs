@@ -562,6 +562,9 @@ test("hsdd-spec keeps an interface's answers out of decisions and leaves Governe
   assert.ok(s.includes("This skill writes no `Governed by` line for an ADR that has no file."), "Governed by");
   assert.ok(s.includes("When the owner has already decided it, the first sentence states the decision."), "an accepted proposal");
   assert.ok(s.includes("keep the rules and shorten the other items"), "the count and the required rules");
+  assert.ok(s.includes("A rule with several parts is a nested list under the entry."), "a decision with parts");
+  assert.ok(s.includes("a stack that no source fixes"), "a stack that a source fixes is not a decision");
+  assert.ok(s.includes("the pair has two edges in the diagram: the `contract` edge and the `hard` edge"), "two edges for one pair");
 });
 
 test("the phase context's node section is headed Node, and its Goal takes a list Scope", () => {

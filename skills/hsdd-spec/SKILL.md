@@ -149,7 +149,10 @@ intermediate internal node (a "feature") rather than forcing a fixed tier.
    producing sibling; its phases replay contract fixtures against live
    components and run end-to-end slices of the primary flows, and default to
    `full-review`. Because its edges are `hard`, the DAG schedules it after
-   the producers ship. A tree that is one leaf-parent needs none; its final
+   the producers ship. It also gets a `hard` edge to a sibling that produces
+   no contract when it runs that sibling's code. When it consumes the
+   contract of a sibling that it also runs, the pair has two edges in the
+   diagram: the `contract` edge and the `hard` edge. A tree that is one leaf-parent needs none; its final
    composition phase already covers it. An integration node spanning two
    teams' outputs still has exactly one owning team: whoever owns the
    composed, user-facing behavior.
@@ -499,7 +502,8 @@ rule keeps the sections it has: keep them true when you touch it, add none
 of them to it or to a new parent, and never convert it to the new shape.
 
 **Entries of `## Decisions`.** A node decision is
-`- **D{n}: {Title}.** {the rule, in full}`. An ADR that this node proposes
+`- **D{n}: {Title}.** {the rule, in full}`. A rule with several parts is a
+nested list under the entry. An ADR that this node proposes
 and that has no file yet is one entry: the id, a title, and one or two
 sentences on what must be decided and why it spans more than one node.
 When the owner has already decided it, the first sentence states the
@@ -517,8 +521,9 @@ exist if the node had made no choice?
   `POST /api/login` answers 401, Login shows 'Incorrect username or
   password.' (AC-1.2)".
 - **No: a decision `D{n}`.** The rule is a choice that the sources leave
-  open, or one that the node settled among alternatives: a stack, where a
-  value is stored, an answer to a case that the PRD does not state.
+  open, or one that the node settled among alternatives: a stack that no
+  source fixes, where a value is stored, an answer to a case that the PRD
+  does not state.
 
 One kind of rule goes in neither section. What an interface answers (a
 status, a field and its type, an error code) is stated by its contract. When
