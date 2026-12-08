@@ -129,7 +129,9 @@ summary table do not depend on it.
 
 `single-team` (default) or `multi-team`. Under `multi-team`, every node
 whose owning team differs from its parent's records `- **Team:**` in its
-spec; an integration node names exactly one owning team.
+spec; an integration node names exactly one owning team. A parent whose
+children belong to several teams has no `Team` line: the Team column of
+its child-node table names them.
 
 ## Contracts
 `hsdd/contract/INDEX.md` (generated) is the single index of established contracts.

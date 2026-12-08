@@ -258,8 +258,8 @@ test("hsdd-spec heads an open question's detail with a colon and says how a ques
   has(oq, "then one `### {ID}: {title}` detail subsection per entry, with a colon, as a node, a phase and an ADR are headed");
   has(oq, "An existing heading in another form stays.");
   has(oq, "**Marking a question resolved.** The row's Status becomes `RESOLVED (date)`, its Waits on cell names the artifact that holds the answer, and the detail subsection gains one paragraph that opens \"Resolved on {date}\" and says who decided and where the answer is. The answer itself is stated in the artifact only.");
-  assert.ok(!SPEC_SKILL.includes("### {ID} —"), "the dash form");
-  assert.ok(!SPEC_SKILL.includes("informative only —"), "the dash in the informative mark");
+  assert.ok(!SPEC_SKILL.includes("### {ID} \u2014"), "the dash form");
+  assert.ok(!SPEC_SKILL.includes("informative only \u2014"), "the dash in the informative mark");
   has(SPEC_SKILL, "with a table row and a `### {ID}: {title}` detail subsection");
   has(SPEC_SKILL, "marked in the root `## Sources` as \"informative only, not decomposed\", with a reason.");
 });
@@ -341,7 +341,7 @@ test("hsdd-phase-plan's summary table uses full ids and none, and Depends on nam
   assert.equal(rows.length, 2, "two example rows with full dotted ids");
   assert.equal(rows[0].split("|")[5].trim(), "none");
   assert.equal(rows[1].split("|")[5].trim(), "acme.web.1");
-  assert.ok(!table.includes("—"), "an em dash in the section");
+  assert.ok(!table.includes("\u2014"), "an em dash in the section");
   for (const s of [
     "The Phase, Depends on and Collides with columns use the id form of the phase section headings. Write the full dotted id",
     "A plan that already uses the short form keeps it, and append mode keeps the form that the plan has.",
@@ -547,6 +547,7 @@ test("the conventions template says tasks, marks what holds under openspec only,
   assert.ok(c.includes("\n- **`openspec/config.yaml` is ephemeral working state (coding method `openspec` only).** "), "the ephemeral config.yaml");
   assert.ok(c.includes("\n- **Capability naming (coding method `openspec` only).** "), "capability naming");
   assert.equal(c.split("(coding method `openspec` only)").length - 1, 3, "three marks");
+  assert.ok(c.replace(/\s+/g, " ").includes("A parent whose children belong to several teams has no `Team` line: the Team column of its child-node table names them."), "the Teams paragraph");
   assert.ok(c.includes("\n### Execution protocol (per-phase coding cycles)\n"), "the protocol's heading");
   assert.ok(c.includes("Obra's superpowers (github.com/obra/superpowers), wired into the coding method by hsdd-config:"), "the companion-skills line");
   has(c, "contracts, and the decision that a `hard` edge names, are the only inter-node knowledge.");

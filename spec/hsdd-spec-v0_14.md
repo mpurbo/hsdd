@@ -715,7 +715,11 @@ that names the ordering policy says that the node has one phase and why.
   `phase_ids: final`. A node id is never written there: the plan extractor
   reads the cell as a list of phases and reports anything else as not
   parsed.
-- An empty cell reads `none`.
+- An empty cell reads `none`. A cell that holds the dash of the earlier
+  template stays valid and is read as empty.
+- The far end of a dashed edge is labelled with the other node's id, or
+  with the id of its producing phase when `produced_by` gives it with
+  `phase_ids: final`.
 - The graph stands under the heading `### Phase dependency graph`, the last
   subsection of `## Phase Plan`, after the last phase section. The
   published plans already have it there. Append mode adds phase sections
@@ -1189,9 +1193,16 @@ states the rule is named; this list says where the text goes.
   sections table and the Overview (§4.2, §4.3). The test of §4.4. The
   entry of a proposed ADR (§4.6). The heading of an open question (§4.7),
   in the Open Questions section and in the quality gate, with the
-  informative mark written "informative only, not decomposed". Graft mode
-  and Retiring a Node name the child-node table, and the Touch paragraph
-  reads as §12.1 gives it. New quality gates:
+  informative mark written "informative only, not decomposed", and with
+  the form of the resolved mark (§8.5), since a routed `spec-touch` writes
+  it. Graft mode and Retiring a Node name the child-node table, and the
+  Touch paragraph reads as §12.1 gives it. In graft mode an edge of the
+  new child that carries no contract names its decision or ADR, and when
+  an existing sibling provides the fact, a Touch on that sibling adds the
+  decision (§5.2). One paragraph after the Citation touch list states the
+  Defines line of §4.8; the list itself is shared with `hsdd-adr` and
+  `hsdd-contract`, stays as v0.11.0 §12.4 gives it, and its "embedded
+  summary" is the embedded child block of chapter 2. New quality gates:
   the diagram matches the table; an edge without a contract names its
   decision or ADR; a new parent holds no embedded child block, edge table
   or contract matrix; `## Sources` is last and names the ids. The
@@ -1202,10 +1213,13 @@ states the rule is named; this list says where the text goes.
   under that method: the ephemeral `config.yaml` and capability naming.
   The protocol's own heading reads "(per-phase coding cycles)", and the
   companion-skills line reads "wired into the coding method by
-  hsdd-config". In the parallel development protocol, "contracts are the
-  only inter-node knowledge" gains "and the decision that a `hard` edge
-  names" (§5.1), and the entry types gain the `needs from` form of a note
-  (§5.4). A conventions file already in a project is not rewritten.
+  hsdd-config". In the parallel development protocol the last clause reads
+  "contracts, and the decision that a `hard` edge names, are the only
+  inter-node knowledge" (§5.1), and the entry types gain the `needs from`
+  form of a note (§5.4). The `## Teams` paragraph gains "A parent whose
+  children belong to several teams has no `Team` line: the Team column of
+  its child-node table names them." (§4.1). A conventions file already in a
+  project is not rewritten.
 - **`hsdd-phase-plan`.** The section of §3.2 and its gate. Process step 2
   and the sibling-isolation paragraph read the parent's `## Dependencies`
   and the decisions that the node's edges name (§5.3). The unattended rows
@@ -1220,18 +1234,22 @@ states the rule is named; this list says where the text goes.
   how more than one node or contract is built", and a row is added: "is the
   node's own choice about its own surface, which a sibling reads over a
   `hard` edge" is a `D{n}` in that node spec. The sentence on promoting a
-  `D{n}` reads "if a second node comes to be constrained by it".
+  `D{n}` reads "if a second node comes to be constrained by it". The skill
+  writes `Governed by` directly after `Produces` (§4.1), and a gate holds
+  the reduced entry of §7.3.
 - **`hsdd-contract`.** The section of §3.2 and its gate. The Versioning and
   Validation templates (§8.1, §8.2), the example payload (§8.3), the gate on
-  shared code (§8.2), closing an open question (§8.5), and the unattended
-  row of §12.1.
+  shared code (§8.2), a gate on the two labels that §8.3 requires, closing
+  an open question (§8.5), the unattended row of §12.1, and the opening
+  sentence as §14.3 rewords it.
 - **`hsdd-config`.** Chapter 9: the template with `## Node`, the blank
   lines and the Source line; the filling rules for Goal, Decisions, Open
   questions and Links; the readings of §9.6 in the places they belong to
   (the switch's steps 1, 3 and 5, the superpowers derivative's filling
   rules); the self-contained gate lists a decision cited with a node id.
 - **`hsdd-reconcile`.** Step 4 (§10.1), steps 5 and 6 (§10.2), step 10 and
-  step 3 (§10.3), step 11 (§10.4), the Entry Handling table's `note` row,
+  step 3 (§10.3), step 11 (§10.4), step 13 (the sweep routes an assumed
+  item to `hsdd-phase-plan` and does not rewrite a Scope, §6.3), the Entry Handling table's `note` row,
   two quality gates (the copies above a drained node, by shape; no note
   that opens `needs from` dropped unchecked), and the unattended rows of §12.1.
 - **`hsdd-adopt`.** Chapter 11.
@@ -1497,7 +1515,7 @@ sample of §15.1 followed the rule; it is not a field test.
 | A pass that compares one plan with another | Chapter 5 removes the cause the samples showed. A general comparison needs a definition of what two plans must agree on, which no run has given. |
 | The child-node table row quoted as a fact by `hsdd-auto` | It needs the unattended tree reader to parse the table, a behaviour change in a script. The printed line names the table instead (§12.3). |
 | Converting an existing parent to the new shape | No reader asked for it, and a conversion rewrites documents that people have already reviewed. |
-| The other template tokens that are an em dash (an empty cell of the summary table, the reason after Collides with) | v0.11.0 §7.6 already admits other forms, and no reviewer named them. This release fixes only the two forms that the sample agents had to decide. |
+| The other template tokens that are an em dash (an empty Consumes or Produces line of the phase template, the reason after Collides with) | v0.11.0 §7.6 already admits other forms, and no reviewer named them. This release fixes only the two forms that the sample agents had to decide. |
 | One payload format for every kind | Kinds and toolchains differ. §8.3 fixes where the shape is stated and gives a default for two kinds. |
 | A measured length limit | "About 150 words" is checked by a person. A count in a script would count tables and ids as prose. |
 
