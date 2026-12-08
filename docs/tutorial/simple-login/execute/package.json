@@ -1,0 +1,16 @@
+{
+  "name": "simple-login",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "concurrently --kill-others --names backend,web \"cd backend && npm start\" \"cd web && npx vite\"",
+    "test:e2e": "node --test e2e/run.test.ts && node e2e/run.ts"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
