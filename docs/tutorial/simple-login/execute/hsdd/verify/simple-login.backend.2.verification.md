@@ -3,7 +3,7 @@
 ## Commands to run
 One-time setup in a fresh checkout:
 ```
-cd backend && npm ci
+cd backend && npm install
 ```
 The gate:
 ```
@@ -92,7 +92,7 @@ Timing, measured once with a one-off script (mean of 20 calls of `check` with th
 
 ## Learnings
 - `CredentialCheck.check` is synchronous in `src/ports.ts`, which forces `scryptSync` and blocks the event loop about 17 ms per sign-in attempt (measured on this machine; the figure depends on the machine). A burst of attempts would delay every other request of the process. dropped (one-process demo per ADR-001; if load ever matters, an async port is a node-spec change for simple-login.backend)
-- `SessionStore.start` takes `expiresAt` from its caller, so the 30-minute lifetime of ADR-001 is applied by the caller through `sessionExpiry`, not enforced by the store. A routes phase that calls `store.start(id, new Date(now + 5 * 60_000))` breaks G3, and no test of this phase fails. The fixture replay does not catch it either: the Replay of `login-api@v1` checks `token` and `expiresAt` of a 200 answer of `POST /api/login` against `loginSuccess` only, and `me-expired-token` catches only a lifetime longer than 30 minutes. Such a routes phase passes all 20 fixtures. spec-updated (proposed, for the person running the gate to execute in the node spec: the routes phase of simple-login.backend gains two tests on the injected clock, (a) the `expiresAt` of the `POST /api/login` answer equals the clock's time plus 30 minutes, and (b) `GET /api/me` with that token still answers 200 at +30 min - 1 ms; the same item is under Outstanding)
+- `SessionStore.start` takes `expiresAt` from its caller, so the 30-minute lifetime of ADR-001 is applied by the caller through `sessionExpiry`, not enforced by the store. A routes phase that calls `store.start(id, new Date(now + 5 * 60_000))` breaks G3, and no test of this phase fails. The fixture replay does not catch it either: the Replay of `login-api@v1` checks `token` and `expiresAt` of a 200 answer of `POST /api/login` against `loginSuccess` only, and `me-expired-token` catches only a lifetime longer than 30 minutes. Such a routes phase passes all 20 fixtures. spec-updated (hsdd-phase-plan rewrote the unshipped phase simple-login.backend.3 for it in the commit "Step 8a: rewrite simple-login.backend.3 for the Learning of backend.2 (hsdd-phase-plan)", and simple-login.backend.3 built the two tests in `backend/test/app.test.ts`)
 - The token of `me-unknown-token` is base64url of 32 zero bytes. A test `RandomSource` that returns zero-filled bytes, as the fake in `test/ports.test.ts` does, would mint exactly that token, so the case would resolve, or the store would throw on the repeat. The routes phase needs a random source that never yields 32 zero bytes. dropped (a choice for the routes phase's test rig, recorded here so it is not rediscovered)
 - Expired sessions are never removed from the `Map`, so memory grows by one entry per sign-in for the life of the process. dropped (ADR-001: one demo process, every session ends at restart)
 
@@ -104,7 +104,16 @@ Timing, measured once with a one-off script (mean of 20 calls of `check` with th
 - Agent and review wall-clock, tokens: not reported by the harness.
 
 ## Sign-off
-- Reviewer / date:
-- Review tier applied:
+- Reviewer / date: Claude for the owner (delegated), 2026-12-08
+- Review tier applied: full-review; a second agent read the whole diff before the commit; its findings were applied by the builder
 - Disposition of each Outstanding item:
+  - HTTP answers and the replay of all 20 fixtures: verified (simple-login.backend.3, `backend/test/contract.test.ts` replays all 20 cases through `app.inject()`; it passed in the gate run of 2026-12-08)
+  - 30-minute lifetime at the HTTP boundary, owed by the routes phase: verified (simple-login.backend.3, `backend/test/app.test.ts`, the tests "answers an expiresAt 30 minutes after the clock's time at sign-in" and "still answers the profile at 30 minutes minus 1 ms"; both passed in the gate run of 2026-12-08)
+  - Equal answer time for a known and an unknown username: waived (a known limit the run accepts: one scrypt per check is proven by counting in `credentials.test.ts`, and a wall-clock test would be flaky on a shared machine)
+  - `timingSafeEqual` checked by reading: verified (by reading; the review of this phase confirmed the comparison and that no test pins it)
 - Disposition of each Learning:
+  - Synchronous `CredentialCheck.check` forces `scryptSync`: dropped (one-process demo per ADR-001; not done in this run; if the owner wants it, it is an async port, a node-spec change for simple-login.backend)
+  - Session lifetime at the HTTP boundary: spec-updated (hsdd-phase-plan rewrote the unshipped phase simple-login.backend.3 for it in the commit "Step 8a: rewrite simple-login.backend.3 for the Learning of backend.2 (hsdd-phase-plan)", and simple-login.backend.3 built the two tests in `backend/test/app.test.ts`)
+  - Zero-filled random bytes mint the token of `me-unknown-token`: dropped (a choice for the routes phase's test rig, recorded here so it is not rediscovered)
+  - Expired sessions never removed from the `Map`: dropped (ADR-001: one demo process, every session ends at restart)
+- Corrected at the gate: the setup command is `npm install`, because no lockfile is tracked.

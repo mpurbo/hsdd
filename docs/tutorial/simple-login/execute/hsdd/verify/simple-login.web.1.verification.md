@@ -38,7 +38,7 @@ Dev server (run earlier): with a stub HTTP listener on port 3000, `curl localhos
 Gate failures before green: 0 on the final tree. Red steps seen: the config proxy test, the missing-module errors for types and fixtures, and the missing `stubFetch`.
 
 ## Sign-off
-- Reviewer / date:
+- Reviewer / date: Claude for the owner (delegated), 2026-12-08
 - Review tier applied: gate-only
 - Disposition of each Outstanding item: none
 - Disposition of each Learning: dropped (both)
