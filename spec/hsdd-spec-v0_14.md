@@ -1019,7 +1019,9 @@ text or its place in the file.
   its Depends on cell names. When Dependencies names a node that this phase
   waits for, the dependency phases are every phase of that node over a
   `hard` edge, and otherwise the phases of that node in the `produced_by`
-  of each contract that this phase consumes from it. A node that the field
+  of each contract that this phase consumes from it. The edges between two
+  nodes are the ones the Dependencies section of their parent's spec
+  declares. A node that the field
   names only to say that it need not have shipped is not a dependency. That
   holds when the field says so for the gate, even if the Verification line
   uses that node once it has shipped. A merged branch is a branch of the
