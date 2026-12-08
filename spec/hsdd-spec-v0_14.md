@@ -1747,8 +1747,11 @@ entry names the upgrade effects of §14.1.
 The first tutorial is recorded again: planning by the trial method with the
 owner's answers, execution by the project's coding method, one commit per
 stage, the walkthrough data regenerated from that history. Its gates pass
-and every phase has a signed verification doc. Its documents carry no
-"owner proxy" decision.
+and every phase has a signed verification doc. A sign-off by delegation
+(v0.10.0 §10.2) counts, and the owner ratifies it at the next checkpoint.
+A decision that the owner's answers cover is recorded as the owner's. A
+decision that they do not cover is marked "owner proxy" in the process
+log, so that the owner can check it.
 
 After the release, the reviewers who raised the defects of §1.1 read the
 regenerated tutorial. Each of the five defects is checked against it. A
