@@ -241,15 +241,17 @@ filled; everything else is literal.
   `External contract; no file in hsdd/contract/.`, and the switch warns. When
   the file names no contract, omit the section.
 - **Decisions:** the ADRs the phase's Governed by names, the ADRs each
-  contract in the Contracts section names in its own Governed by, and every
-  ADR whose `affects` frontmatter names such a contract; each once, in ADR
-  number order. A `proposed` ADR keeps its subsection and gains the line
+  contract in the Contracts section names in its `governed_by` frontmatter,
+  every ADR whose `affects` frontmatter names such a contract, and every
+  ADR that an inlined ADR or an inlined node decision names; each once, in
+  ADR number order. A `proposed` ADR keeps its subsection and gains the line
   `Not binding until accepted.` under its heading. Then every node decision
   the Phase block cites: a bare `D{n}` (a range `D{n} to D{m}` cites each id
   in it) from the phase's own node, and a decision cited with a node id in
   front (`acme.web D4`) from that node's spec. Each is copied verbatim from
   the Decisions section of its node's spec, the own node's first, in number
-  order, then other nodes' in the order the Phase block names them. When
+  order, then other nodes' in the order the Phase block first names each
+  node, in number order within a node. When
   there are no ADRs and no cited node decisions, omit the section.
 - **Open questions:** every open-question id that the file names: in the
   Phase block, in an inlined contract, in an inlined ADR or in an inlined
@@ -422,12 +424,14 @@ Run this after writing-plans' self-review, before execution starts.
 
 **Filling it:**
 
-- **{N}** is the number in the phase's Size estimate, whichever word
-  follows it (`<= 7 tasks` and `<= 7 OpenSpec tasks` both give 7). With no
+- **{N}** is the number of tasks in the phase's Size estimate, whichever
+  word follows it (`<= 7 tasks` and `<= 7 OpenSpec tasks` both give 7). With no
   number there, use 8, the sizing ceiling.
 - **{gate command}** is the phase's Gate, with `node default` resolved, as in
   the generic file. Constraint 4 takes that resolved value. Write the
-  template's backticks only when the value is one bare command.
+  template's backticks only when the value is one bare command. A value
+  that already carries backticks is written as it is, never with a second
+  pair.
 - **{tier line}** is one of these three, by the phase's Review tier:
   - gate-only: `no design discussion in the plan; slim verification doc`
   - spot-check: `design notes only for a decision this phase actually settles; short verification doc`
@@ -495,10 +499,12 @@ Run this after writing-plans' self-review, before execution starts.
    Warn if a dependency phase has neither a verification doc nor a merged
    branch: its contracts and decisions may not be what this phase expects.
    A dependency phase is a phase id that the phase's Dependencies field or
-   its Depends on cell names. When Dependencies names a node, the
-   dependency phases are the phases of that node in the `produced_by` of
-   each contract that this phase consumes from it; for an edge that carries
-   no contract, every phase of that node.
+   its Depends on cell names. When Dependencies names a node that this
+   phase waits for, the dependency phases are every phase of that node over
+   a `hard` edge, and otherwise the phases of that node in the
+   `produced_by` of each contract that this phase consumes from it. A node
+   that the field names only to say that it need not have shipped is not a
+   dependency.
 6. **Reconcile check.** If any contract the phase consumes or produces has
    `phase_ids: provisional` or is `status: draft`, or the node's plan has an
    unresolved `request` naming it, warn and recommend `hsdd-reconcile` first.

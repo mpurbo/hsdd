@@ -937,7 +937,12 @@ After the ADRs, `## Decisions` carries every node decision that the Phase
 block cites: a bare `D{n}` from the phase's own node, and a decision cited
 with a node id in front (`acme.web D4`, §5.3) from that node's spec. Each
 is headed `### {node-id} {D-id} · node decision`, own node first, then
-other nodes in the order the Phase block names them.
+other nodes in the order the Phase block first names each node, in number
+order within a node.
+
+The ADRs of the section (v0.10.0 §9.7) also include every ADR that an
+inlined ADR or an inlined node decision names, so that rule 2 holds. A
+contract names its ADRs in its `governed_by` front matter.
 
 ### 9.4 Open questions
 
@@ -980,16 +985,19 @@ text or its place in the file.
   gate command in backticks, and the rest of the line stays as written.
 - **Constraint 4** of the superpowers derivative takes the resolved Gate
   value. The template's backticks are written only when that value is one
-  bare command.
+  bare command. A value that already carries backticks is written as it
+  is, never with a second pair.
 - **Constraint 8** ends with one period: the three tier lines carry none.
 - **Constraint 11.** With no tech skill installed there is no constraint
   11, and `{last}` is 10. The braces of the template line are never copied.
-- **`{N}`** is the number in the Size estimate, whichever word follows it.
+- **`{N}`** is the number of tasks in the Size estimate, whichever word
+  follows it.
 - **Dependency phase.** A phase id that the phase's Dependencies field or
-  its Depends on cell names. When Dependencies names a node, the dependency
-  phases are the phases of that node in the `produced_by` of each contract
-  that this phase consumes from it; for an edge that carries no contract,
-  every phase of that node.
+  its Depends on cell names. When Dependencies names a node that this phase
+  waits for, the dependency phases are every phase of that node over a
+  `hard` edge, and otherwise the phases of that node in the `produced_by`
+  of each contract that this phase consumes from it. A node that the field
+  names only to say that it need not have shipped is not a dependency.
 - **The profile line.** The profile is declared by a line that starts with
   `Profile: standalone-spec-repo`, with or without bold marks. The same
   words inside a sentence declare nothing.

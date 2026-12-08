@@ -606,7 +606,7 @@ test("hsdd-config fills Decisions with a decision cited with a node id, own node
   const p = between(CONTEXT_FILLING, "- **Decisions:**", "- **Open questions:**");
   for (const s of [
     "Then every node decision the Phase block cites: a bare `D{n}` (a range `D{n} to D{m}` cites each id in it) from the phase's own node, and a decision cited with a node id in front (`acme.web D4`) from that node's spec.",
-    "Each is copied verbatim from the Decisions section of its node's spec, the own node's first, in number order, then other nodes' in the order the Phase block names them.",
+    "Each is copied verbatim from the Decisions section of its node's spec, the own node's first, in number order, then other nodes' in the order the Phase block first names each node, in number order within a node.",
   ]) has(p, s);
 });
 
@@ -662,7 +662,7 @@ test("9.6 Gate: only the words node default are replaced (the template, a fillin
 });
 
 test("9.6 constraint 4 takes the resolved Gate value, with backticks only around one bare command", () => {
-  has(between(SUPERPOWERS, "- **{gate command}**", "- **{tier line}**"), "Constraint 4 takes that resolved value. Write the template's backticks only when the value is one bare command.");
+  has(between(SUPERPOWERS, "- **{gate command}**", "- **{tier line}**"), "Constraint 4 takes that resolved value. Write the template's backticks only when the value is one bare command. A value that already carries backticks is written as it is, never with a second pair.");
 });
 
 test("9.6 constraint 8 ends with one period: the three tier lines carry none", () => {
@@ -681,13 +681,18 @@ test("9.6 constraint 11: none without a tech skill, and the braces are never cop
 });
 
 test("9.6 {N} is the number in the Size estimate, whichever word follows it", () => {
-  has(between(SUPERPOWERS, "- **{N}**", "- **{gate command}**"), "is the number in the phase's Size estimate, whichever word follows it (`<= 7 tasks` and `<= 7 OpenSpec tasks` both give 7).");
+  has(between(SUPERPOWERS, "- **{N}**", "- **{gate command}**"), "is the number of tasks in the phase's Size estimate, whichever word follows it (`<= 7 tasks` and `<= 7 OpenSpec tasks` both give 7).");
+});
+
+test("9.3 the Decisions section also takes an ADR that an inlined text names", () => {
+  has(CONTEXT_FILLING, "every ADR that an inlined ADR or an inlined node decision names; each once, in ADR number order.");
+  has(CONTEXT_FILLING, "names in its `governed_by` frontmatter");
 });
 
 test("9.6 dependency phase: what the switch's step 5 checks", () => {
   for (const s of [
     "A dependency phase is a phase id that the phase's Dependencies field or its Depends on cell names.",
-    "When Dependencies names a node, the dependency phases are the phases of that node in the `produced_by` of each contract that this phase consumes from it; for an edge that carries no contract, every phase of that node.",
+    "When Dependencies names a node that this phase waits for, the dependency phases are every phase of that node over a `hard` edge, and otherwise the phases of that node in the `produced_by` of each contract that this phase consumes from it. A node that the field names only to say that it need not have shipped is not a dependency.",
   ]) has(switchStep(5), s);
 });
 
