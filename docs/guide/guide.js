@@ -545,12 +545,14 @@ A signed JWT with the claims { sub, exp, iat, scopes }.
 - sub never changes for a merchant`)
     + "\n"
     + rgn("", on("versioning"), `<span class="h">## Versioning</span>
-- v1 current. A breaking change requires v2 and a migration note.
-  v1 stays until every consumer has migrated.`)
+- Breaking: removing or retyping a claim, or shortening exp.`)
     + "\n"
     + rgn("", on("validation"), `<span class="h">## Validation</span>
 - schema: hsdd/contract/schema/auth-token.schema.json
-- fixture: hsdd/contract/fixture/auth-token/`));
+- fixture: hsdd/contract/fixture/auth-token/
+- <b>Schema format:</b> JSON Schema draft-07. The root describes one example payload.
+- <b>Example payload:</b> case, given, request and response.
+- <b>Replay:</b> the token differs at every login, so a test checks it against the schema only.`));
 }
 const PARTS = {
   meta: ["Frontmatter: metadata for the registry", "A script projects every contract's frontmatter into hsdd/contract/INDEX.md. Nobody maintains the index by hand, so it cannot drift. phase_ids starts provisional and only hsdd-reconcile flips it to final."],
