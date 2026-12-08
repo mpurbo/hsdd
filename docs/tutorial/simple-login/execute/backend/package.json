@@ -8,7 +8,9 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "start": "node src/main.ts",
+    "replay": "node src/replay-main.ts"
   },
   "dependencies": {
     "fastify": "^5.12.8"
