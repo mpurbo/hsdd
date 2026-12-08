@@ -5,95 +5,107 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.14.0] - 2026-12-08
 
 Documents an engineer can read. Reviewers of generated specs, phase plans
 and phase contexts reported statements of the obvious, compressed sentences,
-references that did not say where they were defined, and headings in the
-method's own words. A first set of rules made the documents clear and three
-times as long, so the rules now also keep them short. The four skills that
-write those documents write for a named reader, and four templates change
-shape. No script changes.
+references that did not say where they were defined, words of the method in
+the text, and a phase's Scope written as one block. The skills said what a
+document must contain and never said who reads it, and the templates asked
+for the same fact in several places. This release names the reader, says
+where each fact is stated once, and changes four templates. No script reads
+differently.
 
-### Upgrading
+Specification: `spec/hsdd-spec-v0_14.md`, a delta; read it with v0.10.2,
+v0.11.0, v0.12.0 and v0.13.1.
 
-- Reinstall the thirteen skills. No existing artifact is rewritten.
-- Documents written from now on follow the new rules. A plan appended to an
-  existing node spec writes the Scope of its new phases as a list; phases
-  already in the plan keep their Scope as written.
-- A phase context written from now on has `## Node` where it had
-  `## Where it sits`. A context already written is a record and is not
-  rewritten.
-- A parent spec written from now on has no embedded child blocks, no edge
-  table and no contract matrix. An existing parent keeps them. The scripts
-  read a child's own file first, so both forms parse.
-- `hsdd-auto`'s step texts for a graft and a mid-level spec still speak of
-  the parent's embedded summaries. The specification pins those texts, so
-  they are unchanged; `hsdd-spec`'s own graft rule names the child-node
-  table.
+### Upgrading from 0.13.1
+
+Reinstall the thirteen skills. No existing artifact is rewritten, and no
+skill converts a document from the old shape to the new one. What a project
+sees:
+
+- **Writing for the Reader** applies from the next document an authoring
+  skill writes. Documents already written stay as they are.
+- **A node spec** written from now on has the new order of sections and an
+  Overview of labelled items. A touch on an existing spec keeps the sections
+  it has.
+- **A parent** written from now on has one child-node table and one
+  `## Dependencies` section, and no copy of a child's field block, no edge
+  table and no contract matrix. An existing parent keeps them, and the
+  skills keep them true. The scripts read a child's own file first, so both
+  forms parse.
+- **A root's `## Sources`** is a list of labelled items in the last section
+  of a new root. A root that lists each source on one line keeps that form
+  and its place.
+- **Sibling needs** apply from the next decomposition or graft. An existing
+  tree gains a decision only when a planner emits a `needs from` note.
+- **A phase's Scope** is a list in new phases. A plan appended to an
+  existing node writes its new phases as lists, and phases already in the
+  plan keep their Scope. A Depends on cell names phase ids in new plans.
+- **A new ADR, contract or contract version** has the new section shapes. An
+  existing file changes only when its owning skill edits it for another
+  reason, and then only in the lines it edits.
+- **A phase context** is written from the next phase switch with `## Node`
+  where it had `## Where it sits`. A context already written is a record.
+- **`hsdd-auto`**: recopy `hsdd/scripts/auto/` as after any release.
 
 ### Added
 
 - **Writing for the Reader**, one section carried word for word by
-  `hsdd-spec`, `hsdd-phase-plan`, `hsdd-adr` and `hsdd-contract`. It names
-  the reader (an engineer who breaks work into tickets by hand, may read
-  English as a second language, and has not read the skill, the sources or
-  the conversation) and gives six rules:
+  `hsdd-spec`, `hsdd-phase-plan`, `hsdd-adr`, `hsdd-contract` and
+  `hsdd-adopt`, each of which gates on it. It names the reader (an engineer
+  who breaks work into tickets by hand, may read English as a second
+  language, and has not read the skill, the sources or the conversation) and
+  gives six rules:
   - Each fact is stated once, in one section of one document.
   - What ordinary engineering practice already tells the reader is left out.
   - A fact is a short labelled item and needs no verb ("No database.").
   - Behaviour is a full sentence with who acts and on what condition.
   - Words are common, and a word that gets its meaning from the project is
     introduced on its first use.
-  - An id is written bare. No document lists where its ids are defined,
-    because each kind of id has one place: a decision in its node spec, an
-    ADR in `hsdd/adr/`, a contract in `hsdd/contract/`, and a source id in
-    the document that `## Sources` of the root names for it.
-
-  Each of the four skills gates on it.
+  - An id is written bare. Each kind of id has one place: a decision in its
+    node spec, an ADR in `hsdd/adr/`, a contract in `hsdd/contract/`, and a
+    source id in the document that `## Sources` of the root names for it.
+- **What a node needs from a sibling when no contract carries it.** A
+  contract is still the only thing a node builds against before its
+  producer ships. Some edges carry something else, such as a script name, a
+  port, or the path of a module and the names it exports. That fact is now
+  written before either node is planned: in a decision of the node that
+  provides it when it is that node's own choice, or in an ADR when it
+  constrains more than one node or must outlive the node that provides it.
+  Reconcile may report a gap and still may not edit a plan to close it.
+- **The user's guide has an upgrade section**, "From 0.13.1 to 0.14.0",
+  which says what a project sees, and its examples show the new shapes.
 
 ### Changed
 
-- **A phase's Scope is a list of deliverables** (`hsdd-phase-plan`): each
-  item a full sentence that starts with a verb, on one line of the file. The
-  scripts that read a phase's field block already take this form, and the
-  plan page shows it as a list. A Scope has about as many items as the
-  phase has tasks, and an item is one or two sentences. What a contract, an
-  ADR or a node decision states is cited by id and not written again.
-- **A node spec's sections are a table** (`hsdd-spec`) that says what each
-  section holds and when it is written. `## Decomposition strategy` is
+- **A node spec's sections have a fixed order** (`hsdd-spec`), and the
+  Overview is a list of labelled items. `## Decomposition strategy` is
   written only when the split is not one child per team or deploy target
-  that the sources name, or when a second split was considered. Purpose is
-  one sentence of at most 25 words.
-- **The Overview is a list of labelled items** (`hsdd-spec`) with no
-  paragraph before it: Primary flows, Hard constraints, Success criteria and
-  Assumptions at the root, the writer's labels in any other node. It is at
-  most about 150 words at the root and about 120 in any other node.
-- **A parent states each fact about its children once** (`hsdd-spec`). The
-  child-node table has the columns Node, Team, Purpose, Consumes, Produces
-  and Spec file, and the parent no longer copies each child's field block.
-  `## Dependencies` holds the diagram and the dev flow; the edge table and
-  the contract matrix are gone, because the table, the diagram and
-  `hsdd/contract/INDEX.md` already state them. `## Sources` moves to the
-  end of the root. Each source is a labelled item (Authority, Governs,
-  Defines), and Defines names the ids that the document defines. A root
-  that lists each source on one line keeps that form. A parent written before this release keeps the
-  sections it has, and the skills keep them true. `hsdd-reconcile`'s
-  version ripple covers both forms.
-- **An ADR's sections have a shape** (`hsdd-adr`): Context is one short
-  paragraph, Decision opens with one sentence that states the decision,
-  Consequences is a list.
-- **The phase context** (`hsdd-config`): the section that describes the
-  phase's node is headed `## Node`, and a Scope written as a list is copied
-  into Goal as a list. Links also carries one Source line for each
-  document in the node's `Sources` field, with the ids that the root's
-  `## Sources` says it defines, so a source id in the copied text
-  (`AC-1.2`, `RFC §3`) has its place in the file.
-- **A node decision states its rule in full** (`hsdd-spec`), with any text
-  it takes from a source document, because the phase context carries the
-  decision and not the source.
-- A phase plan's note on two phases kept separate is written in the
-  reviewer's words and describes the plan as it is.
+  that the sources name, or when a second split was considered.
+- **A parent states each fact about its children once** (`hsdd-spec`): a
+  child-node table with the columns Node, Team, Purpose, Consumes, Produces
+  and Spec file, and a `## Dependencies` section with the diagram and the
+  dev flow. `hsdd-reconcile`'s version ripple and `hsdd-adopt` cover both
+  forms.
+- **A phase's Scope is a list of deliverables** (`hsdd-phase-plan`), each
+  item a full sentence that starts with a verb, on one line of the file.
+- **An ADR and a contract have shaped sections** (`hsdd-adr`,
+  `hsdd-contract`), and a contract's `## Validation` states the shape of an
+  example payload and how a test replays it.
+- **The phase context** (`hsdd-config`): the node's section is headed
+  `## Node`, a Scope written as a list is copied into Goal as a list, Links
+  carries one Source line for each source document of the node with the ids
+  it defines, and a sibling's decision is copied in when the phase cites it.
+  A node decision states its rule in full, because the phase context
+  carries the decision and not the source.
+- **`hsdd-auto`**: five step texts (the root spec, the mid-level spec, the
+  graft, the promote and the spec touch) follow the new shapes, and two
+  lines that the scripts print change their words. The tokens, the schema
+  and the gates are unchanged.
+- **The tutorial**: simple-login is recorded again with this release. The
+  other two tutorials follow in 0.14.1.
 
 ## [0.13.1] - Unreleased
 

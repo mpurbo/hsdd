@@ -236,7 +236,7 @@ test("hsdd-spec carries the test of 4.4: the Overview or a decision", () => {
     "would the rule exist if the node had made no choice?",
     "- **Yes: the Overview.** The rule is behaviour that a source requires of the node.",
     "\"If `POST /api/login` answers 401, Login shows 'Incorrect username or password.' (AC-1.2)\"",
-    "- **No: a decision `D{n}`.** The rule is a choice that the sources leave open, or one that the node settled among alternatives: a stack, where a value is stored, an answer to a case that the PRD does not state.",
+    "- **No: a decision `D{n}`.** The rule is a choice that the sources leave open, or one that the node settled among alternatives: a stack that no source fixes, where a value is stored, an answer to a case that the PRD does not state.",
     "A phase cites a decision by its id, and the phase context then carries the decision's text.",
     "The phase context does not carry the Overview, so a phase states an Overview rule in its own Scope item, with the source id.",
     "Do not thin an Overview by moving required behaviour into decisions, and do not write a decision for behaviour that a source already fixes.",
