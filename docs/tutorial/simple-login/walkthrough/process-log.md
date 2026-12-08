@@ -1130,7 +1130,7 @@ does, not how a document reads.
     `receiving-code-review` at the review gate, which no derivative names.
 13. **The phase plan template's field lines use an em dash** for a
     one-line reason, and the verification template's title line has one;
-    two verification docs of this run copied it.
+    three verification docs of this run copied it.
 
 ## The numbers
 
