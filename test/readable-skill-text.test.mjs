@@ -428,13 +428,15 @@ test("hsdd-phase-plan emits a needs from note for a fact of a sibling that nothi
 });
 
 // ---------- hsdd-adr: specification chapter 7, and the table of chapter 13 ----------
-test("6.9 a rewrite of an unshipped phase: four readings", () => {
+test("6.9 a rewrite of an unshipped phase: its readings", () => {
   const APPEND = section(PLAN_SKILL, "## Append Mode (a plan that already has phases)");
   for (const s of [
     "The rules of this skill apply to the rewritten phase as they apply to an appended phase: its size, its Scope and the checklist.",
-    "A rewrite that changes no contract, ADR or convention writes the emission line with the words `No governance changes.` and no entry below it.",
+    "A rewrite that changes no contract, ADR or convention writes the emission line with the words `No governance changes.` and no entry below it:",
     "A line `Reconciled ... by hsdd-reconcile` that the section already holds stays, and the new emission line goes below it.",
-    "A phase that is at the task limit takes a new behaviour into the existing Scope items that it changes.",
+    "`> Emitted by hsdd-phase-plan on {YYYY-MM-DD}: rewrite of the unshipped phase {phase-id} for {the reason}. No governance changes.`",
+    "The reason names what asked for the rewrite: an intake record, an open question, or the Learning of a verification doc with that doc's path.",
+    "A phase that is at the task limit of one phase (8 tasks) takes a new behaviour into the existing Scope items that it changes. A phase below that limit may gain a Scope item, and its Size estimate is raised.",
   ]) has(APPEND, s);
 });
 

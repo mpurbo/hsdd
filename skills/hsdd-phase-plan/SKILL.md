@@ -531,12 +531,17 @@ to an existing plan. Rules:
     appended phase: its size, its Scope and the checklist.
   - A rewrite that changes no contract, ADR or convention writes the
     emission line with the words `No governance changes.` and no entry
-    below it.
+    below it:
+    `> Emitted by hsdd-phase-plan on {YYYY-MM-DD}: rewrite of the unshipped phase {phase-id} for {the reason}. No governance changes.`
+  - The reason names what asked for the rewrite: an intake record, an open
+    question, or the Learning of a verification doc with that doc's path.
   - A line `Reconciled ... by hsdd-reconcile` that the section already
     holds stays, and the new emission line goes below it.
-  - A phase that is at the task limit takes a new behaviour into the
-    existing Scope items that it changes. If it then needs more tasks than
-    the limit allows, stop and say so; the phase is split by an append.
+  - A phase that is at the task limit of one phase (8 tasks) takes a new
+    behaviour into the existing Scope items that it changes. A phase below
+    that limit may gain a Scope item, and its Size estimate is raised. If
+    the phase then needs more tasks than the limit allows, stop and say so;
+    the phase is split by an append.
 
 ## Phase Dependency Graph
 
