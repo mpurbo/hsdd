@@ -92,8 +92,8 @@ has one tree.
   section of the spec that owns the decision. Every other artifact cites
   the ID only.
 - Format (owning spec): summary table
-  `| ID | Question | Status | Waits on | Affects |` + one `### {ID}` detail
-  subsection per entry.
+  `| ID | Question | Status | Waits on | Affects |` + one
+  `### {ID}: {title}` detail subsection per entry.
 - Status: `OPEN` · `PARTIAL` (residual under *Waits on*) · `RESOLVED (date)`
   (row points at the landing artifact). `ext:` marks an external party;
   link the execution plan's E-track where one exists.

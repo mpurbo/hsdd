@@ -548,10 +548,20 @@ test("the conventions template says tasks, marks what holds under openspec only,
   assert.ok(c.includes("\n- **Capability naming (coding method `openspec` only).** "), "capability naming");
   assert.equal(c.split("(coding method `openspec` only)").length - 1, 3, "three marks");
   assert.ok(c.replace(/\s+/g, " ").includes("A parent whose children belong to several teams has no `Team` line: the Team column of its child-node table names them."), "the Teams paragraph");
+  assert.ok(c.replace(/\s+/g, " ").includes("one `### {ID}: {title}` detail subsection per entry"), "the open-question heading");
   assert.ok(c.includes("\n### Execution protocol (per-phase coding cycles)\n"), "the protocol's heading");
   assert.ok(c.includes("Obra's superpowers (github.com/obra/superpowers), wired into the coding method by hsdd-config:"), "the companion-skills line");
   has(c, "contracts, and the decision that a `hard` edge names, are the only inter-node knowledge.");
   has(c, "(`confirm` / `note` / `amend` / `request` entries). A `note` that opens `needs from` states a fact that the plan assumes about a sibling and that no contract, ADR or decision states.");
+});
+
+test("hsdd-spec keeps an interface's answers out of decisions and leaves Governed by to hsdd-adr", () => {
+  const s = read("skills/hsdd-spec/SKILL.md").replace(/\s+/g, " ");
+  assert.ok(s.includes("What an interface answers (a status, a field and its type, an error code) is stated by its contract."), "the contract's facts");
+  assert.ok(s.includes("write no `D{n}` for it: name it in your report as a fact for `hsdd-contract`"), "no decision for it");
+  assert.ok(s.includes("This skill writes no `Governed by` line for an ADR that has no file."), "Governed by");
+  assert.ok(s.includes("When the owner has already decided it, the first sentence states the decision."), "an accepted proposal");
+  assert.ok(s.includes("keep the rules and shorten the other items"), "the count and the required rules");
 });
 
 test("the phase context's node section is headed Node, and its Goal takes a list Scope", () => {

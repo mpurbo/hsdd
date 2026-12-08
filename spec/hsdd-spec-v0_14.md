@@ -378,7 +378,8 @@ that fit, for example Screens, Rules and Limits. A label with nothing to
 say is left out. A flow is named with the id of its user story and is not
 described again: the source document and the child node that owns it hold
 the detail. The list is at most about 150 words at the root and about 120
-words in any other node.
+words in any other node. When a node has more rules that a source requires
+than the count allows, the rules stay and the other items are shortened.
 
 ```markdown
 ## Overview
@@ -408,6 +409,12 @@ test: **would the rule exist if the node had made no choice?**
   states its rule in full, with any text it takes from a source document,
   because `hsdd-config` copies the entry into phase contexts, which do not
   carry the sources.
+
+One kind of rule goes in neither section. What an interface answers (a
+status, a field and its type, an error code) is stated by its contract
+(v0.10.0 §3.1). When such a fact is settled during decomposition,
+`hsdd-spec` writes no `D{n}` for it and names it in its report as a fact
+for `hsdd-contract`.
 
 A phase reaches the two differently. It cites a decision by its id, and the
 phase context then carries the decision's text. It states an Overview rule
@@ -452,7 +459,9 @@ ADRs.
 - A node decision is `- **D{n}: {Title}.** {the rule, in full}`.
 - An ADR that the node proposes and that has no file yet is one entry: the
   id, a title, and one or two sentences on what must be decided and why it
-  spans more than one node.
+  spans more than one node. When the owner has already decided it, the
+  first sentence states the decision. `hsdd-spec` writes no `Governed by`
+  line for an ADR that has no file: `hsdd-adr` sets the links.
 - When `hsdd-adr` writes the ADR's file, it reduces that entry to the id
   and the title: `- **ADR-001: Session model.**` The decision, its status
   and what it affects are then stated in the ADR file and nowhere in the
@@ -1216,7 +1225,8 @@ states the rule is named; this list says where the text goes.
   hsdd-config". In the parallel development protocol the last clause reads
   "contracts, and the decision that a `hard` edge names, are the only
   inter-node knowledge" (§5.1), and the entry types gain the `needs from`
-  form of a note (§5.4). The `## Teams` paragraph gains "A parent whose
+  form of a note (§5.4). The open-question format line names the heading
+  `### {ID}: {title}` (§4.7). The `## Teams` paragraph gains "A parent whose
   children belong to several teams has no `Team` line: the Team column of
   its child-node table names them." (§4.1). A conventions file already in a
   project is not rewritten.

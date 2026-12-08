@@ -197,9 +197,10 @@ intermediate internal node (a "feature") rather than forcing a fixed tier.
    `leaf-parent` (ready for `hsdd-phase-plan`).
 6. **Record cross-cutting decisions as ADRs.** When a decision spans more than one
    node or must outlive its node, propose an `ADR-{nnn}` and let the human accept
-   or edit it. Once accepted, hand off to `hsdd-adr` to materialize it as
-   `hsdd/adr/{nnn}-{title}.md` (frontmatter + Decision + Consequences) and set
-   `Governed by: [ADR-NNN]` on each affected node and contract. Do NOT leave an
+   or edit it. Once accepted, hand off to `hsdd-adr`, which writes it as
+   `hsdd/adr/{nnn}-{title}.md` (frontmatter + Decision + Consequences) and sets
+   `Governed by: [ADR-NNN]` on each affected node and contract. This skill
+   writes no `Governed by` line for an ADR that has no file. Do NOT leave an
    ADR as inline prose in the node spec: the registry and `hsdd-config` resolve
    ADRs by file. Keep ADRs few; node-local choices stay as `D{n}` in the node spec.
    A node's own choice about its own surface, which a sibling only reads
@@ -501,7 +502,8 @@ of them to it or to a new parent, and never convert it to the new shape.
 `- **D{n}: {Title}.** {the rule, in full}`. An ADR that this node proposes
 and that has no file yet is one entry: the id, a title, and one or two
 sentences on what must be decided and why it spans more than one node.
-When `hsdd-adr` writes the ADR's file, it reduces that entry to the id and
+When the owner has already decided it, the first sentence states the
+decision. When `hsdd-adr` writes the ADR's file, it reduces that entry to the id and
 the title: `- **ADR-001: Session model.**` The decision, its status and
 what it affects are then stated in the ADR file and nowhere in the node
 spec. The entry stays as the node's list of the decisions it proposed.
@@ -518,6 +520,11 @@ exist if the node had made no choice?
   open, or one that the node settled among alternatives: a stack, where a
   value is stored, an answer to a case that the PRD does not state.
 
+One kind of rule goes in neither section. What an interface answers (a
+status, a field and its type, an error code) is stated by its contract. When
+such a fact is settled during decomposition, write no `D{n}` for it: name
+it in your report as a fact for `hsdd-contract`.
+
 A phase cites a decision by its id, and the phase context then carries the
 decision's text. The phase context does not carry the Overview, so a phase
 states an Overview rule in its own Scope item, with the source id. Do not
@@ -532,6 +539,8 @@ out a label that has nothing to say. A flow is
 named with the id of its user story and is not described again: the source
 document and the child node that owns it hold the detail. The list is at
 most about 150 words at the root and about 120 words in any other node.
+When a node has more rules that a source requires than the count allows,
+keep the rules and shorten the other items.
 
 ```markdown
 ## Overview
