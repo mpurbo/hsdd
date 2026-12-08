@@ -1,4 +1,4 @@
-<!-- hsdd-derivative {"method":"superpowers","phase":"simple-login.web.3","spec":"221ec9d","date":"2026-12-08"} -->
+<!-- hsdd-derivative {"method":"superpowers","phase":"simple-login.web.3","spec":"26fd691","date":"2026-12-08"} -->
 # Current Phase: simple-login.web.3 - Screens and entry point
 
 > Start with superpowers:writing-plans, given this file's path. Do not start
@@ -56,9 +56,9 @@ Run this after writing-plans' self-review, before execution starts.
 ## Goal
 
 - Create the Login screen with the heading "Sign in", the fields Username and Password (a password field), the button Sign in and one message line below the button (PRD Screens). Sign in stays disabled while the username or the password has no characters (AC-1.3), and Login sends both values exactly as typed, with no trimming.
-- Show the message of a failed sign-in by its `code` (D3): "Incorrect username or password." for `INVALID_CREDENTIALS` (AC-1.2).
+- Show the message of a failed sign-in by its `code` (D3): "Incorrect username or password." for `INVALID_CREDENTIALS` (AC-1.2). If sign-in ends with `UNAVAILABLE`, Login keeps its fields and message line as they are (D5).
 - Create the Home screen with the heading "Hello, {display name}", the rows Username, Email and Member since, and the button Sign out (AC-2.1, PRD Screens). Home writes `memberSince` as "14 March 2024", built from the year, month and day of the string with English month names, so that no time zone shifts the day.
-- Make Home show only its Sign out button while the profile read of D4 is pending. An answer that arrives after Home is left changes nothing.
+- Make Home show only its Sign out button while the profile read of D4 is pending, and keep that view if the read ends with `UNAVAILABLE` (D5). An answer that arrives after Home is left changes nothing.
 - Create `web/src/App.tsx`, which shows Home if `sessionStorage` holds a session token and Login otherwise (AC-1.1, AC-2.2, RFC §6). After a successful sign-in, App saves the token and shows Home.
 - Make Sign out forget the token and show an empty Login, with no request (AC-3.1, ADR-001).
 - Make App forget the token and show Login with "Your session has expired. Please sign in again." if the profile read ends with `UNAUTHORIZED` (AC-2.3, D4).
@@ -77,9 +77,9 @@ Run this after writing-plans' self-review, before execution starts.
 - **Governed by:** [ADR-001, ADR-002, ADR-003]
 - **Scope:**
   - Create the Login screen with the heading "Sign in", the fields Username and Password (a password field), the button Sign in and one message line below the button (PRD Screens). Sign in stays disabled while the username or the password has no characters (AC-1.3), and Login sends both values exactly as typed, with no trimming.
-  - Show the message of a failed sign-in by its `code` (D3): "Incorrect username or password." for `INVALID_CREDENTIALS` (AC-1.2).
+  - Show the message of a failed sign-in by its `code` (D3): "Incorrect username or password." for `INVALID_CREDENTIALS` (AC-1.2). If sign-in ends with `UNAVAILABLE`, Login keeps its fields and message line as they are (D5).
   - Create the Home screen with the heading "Hello, {display name}", the rows Username, Email and Member since, and the button Sign out (AC-2.1, PRD Screens). Home writes `memberSince` as "14 March 2024", built from the year, month and day of the string with English month names, so that no time zone shifts the day.
-  - Make Home show only its Sign out button while the profile read of D4 is pending. An answer that arrives after Home is left changes nothing.
+  - Make Home show only its Sign out button while the profile read of D4 is pending, and keep that view if the read ends with `UNAVAILABLE` (D5). An answer that arrives after Home is left changes nothing.
   - Create `web/src/App.tsx`, which shows Home if `sessionStorage` holds a session token and Login otherwise (AC-1.1, AC-2.2, RFC §6). After a successful sign-in, App saves the token and shows Home.
   - Make Sign out forget the token and show an empty Login, with no request (AC-3.1, ADR-001).
   - Make App forget the token and show Login with "Your session has expired. Please sign in again." if the profile read ends with `UNAUTHORIZED` (AC-2.3, D4).
@@ -276,6 +276,10 @@ Every test of the API uses one set of example payloads: the fixtures of
 
 - **D4: Expiry noticed at the next profile read.** Home reads the profile each time it is shown, also after a reload, and that read is the only place where the app notices an expired session. The app sets no timer and does not read `expiresAt`. Because `UNAUTHORIZED` also answers a token that the backend does not know, the first profile read after a backend restart shows the expired-session message too.
 
+### simple-login.web D5 · node decision
+
+- **D5: Backend unreachable.** If a call ends with `UNAVAILABLE`, the app stays on the screen it shows and shows no new text. If the profile read on Home ends with `UNAVAILABLE`, Home shows its Sign out button and no details.
+
 ## Discipline
 - Test-first: write each behavior's failing test, and see it fail, before
   the code that makes it pass. A test of behavior that a merged dependency
@@ -299,7 +303,7 @@ Every test of the API uses one set of example payloads: the fixtures of
   hsdd/templates/verification.md at full-review depth. Every Learning
   carries one disposition before sign-off; "- none" is valid, silence is not.
 
-## Links (spec 221ec9d)
+## Links (spec 26fd691)
 - Phase section: hsdd/spec/simple-login.web.md, heading "### simple-login.web.3: Screens and entry point"
 - Node spec: hsdd/spec/simple-login.web.md
 - login-api@v1: hsdd/contract/login-api.md
