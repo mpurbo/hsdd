@@ -406,7 +406,7 @@ Each was applied to `e2e/run.ts` with `perl`, run with `node --test e2e/run.test
   - Allow `typescript` and `@types/node` at the root with a `typecheck` script. This changes D1's "only dev dependency".
   - Add `e2e/` to the `include` of `web/tsconfig.json`, so that `web`'s `check` covers it. This changes a node that does not own `e2e/`.
 
-  dropped (pending the reviewer: amend D1 through a node-spec edit, which turns this into spec-updated, or accept the one-off check)
+  dropped (adding a typecheck to the root needs a second dev dependency, which D1 does not allow; a change of D1 is the owner's)
 - No lockfile is tracked, on purpose. The root `.gitignore` line `package-lock.json` has no slash, so it ignores the lockfiles of the root, `backend/` and `web/` alike (`git check-ignore -v` names that line for both packages, and `git ls-files` lists no lockfile). The line stays. The repository that publishes this tree has a pre-commit check that rejects these lockfiles, because an integrity hash in them matches a guarded word, and that check is not to be bypassed. The costs:
   - Installs float within the ranges of the three `package.json` files (for example `typescript ^7`, `vitest ^5`, `concurrently ^10`), so two fresh clones can resolve different versions.
   - `npm ci` fails in a fresh clone, so the setup is `npm install` at the root, in `backend/` and in `web/` (Commands to run).
@@ -418,12 +418,12 @@ Each was applied to `e2e/run.ts` with `perl`, run with `node --test e2e/run.test
   - The gate depends on nothing listening on 127.0.0.1:9. The replay-step test uses that address as the service that does not exist. A listener there would make the replay reach it, and the test's expected `fetch failed` output would not appear.
   - In a fresh clone without `cd backend && npm install`, the gate fails in the unit tests and not on a message from the run. The replay-step test runs the real `npm run replay`, whose import chain (`replay-main.ts`, `replay.ts`, `schema.ts`) reaches `import { Ajv } from "ajv"`. That import fails with a module-not-found error, the test's assertions fail, and `&&` never starts the run. This was derived from the import chain and not reproduced in a fresh clone.
 
-  dropped (pending the reviewer: accept the reading, or add to D1 "after the run's own unit tests" through a node-spec edit, which turns this into spec-updated)
+  dropped (accepted as built: the gate still runs the integration run, and the three consequences are recorded in this Learning)
 - Tree finding for simple-login.web: `web/vite.config.ts` sets `port: 5173` without `strictPort: true`. Both effects were seen with Vite 8.4.1 (Observed, Vite's port):
   - If 5173 is taken, Vite prints "Port 5173 is in use, trying another one..." and serves on 5174, and `npm run dev` keeps running. The Verification line's "at http://localhost:5173" then no longer means what it says, and a person may reach the other program on 5173.
   - Vite binds `[::1]` only, so `http://localhost:5173/` answers 200 while `http://127.0.0.1:5173/` is refused.
 
-  The smallest fix is `strictPort: true` in `web/vite.config.ts`, as an appended phase of simple-login.web. Vite then exits when 5173 is taken, and `concurrently --kill-others` stops the backend with it. The `[::1]` binding needs no change as long as every document names `localhost`. This phase does not edit `web/`. dropped (pending the reviewer: add that appended phase to simple-login.web's plan through a node-spec edit, which turns this into spec-updated, or accept the drift)
+  The smallest fix is `strictPort: true` in `web/vite.config.ts`, as an appended phase of simple-login.web. Vite then exits when 5173 is taken, and `concurrently --kill-others` stops the backend with it. The `[::1]` binding needs no change as long as every document names `localhost`. This phase does not edit `web/`. dropped (not done in this run; if the owner wants it, it is an appended phase of simple-login.web that sets `strictPort: true` in `web/vite.config.ts`)
 - Nothing a newcomer reads first gives the three installs. The repository has no README and no setup script; the only place they are written is this doc's Commands to run. From a fresh clone on Node.js 24:
   ```
   npm install
@@ -432,7 +432,7 @@ Each was applied to `e2e/run.ts` with `perl`, run with `node --test e2e/run.test
   npm run test:e2e
   npm run dev
   ```
-  `npm run test:e2e` alone needs only `backend/` installed. The run starts the backend and its replay (Fastify, `ajv`), and imports `web/src/api.ts`, whose only import is a type that Node strips, so it needs nothing from `web/node_modules` or from the root's `concurrently`. `npm run dev` needs all three: `concurrently` at the root, Vite in `web/` and Fastify in `backend/`. These needs were derived from the imports and scripts, not reproduced in a fresh clone. dropped (pending the reviewer: give a README or setup script an owner, the root node or an appended phase, or keep this doc as the only place)
+  `npm run test:e2e` alone needs only `backend/` installed. The run starts the backend and its replay (Fastify, `ajv`), and imports `web/src/api.ts`, whose only import is a type that Node strips, so it needs nothing from `web/node_modules` or from the root's `concurrently`. `npm run dev` needs all three: `concurrently` at the root, Vite in `web/` and Fastify in `backend/`. These needs were derived from the imports and scripts, not reproduced in a fresh clone. dropped (not done in this run; if the owner wants it, it is a README or setup script owned by the root node or by an appended phase; until then this doc is the only place that gives the three installs)
 
 ## Metrics
 
@@ -452,7 +452,19 @@ Each was applied to `e2e/run.ts` with `perl`, run with `node --test e2e/run.test
 - Agent and review wall-clock, tokens: not reported by the harness.
 
 ## Sign-off
-- Reviewer / date:
-- Review tier applied:
+- Reviewer / date: Claude for the owner (delegated), 2026-12-08
+- Review tier applied: full-review; a second agent read the whole diff before the commit; its findings were applied by the builder
 - Disposition of each Outstanding item:
+  - A SIGKILL of the run leaves the service on port 3000: waived (a SIGKILL cannot be handled; the doc gives the command that finds and stops the service)
+  - A person at a real browser: waived (the page's DOM was read in the installed Chrome, and the commands are in the doc for a person to repeat)
+  - Ctrl-C from a terminal: waived (the signals were sent to each process as a terminal does, and the commands are in the doc for a person to repeat)
+  - The SIGKILL fallback of the stop never exercised: waived (it needs a service that ignores SIGTERM, which the backend does not; if it fires, the post-stop check fails the run with `port 3000 still answers`, so the failure is reported, not hidden)
+  - The expired-session case not run: waived (integration D2 leaves it out of the run; AC-2.3 is covered by `me-expired-token` in `backend/test/contract.test.ts` and by `web`'s `check`, both of which passed in the gate run of 2026-12-08)
+  - For simple-login.web.3's Outstanding item: verified (this doc's Observed, paragraph "Browser check"; the Sign-off of simple-login.web.3 closes its item with it)
+  - For simple-login.backend.3's amend request and its integration item: verified (rationale 4: the readiness probe sends the request of `me-no-header.json`, which the contract defines; every run called `npm start` and `npm run replay`, and the gate run of 2026-12-08 printed `pass replay` and `7 passed, 0 failed`)
 - Disposition of each Learning:
+  - No script typechecks `e2e/*.ts`: dropped (adding a typecheck to the root needs a second dev dependency, which D1 does not allow; a change of D1 is the owner's)
+  - No lockfile is tracked: dropped (the publishing repository's pre-commit check rejects these lockfiles, because an integrity hash matches a guarded word, and the check is not bypassed; the cost, installs that float within the ranges and `npm install` in place of `npm ci`, is accepted)
+  - `test:e2e` runs the run's unit tests first: dropped (accepted as built: the gate still runs the integration run, and the three consequences are recorded in this Learning)
+  - Vite's port without `strictPort`: dropped (not done in this run; if the owner wants it, it is an appended phase of simple-login.web that sets `strictPort: true` in `web/vite.config.ts`)
+  - No README gives the three installs: dropped (not done in this run; if the owner wants it, it is a README or setup script owned by the root node or by an appended phase; until then this doc is the only place that gives the three installs)

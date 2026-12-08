@@ -3,7 +3,7 @@
 ## Commands to run
 Every command runs on Node.js 24 (`node -v` prints v24.x). One-time setup in a fresh checkout:
 ```
-cd backend && npm ci
+cd backend && npm install
 ```
 The gate, then the contract replay for login-api (it validates every real answer body against `hsdd/contract/schema/login-api.schema.json` and reproduces the 20 cases of `hsdd/contract/fixture/login-api/` through `app.inject()`):
 ```
@@ -187,7 +187,7 @@ Each was applied to the working tree, run, and reverted; the file's own tests we
   For the repeated `Authorization` header, under any option: state that a request with more than one `Authorization` header has "another form" and answers 401 `UNAUTHORIZED`, and add a fixture for it.
 
 ## Learnings
-- Two `Authorization` headers on `GET /api/me` give an answer that depends on their order. Node's HTTP parser keeps the first `authorization` header and discards the rest (`request.headers.authorization` is a string, not a list). So `Bearer <valid>` followed by `Bearer junk` answers 200 with the profile, and the reverse order answers 401 `UNAUTHORIZED` (both seen on the running service). The contract says 401 when the header "has another form" and does not name a repeated header. The smallest fix is in the route: answer 401 when `request.raw.rawHeaders` holds more than one `authorization` line (the names compared case-insensitively). It is not done in this phase because the contract does not state it, and a phase does not improvise around its contract. It is one line of the amend request under Outstanding. contract-bumped (login-api@v1, proposed in the amend request under Outstanding; hsdd-contract sets the version)
+- Two `Authorization` headers on `GET /api/me` give an answer that depends on their order. Node's HTTP parser keeps the first `authorization` header and discards the rest (`request.headers.authorization` is a string, not a list). So `Bearer <valid>` followed by `Bearer junk` answers 200 with the profile, and the reverse order answers 401 `UNAUTHORIZED` (both seen on the running service). The contract says 401 when the header "has another form" and does not name a repeated header. The smallest fix is in the route: answer 401 when `request.raw.rawHeaders` holds more than one `authorization` line (the names compared case-insensitively). It is not done in this phase because the contract does not state it, and a phase does not improvise around its contract. It is one line of the amend request under Outstanding. dropped (part of the amend request above, which waits for the owner)
 - The gate runs `test/contract.test.ts` twice: `npm test` already includes it, and the gate then runs it alone. dropped (it costs under half a second and keeps the contract replay visible as its own line)
 - `npm start` runs TypeScript with Node 24's type stripping, so `src/` must keep to erasable syntax (no `enum`, no parameter properties, no `namespace`). `tsc` does not enforce this with the current `tsconfig.json`. dropped (the code has none today; `erasableSyntaxOnly` in `tsconfig.json` would enforce it and is a one-line change for a later phase of this node)
 
@@ -200,7 +200,15 @@ Each was applied to the working tree, run, and reverted; the file's own tests we
 - Agent and review wall-clock, tokens: not reported by the harness.
 
 ## Sign-off
-- Reviewer / date:
-- Review tier applied:
+- Reviewer / date: Claude for the owner (delegated), 2026-12-08
+- Review tier applied: full-review; a second agent read the whole diff before the commit; its findings were applied by the builder
 - Disposition of each Outstanding item:
+  - `me-expired-token` not checked against the running service: waived (by D1 the `replay` script skips it, because another process cannot move the service's clock; it is covered in-process by `backend/test/contract.test.ts`, which passed in the gate run of 2026-12-08)
+  - G2's equal answer time over HTTP not measured: waived (a known limit the run accepts: it rests on the one-scrypt rule that simple-login.backend.2 tests by counting, and a wall-clock test would be flaky on a shared machine)
+  - Integration run has not called `start` and `replay`: verified (simple-login.integration.1: `e2e/run.ts` starts the service with `npm start` and runs `npm run replay` as its first step, pinned by `e2e/run.test.ts`; the gate run of `npm run test:e2e` on 2026-12-08 printed the replay's `19 passed, 1 skipped, 0 failed`, then `pass replay` and `7 passed, 0 failed`)
+  - Amend request for hsdd-contract on `login-api@v1`, answers outside the contract's error body: waived (the choice among the three options changes the contract and is the owner's; it is not taken by delegation. No consumer depends on these answers: the web client maps an answer the contract does not describe to UNAVAILABLE, and the integration run probes with a request the contract defines. The request stays in this doc for the owner, and option (a) is the delegate's recommendation.)
 - Disposition of each Learning:
+  - Two `Authorization` headers on `GET /api/me`: dropped (part of the amend request above, which waits for the owner)
+  - The gate runs `test/contract.test.ts` twice: dropped (it costs under half a second and keeps the contract replay visible as its own line)
+  - `src/` must keep to erasable syntax: dropped (the code has none today; not done in this run; if the owner wants it, it is `erasableSyntaxOnly` in `backend/tsconfig.json`, a one-line change for a later phase of simple-login.backend)
+- Corrected at the gate: the setup command is `npm install`, because no lockfile is tracked.

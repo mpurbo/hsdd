@@ -36,7 +36,7 @@ A call to `http://127.0.0.1:1`, where nothing listens, resolves to `{ ok: false,
 Gate failures before green: 0 on the final tree.
 
 ## Sign-off
-- Reviewer / date:
+- Reviewer / date: Claude for the owner (delegated), 2026-12-08
 - Review tier applied: spot-check
 - Disposition of each Outstanding item: none
 - Disposition of each Learning: dropped (both)

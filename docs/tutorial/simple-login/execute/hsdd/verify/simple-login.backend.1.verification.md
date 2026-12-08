@@ -40,7 +40,10 @@ The file was restored and the gate was green again.
 5 tasks, 105 source lines, 69 test lines, 0 gate failures before green.
 
 ## Sign-off
-- Reviewer / date:
+- Reviewer / date: Claude for the owner (delegated), 2026-12-08
 - Review tier applied: gate-only
 - Disposition of each Outstanding item:
+  - `start` and `replay` scripts not yet in scope: verified (simple-login.backend.3 added both; `backend/test/main.test.ts` pins `start` as `node src/main.ts` and `backend/test/replay-main.test.ts` pins `replay` as `node src/replay-main.ts`; both passed in the gate run of 2026-12-08, 16 files, 158 tests)
 - Disposition of each Learning:
+  - Vitest strips type-only imports: dropped (a property of the tooling, handled by running typecheck in the failing step)
+  - `start` and `replay` left to a later phase: dropped (later phases in the node spec own them)
