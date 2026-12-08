@@ -334,10 +334,12 @@ its new phases as lists.
 and an item is one sentence, or two when the deliverable has a rule. An
 item names what is delivered, not how the code is written.
 
-- What a contract, an ADR or a node decision states is cited by its id and
-  not written again: `hsdd-config` copies those texts into the phase
-  context. A decision of a sibling is cited with the node id in front
-  (`acme.web D4`).
+- What a contract, an ADR or a node decision states is cited by its id and not
+  written again: `hsdd-config` copies those texts into the phase context. A
+  decision of a sibling is cited with the node id in front (`acme.web D4`).
+  The item still says in one sentence what this phase does with the cited
+  text: which screen or function, and in which case. The id carries the rule
+  itself.
 - What only a source document or the node's Overview states is written in
   the item, with the source id, because the phase context carries neither.
   This repetition is allowed: a phase must be complete on its own.
@@ -525,6 +527,16 @@ to an existing plan. Rules:
 - When the invoking prompt names an unshipped phase, append mode may rewrite
   it in place; the phase keeps its id, and the new emission date line of the
   pending section names the rewrite.
+  - The rules of this skill apply to the rewritten phase as they apply to an
+    appended phase: its size, its Scope and the checklist.
+  - A rewrite that changes no contract, ADR or convention writes the
+    emission line with the words `No governance changes.` and no entry
+    below it.
+  - A line `Reconciled ... by hsdd-reconcile` that the section already
+    holds stays, and the new emission line goes below it.
+  - A phase that is at the task limit takes a new behaviour into the
+    existing Scope items that it changes. If it then needs more tasks than
+    the limit allows, stop and say so; the phase is split by an append.
 
 ## Phase Dependency Graph
 

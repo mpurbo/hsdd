@@ -498,16 +498,22 @@ Run this after writing-plans' self-review, before execution starts.
    for OpenSpec, if its change is already under `openspec/changes/archive/`.
    Warn if a dependency phase has neither a verification doc nor a merged
    branch: its contracts and decisions may not be what this phase expects.
+   A merged branch is a branch of that phase merged into the main line;
+   where phases are built on the main line itself, the verification doc
+   alone decides.
    A dependency phase is a phase id that the phase's Dependencies field or
    its Depends on cell names. When Dependencies names a node that this
    phase waits for, the dependency phases are every phase of that node over
    a `hard` edge, and otherwise the phases of that node in the
    `produced_by` of each contract that this phase consumes from it. A node
    that the field names only to say that it need not have shipped is not a
-   dependency.
+   dependency. That holds when the field says so for the gate, even if the
+   Verification line uses that node once it has shipped.
 6. **Reconcile check.** If any contract the phase consumes or produces has
    `phase_ids: provisional` or is `status: draft`, or the node's plan has an
    unresolved `request` naming it, warn and recommend `hsdd-reconcile` first.
+   An emission line that reads `No governance changes.` and holds no entry
+   gives no warning.
    If the phase is listed under a request's `contingent phases`, stop and
    require explicit human confirmation before proceeding.
 7. **Template check.** If `hsdd/templates/verification.md` is missing, copy

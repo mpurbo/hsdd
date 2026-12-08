@@ -428,6 +428,20 @@ test("hsdd-phase-plan emits a needs from note for a fact of a sibling that nothi
 });
 
 // ---------- hsdd-adr: specification chapter 7, and the table of chapter 13 ----------
+test("6.9 a rewrite of an unshipped phase: four readings", () => {
+  const APPEND = section(PLAN_SKILL, "## Append Mode (a plan that already has phases)");
+  for (const s of [
+    "The rules of this skill apply to the rewritten phase as they apply to an appended phase: its size, its Scope and the checklist.",
+    "A rewrite that changes no contract, ADR or convention writes the emission line with the words `No governance changes.` and no entry below it.",
+    "A line `Reconciled ... by hsdd-reconcile` that the section already holds stays, and the new emission line goes below it.",
+    "A phase that is at the task limit takes a new behaviour into the existing Scope items that it changes.",
+  ]) has(APPEND, s);
+});
+
+test("6.2 a Scope item that cites a decision still says what the phase does with it", () => {
+  has(PLAN_SKILL, "The item still says in one sentence what this phase does with the cited text: which screen or function, and in which case. The id carries the rule itself.");
+});
+
 const ADR_SKILL = skill("hsdd-adr");
 
 test("hsdd-adr shapes Context, Decision and Consequences as 7.1 and 7.2 say", () => {
@@ -693,7 +707,10 @@ test("9.6 dependency phase: what the switch's step 5 checks", () => {
   for (const s of [
     "A dependency phase is a phase id that the phase's Dependencies field or its Depends on cell names.",
     "When Dependencies names a node that this phase waits for, the dependency phases are every phase of that node over a `hard` edge, and otherwise the phases of that node in the `produced_by` of each contract that this phase consumes from it. A node that the field names only to say that it need not have shipped is not a dependency.",
+    "That holds when the field says so for the gate, even if the Verification line uses that node once it has shipped.",
+    "A merged branch is a branch of that phase merged into the main line; where phases are built on the main line itself, the verification doc alone decides.",
   ]) has(switchStep(5), s);
+  has(switchStep(6), "An emission line that reads `No governance changes.` and holds no entry gives no warning.");
 });
 
 test("9.6 the profile line: a line that starts with the words, not a sentence that holds them", () => {

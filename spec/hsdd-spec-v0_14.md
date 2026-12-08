@@ -664,7 +664,9 @@ sentence, or two when the deliverable has a rule. It names what is
 delivered, not how the code is written.
 
 - What a contract, an ADR or a node decision states is cited by its id and
-  not written again: the phase context carries those texts.
+  not written again: the phase context carries those texts. The item still
+  says in one sentence what this phase does with the cited text: which
+  screen or function, and in which case. The id carries the rule itself.
 - What only a source document or the node's Overview states is written in
   the item, with the source id, because the phase context carries neither
   (v0.10.0 §7.6). This is an allowed repetition (§3.4).
@@ -783,6 +785,22 @@ changes how passwords are stored, and that change is reviewed on its own."
 It describes the plan as it is, not the drafts that led to it. A pair that
 together would not fit one review is not a merge candidate and gets no
 line.
+
+### 6.9 A rewrite of an unshipped phase
+
+Append mode may rewrite an unshipped phase in place when the invocation
+names it (v0.11.0 §12.1). Four readings:
+
+- The rules of the skill apply to the rewritten phase as they apply to an
+  appended phase: its size, its Scope and the checklist.
+- A rewrite that changes no contract, ADR or convention writes the emission
+  line with the words `No governance changes.` and no entry below it. The
+  switch's reconcile check (v0.10.0 §9.2) does not warn for such a line.
+- A line `Reconciled ... by hsdd-reconcile` that the section already holds
+  stays, and the new emission line goes below it.
+- A phase that is at the task limit takes a new behaviour into the existing
+  Scope items that it changes. If it then needs more tasks than the limit
+  allows, the skill stops and says so; the phase is split by an append.
 
 ---
 
@@ -997,7 +1015,11 @@ text or its place in the file.
   waits for, the dependency phases are every phase of that node over a
   `hard` edge, and otherwise the phases of that node in the `produced_by`
   of each contract that this phase consumes from it. A node that the field
-  names only to say that it need not have shipped is not a dependency.
+  names only to say that it need not have shipped is not a dependency. That
+  holds when the field says so for the gate, even if the Verification line
+  uses that node once it has shipped. A merged branch is a branch of the
+  dependency phase merged into the main line; where phases are built on the
+  main line itself, the verification doc alone decides.
 - **The profile line.** The profile is declared by a line that starts with
   `Profile: standalone-spec-repo`, with or without bold marks. The same
   words inside a sentence declare nothing.
@@ -1275,7 +1297,7 @@ states the rule is named; this list says where the text goes.
   and the sibling-isolation paragraph read the parent's `## Dependencies`
   and the decisions that the node's edges name (§5.3). The unattended rows
   of §12.1. The phase template
-  and the paragraphs of §6.1 to §6.6 and §6.8. The checklist of §6.7. The
+  and the paragraphs of §6.1 to §6.6, §6.8 and §6.9. The checklist of §6.7. The
   `needs from` note in the pending-section template (§5.4). The Review
   Tiers and Sizing sections say "tasks" and state the first-phase rule of
   §6.4. The summary table's example uses full ids and `none`.
