@@ -54,9 +54,9 @@ flowchart LR
 
 ## Decisions
 
-- **ADR-001: Session model.** The session is an opaque bearer token that the backend holds in memory and that lasts 30 minutes from sign-in, and there is no logout endpoint, so signing out means the web app forgets its token (RFC §3). It spans the backend, which issues and checks the token, and the web app, which stores it and signs out without a request.
-- **ADR-002: One repository, one origin in development.** One repository holds the `backend/` and `web/` packages, each with its own `package.json`, and a root `package.json`, all managed with npm; in development the Vite dev server on port 5173 proxies `/api` to the backend on port 3000, so the browser sees one origin and CORS stays off (RFC §1, §8, §9). It fixes how all three child nodes lay out and start their code.
-- **ADR-003: Shared example payloads.** Both sides test against the same example payloads, one JSON file per case, kept as the fixtures of `login-api@v1`: the backend proves that its real answers match them, and the web app uses them as its stubbed answers (RFC §7). It binds the backend's tests, the web app's tests and the integration run to one set of files.
+- **ADR-001: Session model.**
+- **ADR-002: One repository, one origin in development.**
+- **ADR-003: Shared example payloads.**
 
 ## Sources
 

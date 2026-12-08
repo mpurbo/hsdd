@@ -7,6 +7,7 @@
 - **Does not own:** the service, the web app, the fixtures of `login-api@v1`
 - **Consumes:** [login-api@v1]
 - **Produces:** none
+- **Governed by:** [ADR-002, ADR-003]
 - **Sources:** [hsdd/context/prd-simple-login.md (US-1, US-2, Success), hsdd/context/rfc-simple-login.md (§1, §7, §8)]
 - **Decomposes into:** phases (see hsdd-phase-plan)
 - **Isolation strategy:** Needs no mocks: it starts the shipped service by simple-login.backend D1 and calls it through simple-login.web D1, checking each answer against `login-api@v1`.

@@ -7,6 +7,7 @@
 - **Does not own:** the service, the root `package.json`, the integration run
 - **Consumes:** [login-api@v1]
 - **Produces:** none
+- **Governed by:** [ADR-001, ADR-002, ADR-003]
 - **Sources:** [hsdd/context/prd-simple-login.md (US-1 to US-3, Screens), hsdd/context/rfc-simple-login.md (§1, §2, §3, §6, §7, §9)]
 - **Decomposes into:** phases (see hsdd-phase-plan)
 - **Isolation strategy:** Tests run in Vitest with jsdom and Testing Library, with `fetch` stubbed by the fixtures of `login-api@v1` (ADR-003).

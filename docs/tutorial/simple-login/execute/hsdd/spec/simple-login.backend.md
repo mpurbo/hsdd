@@ -7,6 +7,7 @@
 - **Does not own:** the web app, the root `package.json`, the integration run
 - **Consumes:** none
 - **Produces:** [login-api@v1]
+- **Governed by:** [ADR-001, ADR-002, ADR-003]
 - **Sources:** [hsdd/context/prd-simple-login.md (US-1, US-2, Demo accounts, Scope), hsdd/context/rfc-simple-login.md (§1 to §5, §7, §9)]
 - **Decomposes into:** phases (see hsdd-phase-plan)
 - **Isolation strategy:** Tests drive both endpoints through Fastify's `app.inject()` with an injected clock and random source (RFC §7), and compare each answer with the fixtures of `login-api@v1`.
