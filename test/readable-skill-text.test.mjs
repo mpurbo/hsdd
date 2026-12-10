@@ -305,7 +305,7 @@ test("hsdd-phase-plan's phase template carries the lines of 6.1 and 6.5, and say
     assert.ok(text.length > 0, name);
     assert.ok(!text.includes("OpenSpec tasks"), `${name} says "OpenSpec tasks"`);
   }
-  has(PLAN_SKILL, "A task is a task of the coding method's plan: an OpenSpec task or a task of a superpowers plan.");
+  has(PLAN_SKILL, "A task is a task of the coding method's plan: a task of the plan file under the vanilla method, an OpenSpec task, or a task of a superpowers plan.");
   has(PLAN_SKILL, "A Size estimate that says \"OpenSpec tasks\" stays valid and is read the same way.");
   has(PLAN_SKILL, "Phases of one node depend on each other without a contract, so the field is not limited to contracts.");
   has(PLAN_SKILL, "A `Gate` of `node default` on a producing phase reads ``node default plus contract replay for {slug}: `{command}` ``.");
@@ -614,7 +614,7 @@ const CONFIG_SKILL = skill("hsdd-config");
 const CONTEXT_TEMPLATE = between(CONFIG_SKILL, "```markdown\n<!-- hsdd-phase-context {", "\n```\n");
 const CONTEXT_FILLING = between(CONFIG_SKILL, "\n**Filling it:**\n", "\n**Rules:**\n");
 const SUPERPOWERS = between(CONFIG_SKILL, "\n## The Superpowers Derivative\n", "\n### Running a phase with superpowers\n");
-const SWITCH = section(CONFIG_SKILL, "## Phase Context Switch (before `opsx:new` or `writing-plans`)");
+const SWITCH = section(CONFIG_SKILL, "## Phase Context Switch (before the coding session)");
 const switchStep = (n) => between(SWITCH, `\n${n}. **`, `\n${n + 1}. **`);
 
 test("hsdd-config fills Decisions with a decision cited with a node id, own node first (9.3)", () => {

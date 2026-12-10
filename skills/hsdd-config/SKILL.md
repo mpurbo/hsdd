@@ -2,18 +2,19 @@
 name: hsdd-config
 description: >
   Use when starting or switching to an HSDD phase before implementing it, with
-  OpenSpec or with superpowers, or when setting up OpenSpec's config.yaml for
-  an HSDD project. Writes one self-contained phase context per phase and wraps
-  it for the coding method. Triggers: "start phase X" or "begin phase X"
-  (meaning switch the phase context, not write code), "switch phase context to
-  X", "phase context switch", "phase context for X", "start phase X with
-  superpowers", "superpowers input for phase X", "configure openspec", "setup
-  openspec config", "why didn't openspec use TDD", "inject consumed contracts",
-  "wire skills into the openspec workflow", "openspec not picking up
-  discipline". Do NOT use for writing code, general CLAUDE.md configuration,
-  OpenSpec's own change artifacts (proposal, design, tasks), or the superpowers
-  plan itself (superpowers:writing-plans writes it, starting from the file this
-  skill writes).
+  the vanilla method, OpenSpec or superpowers, or when setting up OpenSpec's
+  config.yaml for an HSDD project. Writes one self-contained phase context per
+  phase and wraps it for the coding method. Triggers: "start phase X" or
+  "begin phase X" (meaning switch the phase context, not write code), "switch
+  phase context to X", "phase context switch", "phase context for X", "start
+  phase X with the vanilla method", "vanilla input for phase X", "implement
+  phase X without OpenSpec or superpowers", "start phase X with superpowers",
+  "superpowers input for phase X", "configure openspec", "setup openspec
+  config", "why didn't openspec use TDD", "inject consumed contracts", "wire
+  skills into the openspec workflow", "openspec not picking up discipline". Do
+  NOT use for writing code, general CLAUDE.md configuration, OpenSpec's own
+  change artifacts (proposal, design, tasks), or the superpowers plan itself
+  (superpowers:writing-plans writes it).
 ---
 
 # HSDD Config: One Phase Context, One Derivative per Coding Method
@@ -21,15 +22,16 @@ description: >
 Before a phase is implemented, build its **generic phase context**: one
 self-contained file with everything a coding session needs about the phase,
 and nothing else. Then wrap it, word for word, in the **derivative** for the
-project's coding method: OpenSpec's `config.yaml`, or a superpowers spec that
-`superpowers:writing-plans` starts from. Set up OpenSpec once; switch the
-phase context before every phase.
+project's coding method: OpenSpec's `config.yaml`, a superpowers spec that
+`superpowers:writing-plans` starts from, or the vanilla derivative, which one
+coding session follows from its plan to the verification doc. Set up OpenSpec
+once; switch the phase context before every phase.
 
 **Three problems it solves:**
 1. **Lost discipline.** Skills are session-scoped; TDD invoked in one session
    is forgotten in the next. The derivative carries the discipline across the
    session boundary: `config.yaml` for OpenSpec, Global Constraints for
-   superpowers.
+   superpowers, the Procedure and the Rules for the vanilla method.
 2. **Wasted tokens.** A session needs the phase, the contracts it touches and
    the decisions that govern it, not the full node spec.
 3. **One method only.** The phase context is method-neutral; only the wrapping
@@ -43,8 +45,10 @@ phase context before every phase.
 | Generic phase context | `hsdd-context/{phase-id}.md` | every switch, any method | yes, on the phase branch; kept after the phase |
 | Superpowers derivative | `hsdd-context/superpowers/{phase-id}.md` | a switch with method `superpowers` | yes, on the phase branch |
 | OpenSpec derivative | `openspec/config.yaml` | Setup, and a switch with method `openspec` | ephemeral working state (see the switch) |
+| Vanilla derivative | `hsdd-context/vanilla/{phase-id}.md` | a switch with method `vanilla` | yes, on the phase branch |
+| Plan file | `hsdd-context/vanilla/{phase-id}.plan.md` | the coding session under method `vanilla`, never this skill | yes, on the phase branch |
 
-All three live in the implementation repo, outside `hsdd/`. They are execution
+All of them live in the implementation repo, outside `hsdd/`. They are execution
 state, not governance: under the standalone-spec-repo profile `hsdd/` is a
 submodule, and per-phase working state must not become a spec-repo push.
 `hsdd-context/` is a default; `conventions.md` may override it. `{phase-id}` is
@@ -53,13 +57,15 @@ use a short form (`api.2`).
 
 ## When to Use
 
-- **New project, either method:** run Setup once. For OpenSpec, after
+- **New project, any method:** run Setup once. For OpenSpec, after
   `openspec init` (once, at the repo root: the directory that holds `hsdd/`;
   one HSDD tree has one OpenSpec project) or when `config.yaml` is empty or
-  default. For superpowers, Setup records the method and copies the
-  verification template; there is no `config.yaml` to write.
-- **Starting a phase (critical):** switch BEFORE `opsx:new`, or before starting
-  `superpowers:writing-plans`. A session that starts on stale context inherits
+  default. For superpowers and for the vanilla method, Setup records the
+  method and copies the verification template; there is no `config.yaml` to
+  write.
+- **Starting a phase (critical):** switch BEFORE `opsx:new`, before starting
+  `superpowers:writing-plans`, or before a session is given the entry prompt
+  of the vanilla method. A session that starts on stale context inherits
   the wrong contracts, the wrong gate and the wrong verification.
 - **Governance changed mid-phase:** re-run the switch; the files are rewritten
   whole.
@@ -78,7 +84,8 @@ use a short form (`api.2`).
    written. Run from the implementation repo, never from a standalone clone of
    the spec repo, and see the pointer check in the switch.
 2. **Read the coding method** from the `**Coding method:**` line of
-   `conventions.md`: `openspec` or `superpowers`. No line means `openspec`.
+   `conventions.md`: `vanilla`, `openspec` or `superpowers`. No line means
+   `openspec`.
 3. **Discover companion skills** actually installed (`superpowers:*`,
    `fp-rust`, …). Reference only ones present; missing ones degrade gracefully.
 4. **OpenSpec only:** map skills to workflow steps (table below) and generate
@@ -102,7 +109,8 @@ With the superpowers method the skills are the method itself, and the
 derivative names them instead of this table: its header names the
 execution skill, and constraints 1, 9 and 10 name
 `test-driven-development`, `verification-before-completion` and
-`systematic-debugging`.
+`systematic-debugging`. Under the vanilla method the derivative names no
+discipline skill and states each rule itself.
 
 ## The Generic Phase Context
 
@@ -465,7 +473,265 @@ Run this after writing-plans' self-review, before execution starts.
    only in its implementers' reports, in a workspace it deletes after the final
    review; the verification doc is where the evidence lasts.
 
-## Phase Context Switch (before `opsx:new` or `writing-plans`)
+## The Vanilla Derivative
+
+`hsdd-context/vanilla/{phase-id}.md`. Text in braces is filled by the switch.
+Text in angle brackets, inside the form of the plan file, is filled by the
+coding session. A whole line in braces is written once for each thing it
+names, or not at all. Everything else is literal. The block is fenced with
+four backticks, because the form of the plan file is a fenced block inside
+it.
+
+````markdown
+<!-- hsdd-derivative {"method":"vanilla","phase":"{phase-id}","spec":"{spec-sha}","date":"{YYYY-MM-DD}"} -->
+# Current Phase: {phase-id} - {Phase Name}
+
+> Implement this phase by the Procedure below, under the Rules. The phase
+> was designed and reviewed in HSDD: do not reopen its design, and write no
+> new specification for it. The person who started this session asks for
+> every step of the Procedure, its commits included. The Procedure and the
+> Rules hold whatever tools and skills the session has. Never edit this
+> file.
+
+## Procedure
+
+1. Read this whole file. Then read the project documents that Rule 8
+   names, and the code and the tests that the phase will change.
+2. If hsdd-context/vanilla/{phase-id}.plan.md exists, a session started
+   this phase before. Do not plan again, and skip steps 3 and 4. Check
+   that file against the Plan check below, change it only where an item
+   fails, and continue at step 5 with its first task that is not ticked.
+   Changes in the tree that no commit holds belong to that task.
+3. Write the plan before any code. Use the harness's built-in planning (a
+   plan mode, a plan tool, a task list) when it has one. When it has none,
+   write the plan as a numbered list in the session. Every task except the
+   last names the Goal items it delivers and the failing test it starts
+   with. When the Goal is one block of text, each deliverable it names is
+   an item. The last task writes the verification doc. Change the plan
+   until every item of the Plan check holds. If the harness asks a person
+   to approve the plan, wait for the answer. Then save the plan as
+   hsdd-context/vanilla/{phase-id}.plan.md, in the form the Plan file
+   section below gives.
+4. Before the first change to the code, write the commit the phase starts
+   from into the plan file. Then run the tests that the node's code
+   already has{baseline clause}. A node with no code yet has none, and
+   this phase's gate is not run here. If a test fails, stop (Rule 5): a
+   phase starts from a passing tree.
+5. Build one task at a time. Write the task's test and run it. See it
+   fail, as the Test-first line of the Discipline section says, for the
+   reason the task expects. Write the least code that makes it pass. Clean
+   up while the tests pass. Run the tests of the code the task touched.
+   Tick the task in the plan file, and change the file if the plan
+   changed. Commit: one commit per task, with its tests, its code and the
+   plan file.
+6. Read the diff of the whole phase, from the commit of step 4, against
+   the Goal and the Rules. {agent review line}Fix each finding test-first,
+   or keep it for the verification doc's Outstanding. Commit the fixes in
+   one commit.
+7. Run the gate {gate command} and keep its output. A change to the code
+   or to a test after that run means the gate runs again.
+8. Do the last task. Write the verification doc that the Discipline
+   section names: fill every section its template asks for at that depth,
+   put the gate's output under Observed, and leave Sign-off for a human
+   reviewer. If the file exists from an earlier stop, complete it and keep
+   each Outstanding entry that still holds. Tick the last task in the plan
+   file. Commit the verification doc and the plan file.{submodule line}
+9. Copy the Completion check below into the report and tick each item
+   that holds. An item that does not hold sends the work back to its step.
+   Report with it the commits, the gate's output, the paths of the plan
+   file and the verification doc, and every Outstanding item and Learning.
+
+## Plan check
+
+- Every item of the Goal has a task, and every task except the last names
+  the Goal items it delivers.
+- Every task except the last starts with a failing test.
+- A task replays the fixtures of {each produced contract-id@version}.
+- The plan has at most {N} tasks, and the last one writes the verification
+  doc.
+
+## Plan file
+
+```markdown
+<!-- hsdd-plan {"method":"vanilla","phase":"{phase-id}"} -->
+# Plan: {phase-id} - {Phase Name}
+
+Starts from: <commit>
+
+## Tasks
+
+- [ ] 1. <what the task builds>
+  - Delivers: <the Goal items>
+  - Test first: <the failing test the task starts with>
+- [ ] <n>. Write the verification doc
+
+## Design notes
+
+<what Rule 1 asks for; leave the section out when it asks for none>
+```
+
+## Rules
+
+The Discipline section below holds together with these.
+
+1. Review tier {review tier}: {tier line}.
+2. Every claim that a task is done, a test passes or a defect is fixed
+   cites the command that was run and the output it printed, never an
+   inference from the diff.
+3. A test that fails when it should pass, or behavior the plan did not
+   expect, has its root cause found before any fix. Never weaken, skip or
+   delete a test, edit a fixture or a schema, or change the gate to get a
+   pass. After three failed fixes of one failure, stop (Rule 5).
+4. Build only what the Goal lists. Change no code that the Node section
+   says this node does not own. What the work shows outside the Goal goes
+   under the verification doc's Learnings or Outstanding, never into the
+   code.
+5. To stop means: write what blocks the work under Outstanding of the
+   verification doc, starting the doc from its template if it does not
+   exist; commit it as step 8 says; report; and do nothing more. Stop when
+   this file contradicts itself or the code, when a project document
+   contradicts a Rule or any section below the Completion check, or when a
+   Goal item cannot be built inside these Rules and the Discipline
+   section. Never guess.
+6. Add a dependency that this file does not name only when a Goal item
+   cannot be built without it, and name it with the reason under the
+   verification doc's Observed.
+7. When the harness has a skill or a tool for a step or a Rule here
+   (planning, test-first work, debugging, review), use it. Where it differs
+   from this file, this file holds. Give this file to every subagent that
+   does part of the work.
+8. Follow the project's own documents: every instruction file the harness
+   loads, and {each project document path}. They decide how the code is
+   written and structured: write nothing that contradicts them, and where
+   they give a pattern, a structure or a name, use it and invent no other.
+   Where one of them forbids a commit or a command that a step asks for,
+   do not do it, and name the step and the document in the report.
+{9. When writing {language}, use the skill {skill} if the harness has it. One numbered line per tech skill.}
+
+## Completion check
+
+- [ ] Every Goal item is delivered and has a test that was seen failing
+      first, as the Test-first line says.
+- [ ] Every task in the plan file is ticked.
+- [ ] The gate ran after the last change to the code or to a test, and its
+      output is under Observed.
+- [ ] Every commit of the phase names {phase-id}.
+- [ ] Nothing under hsdd/ changed except the verification doc.
+- [ ] The verification doc has every section its depth asks for and a
+      disposition or "- none" under Learnings, and its Sign-off is left
+      for the reviewer.
+
+<!-- hsdd-phase-context:begin -->
+{the generic file's body, verbatim}
+<!-- hsdd-phase-context:end -->
+````
+
+**Filling it:**
+
+- **{N}**, **{gate command}** and **{tier line}** are filled as in the
+  superpowers derivative. **{N}** is the number of tasks in the phase's Size
+  estimate, or 8 with no number there. **{gate command}** in step 7 is the
+  phase's Gate with `node default` resolved, written in backticks only when
+  it is one bare command. **{tier line}** is the tier's line of the three
+  that the filling rules of the superpowers derivative give. Those rules are
+  the one place where the three lines are stated, and this rule repeats none
+  of them. Rule 1 has the form of the superpowers derivative's constraint 8,
+  so a tier line carries no period here either. Under the vanilla method
+  "the plan" in a tier line is the plan file, and its design notes go under
+  `## Design notes`.
+- **{review tier}** is the phase's Review tier, as written.
+- **{baseline clause}** in step 4 is `, with ` and the plan's default gate
+  command in backticks, when the node's plan has a `**Default gate:**` line.
+  Without that line it is empty.
+- **{agent review line}** in step 6 follows the phase's Review tier. At
+  gate-only and spot-check it is empty. At full-review it is this sentence,
+  followed by one space:
+
+  `Then have an agent that did not write the code review the same diff against this file: a subagent, or a fresh session, given this file and the diff and nothing else. When the harness can start neither, read the diff again yourself from its first line, and say in the report that no agent review ran.`
+
+- **{submodule line}** in step 8 is empty, except under the
+  standalone-spec-repo profile, where it is one space and this sentence:
+
+  `Here hsdd/ is a git submodule: commit the verification doc inside it, and the plan file in this repository.`
+
+  Pushing the submodule and moving the pointer stay with the person, as the
+  conventions' profile says.
+- **The third item of the Plan check** names every contract that the phase
+  produces, in the order of the Contract replay line of the Discipline
+  section. A phase that produces no contract has no such item.
+- **{each project document path}** in Rule 8 is the list of project
+  documents that the switch finds (below), comma separated. With an empty
+  list the words `, and {each project document path}` are left out, and the
+  sentence ends after "loads".
+- **Rule 9** is a line that is written zero or more times: one line per tech
+  skill that `conventions.md` or `CLAUDE.md` names
+  (`When writing Rust, use the skill fp-rust if the harness has it.`),
+  numbered 9, 10 and so on. The switch does not check whether the skill is
+  installed: the coding session may run on another harness. With no such
+  skill there is no Rule 9. The braces around the template line mark it as
+  such a line, and they are never copied.
+- **`hsdd-context/`** in steps 2 and 3 is the default. Where the conventions
+  override it, the switch writes the overriding directory there and in the
+  entry prompt it reports.
+- **The form of the plan file** is copied as it stands, with the phase id
+  and the phase name filled. Its angle brackets stay: the session fills
+  them.
+- **The body** between the markers is the generic phase context without its
+  first line, the stamp. It is copied, never retyped, and the equality check
+  of the switch holds it equal.
+
+A filled derivative has no template brace left. The braces that remain above
+the begin marker are the JSON of its two stamp lines.
+
+**Finding the project documents:**
+
+A project document is a document of the implementation repo that says how
+its code is written or structured: an `AGENTS.md` or `CLAUDE.md` for agents,
+an `ARCHITECTURE.md` for people, a harness's rules files. The generic phase
+context does not carry them, because it is a selection from governance files
+only. A harness loads some of them by itself and not others, and a subagent
+may see none. So the switch finds them and names them in Rule 8. The list
+is, in this order:
+
+1. each path of the conventions' optional `**Project documents:**` line that
+   exists in the implementation repo;
+2. each of `AGENTS.md`, `CLAUDE.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md` and
+   `.cursor/rules/` that exists at the root of the implementation repo and is
+   not yet in the list.
+
+The line holds paths from the root of an implementation repo, separated by
+commas, or the word `none`. A missing line reads as `none`. A path of the
+line that does not exist is left out of Rule 8, and the switch's report
+names it. Under the standalone-spec-repo profile the conventions file is
+shared by several implementation repos, so there the missing path is left
+out and not reported.
+
+The switch names paths and copies no text from them: the session reads them
+at step 1 of the Procedure.
+
+### Running a phase with the vanilla method
+
+1. A person, or an agent that runs the phase for a person, gives the entry
+   prompt to a coding session in the implementation repo, on the branch
+   where the phase is built (the conventions' execution protocol says
+   which): `Implement hsdd-context/vanilla/{phase-id}.md`. The session
+   creates and switches no branch. The file to name is the vanilla
+   derivative, not the generic phase context, which has no Procedure, no
+   Plan check, no Rules and no Completion check.
+2. The session follows the derivative's Procedure. It ends with the report
+   of step 9, or with a stop.
+3. The reviewer reviews at the phase's tier and signs the verification doc,
+   as under the other methods.
+
+A stop leaves its reason under the verification doc's Outstanding, in a
+commit. The person settles it by the same paths as under the other methods:
+a contract gap goes to the root through `hsdd-contract`, a plan gap through
+`hsdd-phase-plan`, and a gap in a project document to whoever owns that
+document. Then the switch is run again, the derivative is rewritten whole
+and the plan file stays, and a session that gets the entry prompt resumes by
+step 2 of the Procedure.
+
+## Phase Context Switch (before the coding session)
 
 1. **Profile check first (standalone-spec-repo only).** Before reading anything
    through `hsdd/` except the conventions' `**Main line:**` (the spec repo's
@@ -538,30 +804,40 @@ Run this after writing-plans' self-review, before execution starts.
    rule.
 10. **Write the derivative** for the method: replace the content between the
    markers in `openspec/config.yaml`, or write
-   `hsdd-context/superpowers/{phase-id}.md`. Do not touch the project-wide
-   context or the rules. For superpowers, check that every skill the
-   derivative names is installed (`writing-plans`, the execution skill,
-   `test-driven-development`, `verification-before-completion`,
+   `hsdd-context/superpowers/{phase-id}.md`, or, for the vanilla method, find
+   the project documents and write `hsdd-context/vanilla/{phase-id}.md`. Do
+   not touch the project-wide context or the rules. For superpowers, check
+   that every skill the derivative names is installed (`writing-plans`, the
+   execution skill, `test-driven-development`, `verification-before-completion`,
    `systematic-debugging`), as Setup's step 3 discovers skills, and warn
    for each one that is not; the derivative keeps its text either way.
    When `openspec/config.yaml` has no markers (a config written before
    v0.9.0), replace its earlier phase blocks (`## Current Phase`,
    `## Contracts from Prior Phases / Nodes`, `## Governing Decisions`, from
    the first of them through the end of the last) with the marked block, keep
-   everything else, and say so once in the run report.
+   everything else, and say so once in the run report. For the vanilla
+   method, check the installation of no skill and never write the plan file;
+   when `hsdd-context/vanilla/{phase-id}.plan.md` exists, leave it as it is
+   and say so in the report.
 11. **Equality check.** The generic body must equal the text between the
     markers. For superpowers:
     `diff <(tail -n +2 hsdd-context/{phase-id}.md) <(sed -n '/hsdd-phase-context:begin/,/hsdd-phase-context:end/p' hsdd-context/superpowers/{phase-id}.md | sed '1d;$d')`.
     For OpenSpec:
     `diff <(tail -n +2 hsdd-context/{phase-id}.md) <(sed -n '/hsdd-phase-context:begin/,/hsdd-phase-context:end/p' openspec/config.yaml | sed '1d;$d' | sed 's/^  //')`.
-    Both print nothing. Any output is a defect in the derivative: rewrite it.
+    For the vanilla method:
+    `diff <(tail -n +2 hsdd-context/{phase-id}.md) <(sed -n '/hsdd-phase-context:begin/,/hsdd-phase-context:end/p' hsdd-context/vanilla/{phase-id}.md | sed '1d;$d')`.
+    Each prints nothing. Any output is a defect in the derivative: rewrite it.
 12. **Report:** the files written, the method, the spec SHA (and any `-dirty`
     warning), every warning above, and for superpowers the exact line to start
     the session with:
     `Use superpowers:writing-plans to plan hsdd-context/superpowers/{phase-id}.md`.
+    For the vanilla method, also the project documents that Rule 8 names,
+    each path of the conventions' line that does not exist, and the exact
+    line to start the session with:
+    `Implement hsdd-context/vanilla/{phase-id}.md`.
 
-The `/hsdd-phase {phase-id} [--method openspec|superpowers]` slash command, if
-installed, runs this switch.
+The `/hsdd-phase {phase-id} [--method vanilla|openspec|superpowers]` slash
+command, if installed, runs this switch.
 
 **`config.yaml` is ephemeral.** The phase block between the markers is
 per-session working state, rewritten by every switch. After any merge,
@@ -571,9 +847,10 @@ under `hsdd-context/` never conflict: each phase has its own.
 
 ## Verification Doc Template
 
-The OpenSpec documentation task (the tasks rule) and the superpowers last task
-(constraint 5) both write each phase's verification doc from a fixed template,
-not from a description. On first setup, copy the bundled
+The OpenSpec documentation task (the tasks rule), the superpowers last task
+(constraint 5) and the vanilla derivative's last task (step 8) all write each
+phase's verification doc from a fixed template, not from a description. On
+first setup, copy the bundled
 `templates/verification.md` **verbatim** from this skill into the project as
 `hsdd/templates/verification.md` (this skill's base directory is printed when
 the skill loads), the same precedent as `gen-registry.mjs` in `hsdd-contract`:
@@ -605,6 +882,12 @@ review gate is not passed while an Outstanding item lacks a disposition**
 - [ ] For superpowers, the Global Constraints and Plan check are filled, with
       no braces left; the header names the execution skill the phase's
       review tier selects, and constraints 1, 9 and 10 name their skills.
+- [ ] For the vanilla method, the Procedure, the Plan check and the Rules are
+      filled: above the begin marker no brace stands outside the two stamp
+      lines, and the angle brackets of the plan file's form are kept; the
+      Plan check has a replay item only when the phase produces a contract;
+      Rule 8 names every project document that exists; no discipline skill
+      is named; no plan file was written.
 - [ ] Every stop (missing ADR, missing default gate, contingent phase) was
       honored; every warning is in the report.
 - [ ] `hsdd/templates/verification.md` exists after the switch and has
@@ -618,7 +901,7 @@ review gate is not passed while an Outstanding item lacks a disposition**
 
 | Thought | Reality |
 |---------|---------|
-| "I'll update the context after creating the change" | Too late: the session already started from stale context. Switch BEFORE `opsx:new` or `writing-plans`. |
+| "I'll update the context after creating the change" | Too late: the session already started from stale context. Switch BEFORE `opsx:new`, `writing-plans` or the entry prompt. |
 | "CLAUDE.md already has my conventions" | CLAUDE.md is not injected into OpenSpec instructions, and a superpowers implementer sees only its task and the Global Constraints. The derivative is what carries them. |
 | "I'll remember to invoke TDD manually" | Sessions do not share memory. The derivative does. |
 | "Every task already starts with a failing test; naming the TDD skill adds nothing" | A skill's rules load only when something names it, and `subagent-driven-development` has an implementer follow TDD only "if task says to". Constraint 1 names the skill, so every implementer and task reviewer sees it. |
@@ -634,3 +917,7 @@ review gate is not passed while an Outstanding item lacks a disposition**
 | "The submodule is a few commits behind; the context is probably fine" | A stale pointer injects governance that may have been amended or retracted on main. Bump the pointer first; it is one command. |
 | "Superpowers will figure out the plan from 'implement this phase'" | A bare build request lands in brainstorming, which re-opens a design HSDD already reviewed. Start at writing-plans with the derivative's path. |
 | "The template is missing but the derivative points at it; the implementer will find it" | They will write their own, and a retyped template drops the Sign-off rule. The switch copies it when missing; that is step 7. |
+| "It is the vanilla method, so the generic phase context is the input" | The generic phase context has no Procedure. The input is `hsdd-context/vanilla/{phase-id}.md`, and the report prints the prompt that names it. |
+| "This harness has a TDD skill, so I will name it in the vanilla derivative" | The session may run on another harness. The derivative states the rule; Rule 7 lets any harness use the skill it has. |
+| "The vanilla derivative should repeat the Discipline lines so the session sees them first" | The session reads the whole file. A second copy of a rule is a copy that can differ. |
+| "I will copy the important parts of ARCHITECTURE.md into the derivative" | A copied part is a summary that the session treats as the document. Rule 8 names the path, and the session reads the document. |
