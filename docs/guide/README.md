@@ -15,7 +15,7 @@ full checkout of this repository.
 | 2 | Decompose | Split by ownership, recurse until a leaf-parent, leaves become phases; small projects stay flat. |
 | 3 | Contracts | Contract anatomy, typed dependency edges and parallelism, per-session context isolation, ADRs. |
 | 4 | Plan phases | The phase plan, Phase Equivalent sizing, review tiers, the governance freeze and reconcile. |
-| 5 | Execute a phase | The phase context switch, OpenSpec or superpowers, the verification doc and learnings, mid-phase renegotiation. |
+| 5 | Execute a phase | The phase context switch, the three coding methods (the vanilla method, OpenSpec or superpowers), the vanilla derivative, the entry prompt and the plan file, the agent review, the verification doc and learnings, mid-phase renegotiation. |
 | 6 | Adopt a codebase | Seam extraction, the confirmation stop, as-built specs, `v0` contracts, why adoption stays shallow. |
 | 7 | Route every change | A PRD is never a root: intake classes, promotion, collisions, the mixed tree, the legal bypass, small changes after launch. |
 | 8 | Evidence and milestones | Roles, the weekly checkpoint, evidence up and work down, milestones. |
@@ -40,7 +40,9 @@ region, a change request to route, a stop policy to switch.
 ## Sources
 
 The content follows `spec/hsdd-spec-v0_10.md` and `docs/users-guide.md`;
-chapter 10 follows the v0.11 delta, `spec/hsdd-spec-v0_11.md`. The examples
+chapter 10 follows the v0.11 delta, `spec/hsdd-spec-v0_11.md`, and the
+coding methods of chapter 5 follow the v0.15 delta, `spec/hsdd-spec-v0_15.md`.
+The examples
 are the user's guide's own: `linkcheck` (single level), `acme`
 (multi-level, greenfield) and `legacy-pay` (brownfield). Node headers,
 dates, ticket names and milestone dates are illustrations, not a real
@@ -50,7 +52,8 @@ guide passage it summarizes.
 When the specification changes, update the affected step and check its
 "Go deeper" anchors; the spec's file name carries its version, so a new
 version also means updating the `SPEC` constant in `guide.js` (and
-`SPEC11` for chapter 10, while v0.11 stays a delta).
+`SPEC11` for chapter 10 and `SPEC15` for chapter 5, while v0.11 and v0.15
+stay deltas).
 
 ## How it is built
 

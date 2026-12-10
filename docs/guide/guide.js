@@ -34,6 +34,9 @@ const deeper = (links) =>
   `<p class="deeper"><span>Go deeper:</span>${links.map(([label, href]) => `<a href="${href}">${label}</a>`).join("")}</p>`;
 const spec = (label, anchor) => [`spec ${label}`, `${SPEC}#${anchor}`];
 const spec11 = (label, anchor) => [`v0.11 spec ${label}`, `${SPEC11}#${anchor}`];
+// v0.15 is a delta on v0.10 to v0.14: it adds the vanilla coding method, so only chapter 5 cites it.
+const SPEC15 = "../../spec/hsdd-spec-v0_15.md";
+const spec15 = (label, anchor) => [`v0.15 spec ${label}`, `${SPEC15}#${anchor}`];
 const guide = (label, anchor) => [`user's guide: ${label}`, `${UG}#${anchor}`];
 
 // SVG primitives. Boxes take their top-left corner; edges are cubic curves.
@@ -85,8 +88,8 @@ const GLOSSARY = [
   ["tier", "Review tier", "How much human attention a phase gets at its gate, set by risk: gate-only, spot-check, or full-review. The tier also sets how many artifacts the coding cycle writes."],
   ["freeze", "Governance freeze", "During phase planning, contracts, ADRs, conventions.md and the registries are read-only, at the root and in every worktree. Planners write the changes they need into their own plan file, as data."],
   ["reconcile", "Reconcile", "hsdd-reconcile, the single writer for governance. At the root it applies the pending updates that phase plans emitted (confirm, request, amend, note), resolves requests with you, flips contracts to stable, and regenerates the registries."],
-  ["context", "Phase context", "The self-contained file /hsdd-phase writes before a phase runs: the phase, the Interface, Guarantees and Validation of its contracts, its decisions, the discipline, and links pinned to a spec commit. It is then wrapped for OpenSpec or superpowers."],
-  ["method", "Coding method", "How a project runs each phase's coding cycle: openspec or superpowers. HSDD decides what each cycle sees and in what order cycles run; the cycle itself is unchanged."],
+  ["context", "Phase context", "The self-contained file /hsdd-phase writes before a phase runs: the phase, the Interface, Guarantees and Validation of its contracts, its decisions, the discipline, and links pinned to a spec commit. It is then wrapped for the coding method: the vanilla derivative for the vanilla method, openspec/config.yaml for OpenSpec, or a spec for superpowers."],
+  ["method", "Coding method", "How a project runs each phase's coding cycle: vanilla, openspec or superpowers. A new project starts with vanilla, the vanilla method: one coding session builds the phase from one file, the vanilla derivative, with the coding agent's own tools and no plugin or CLI. OpenSpec and superpowers are choices. HSDD decides what each cycle sees and in what order cycles run."],
   ["verification", "Verification doc", "hsdd/verify/{phase-id}.verification.md: commands, expected and observed output, outstanding items, learnings, and the human sign-off. Merged to main, it is the only admissible proof that a phase is done."],
   ["learning", "Learning", "A finding at the gate about the tree rather than the phase. Each one gets a disposition before sign-off: spec-updated, contract-bumped, adr-proposed, or dropped. Writing none is fine; leaving it blank is not."],
   ["integration", "Integration node", "A leaf-parent whose phases exercise the real composed behavior of sibling nodes. Its hard edges to each producer schedule it after they ship."],
@@ -111,7 +114,7 @@ const GLOSSARY = [
 ];
 
 const FAQ = [
-  ["Does HSDD replace OpenSpec or superpowers?", "No. HSDD wraps a decomposition front-end and a contract layer around the coding cycle you already use. It decides what each cycle sees and in what order cycles run. Each phase is one ordinary OpenSpec change or one superpowers plan."],
+  ["Does HSDD replace OpenSpec or superpowers?", "No. HSDD wraps a decomposition front-end and a contract layer around a coding cycle. It decides what each cycle sees and in what order cycles run. Each phase is one coding session that follows the vanilla derivative, one ordinary OpenSpec change, or one superpowers plan. The thirteen skills are enough for the vanilla method, which is what a new project starts with. OpenSpec and superpowers are choices, and you can keep using them."],
   ["Will it cut my token bill?", "It bounds each session's context to one phase plus the contracts and decisions it touches. Total tokens across a project still grow with the number of phases, and planning has its own overhead. HSDD bounds the cost per session; it does not reduce the total."],
   ["Does context isolation stop an agent from reading other files?", "No. Isolation shapes attention: a session that only received its own phase is unlikely to wander into a sibling's concern or invent an interface it was never given. That held up under adversarial testing, but it is probabilistic, not enforced by a mechanism."],
   ["Do I need a deep tree for a small project?", "No. When the system is one coherent responsibility, the root is a leaf-parent and you go straight to phases, as in the linkcheck example. Depth and ceremony are costs: use as many levels and artifacts as the system needs and no more."],
@@ -228,7 +231,7 @@ const SKILLS = [
     ["hsdd-reconcile", "Apply the governance updates that phase plans emitted, at the root, as the single writer.", "Reconcile the worktrees."],
   ]],
   ["Execute", [
-    ["hsdd-config", "Before each phase, write its self-contained context and wrap it for OpenSpec or superpowers. Its command is /hsdd-phase.", "/hsdd-phase acme.backend.auth.2"],
+    ["hsdd-config", "Before each phase, write its self-contained context and wrap it for the project's coding method: the vanilla derivative for the vanilla method, or the files that OpenSpec or superpowers read. Its command is /hsdd-phase.", "/hsdd-phase acme.backend.auth.2"],
   ]],
   ["Change", [
     ["hsdd-intake", "Two modes. Request mode routes a change request into the existing tree: classify it, detect collisions, write the record, hand off; a request below the line gets a node and a commit trailer, no record. Sweep mode attributes shipped commits after launch in a dated record, one row per commit.", "Here's the payout-scheduling PRD, docs/prd-payout-scheduling.md. Where does it go?"],
@@ -285,7 +288,7 @@ function mapView() {
 function homeView() {
   return `<div class="home">
     <header class="ch-head">
-      <p class="eyebrow">An interactive guide · HSDD v0.14</p>
+      <p class="eyebrow">An interactive guide · HSDD v0.15</p>
       <h1>Build large systems with AI agents, one reviewed phase at a time.</h1>
       <p class="lede">HSDD (Hierarchical Spec-Driven Development) splits a large spec into a tree of small pieces that meet only at versioned contracts. An agent builds one small piece per session, and a human reviews each one before the next begins.</p>
     </header>
@@ -703,13 +706,19 @@ ${body}</pre></div>`;
 
 // ---------------------------------------------------------------- chapter: execute
 
+// The coding methods, vanilla first: it is what a new project is seeded with.
+const METHODS = [["vanilla", "vanilla"], ["openspec", "OpenSpec"], ["superpowers", "superpowers"]];
+const LANDS = {
+  vanilla: [["k-process", "/hsdd-phase acme.backend.auth.2", "writes the context and the vanilla derivative", "1"], ["k-impl", "hsdd-context/vanilla/acme.backend.auth.2.md", "the vanilla derivative: a Procedure, a Plan check, Rules and a Completion check around the same text", "2"], ["k-done", "Implement hsdd-context/vanilla/acme.backend.auth.2.md", "the entry prompt, given to a new coding session", "3"]],
+  openspec: [["k-process", "/hsdd-phase acme.backend.auth.2 --method openspec", "writes the context", "1"], ["k-impl", "openspec/config.yaml", "the same text, between markers", "2"], ["k-done", "opsx: new ...", "proposal, design, tasks, apply, archive", "3"]],
+  superpowers: [["k-process", "/hsdd-phase acme.backend.auth.2 --method superpowers", "writes the context", "1"], ["k-impl", "hsdd-context/superpowers/acme.backend.auth.2.md", "a spec for writing-plans", "2"], ["k-done", "superpowers:writing-plans", "then subagent-driven-development, test-first", "3"]],
+};
+const methodOf = (s) => (LANDS[s.method] ? s.method : "vanilla");
+const methodBar = (s) => `<div class="bar"><span class="label">Coding method</span>${seg("method", methodOf(s), METHODS, "Coding method")}</div>`;
+
 function contextDocView(s) {
-  const op = s.method === "openspec";
-  const lands = op
-    ? flow([["k-process", "/hsdd-phase acme.backend.auth.2", "writes the context", "1"], ["k-impl", "openspec/config.yaml", "the same text, between markers", "2"], ["k-done", "opsx: new ...", "proposal, design, tasks, apply, archive", "3"]])
-    : flow([["k-process", "/hsdd-phase acme.backend.auth.2 --method superpowers", "writes the context", "1"], ["k-impl", "hsdd-context/superpowers/acme.backend.auth.2.md", "a spec for writing-plans", "2"], ["k-done", "superpowers:writing-plans", "then subagent-driven-development, test-first", "3"]]);
-  return `<div class="bar"><span class="label">Coding method</span>${seg("method", s.method, [["openspec", "OpenSpec"], ["superpowers", "superpowers"]], "Coding method")}</div>
-    ${lands}
+  return `${methodBar(s)}
+    ${flow(LANDS[methodOf(s)])}
     ${doc("hsdd-context/acme.backend.auth.2.md", "the generic phase context (abridged)", `<span class="h"># Current Phase: acme.backend.auth.2 - Token issuance (provider X)</span>
 <span class="h">## Goal</span>
 - Issue a JWT on login through provider X.
@@ -740,17 +749,50 @@ Use provider X with rotating asymmetric keys. ...
 <span class="h">## Links (spec 4f2a9c1)</span>`)}`;
 }
 
+const CYCLES = {
+  vanilla: [["k-impl", "plan", "with the harness's own planning; saved as the plan file", "1"], ["k-impl", "baseline", "write the start commit, run the tests the code already has", "2"], ["k-impl", "one task at a time", "test first, one commit per task", "3"], ["k-impl", "read the whole diff", "against the Goal and the Rules", "4"], ["k-impl", "agent review", "once, at full-review only", "5"], ["k-gate", "gate", "gate command + contract replay", "6"], ["k-done", "verification doc", "written from the template; then the report", "7"]],
+  openspec: [["k-impl", "new", "a change for this phase", "1"], ["k-impl", "proposal · design · tasks", "design.md scaled by tier", "2"], ["k-impl", "apply", "test-first, task by task", "3"], ["k-gate", "gate", "gate command + contract replay", "4"], ["k-done", "verification doc", "then archive", "5"]],
+  superpowers: [["k-impl", "writing-plans", "plans from the phase spec", "1"], ["k-impl", "the tier's execution skill", "test-driven-development on every task", "2"], ["k-gate", "gate", "gate command + contract replay", "3"], ["k-done", "verification doc", "written from the template", "4"]],
+};
+const PLAN_FILE = `<span class="c">&lt;!-- hsdd-plan {"method":"vanilla","phase":"acme.backend.auth.2"} --&gt;</span>
+<span class="h"># Plan: acme.backend.auth.2 - Token issuance (provider X)</span>
+
+Starts from: 4f2a9c1
+
+<span class="h">## Tasks</span>
+
+- [x] 1. Issue a JWT on login through provider X
+  - Delivers: Goal 1
+  - Test first: login_returns_a_signed_jwt
+- [x] 2. Set the claims of auth-token@v1, with the lifetime of D1
+  - Delivers: Goal 2
+  - Test first: token_claims_match_the_fixtures
+- [ ] 3. Return the error of auth-token@v1 when provider X rejects the login
+  - Delivers: Goal 3
+  - Test first: rejected_login_returns_the_contract_error
+- [ ] 4. Write the verification doc
+
+<span class="h">## Design notes</span>
+
+...`;
 function cycleView(s) {
-  const op = s.method === "openspec";
-  return `<div class="bar"><span class="label">Coding method</span>${seg("method", s.method, [["openspec", "OpenSpec"], ["superpowers", "superpowers"]], "Coding method")}</div>
-    ${op
-      ? flow([["k-impl", "new", "a change for this phase", "1"], ["k-impl", "proposal · design · tasks", "design.md scaled by tier", "2"], ["k-impl", "apply", "test-first, task by task", "3"], ["k-gate", "gate", "gate command + contract replay", "4"], ["k-done", "verification doc", "then archive", "5"]])
-      : flow([["k-impl", "writing-plans", "plans from the phase spec", "1"], ["k-impl", "the tier's execution skill", "test-driven-development on every task", "2"], ["k-gate", "gate", "gate command + contract replay", "3"], ["k-done", "verification doc", "written from the template", "4"]])}
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tier</th><th>proposal</th><th>design.md</th><th>tasks + spec deltas</th><th>verification doc</th></tr></thead><tbody>
+  const m = methodOf(s);
+  const table = m === "vanilla"
+    ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tier</th><th>design notes in the plan file</th><th>agent review</th><th>verification doc</th></tr></thead><tbody>
+      <tr><td>${chip("gate-only", "gate-only")}</td><td>none</td><td>none</td><td>slim</td></tr>
+      <tr><td>${chip("spot-check", "spot-check")}</td><td>only for a decision this phase settles</td><td>none</td><td>short</td></tr>
+      <tr><td>${chip("full-review", "full-review")}</td><td>the reason for every choice that is not obvious</td><td>once, on the whole diff</td><td>full</td></tr>
+    </tbody></table></div>
+    ${doc("hsdd-context/vanilla/acme.backend.auth.2.plan.md", "the plan file, written by the session", PLAN_FILE)}`
+    : `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tier</th><th>proposal</th><th>design.md</th><th>tasks + spec deltas</th><th>verification doc</th></tr></thead><tbody>
       <tr><td>${chip("gate-only", "gate-only")}</td><td>brief</td><td>skipped</td><td>full</td><td>slim</td></tr>
       <tr><td>${chip("spot-check", "spot-check")}</td><td>brief</td><td>only for a real decision</td><td>full</td><td>short</td></tr>
       <tr><td>${chip("full-review", "full-review")}</td><td>full</td><td>full</td><td>full</td><td>full</td></tr>
     </tbody></table></div>`;
+  return `${methodBar(s)}
+    ${flow(CYCLES[m])}
+    <p class="caveat">Then a human reviews the phase at its tier and signs the verification doc. That step is the same under all three methods.</p>
+    ${table}`;
 }
 
 const LEARNINGS = [
@@ -760,7 +802,7 @@ const LEARNINGS = [
 const DISPOSITIONS = [["", "Choose a disposition"], ["spec-updated", "spec-updated"], ["contract-bumped (auth-token@v2)", "contract-bumped (auth-token@v2)"], ["adr-proposed (ADR-002)", "adr-proposed (ADR-002)"], ["dropped (not worth it)", "dropped (reason)"]];
 function gateView(s) {
   const ready = LEARNINGS.every(([id]) => s.learn[id]);
-  return `${doc("hsdd/verify/acme.backend.auth.2.verification.md", "written at apply, signed at the gate", `<span class="h"># Verification: acme.backend.auth.2 - Token issuance (provider X)</span>
+  return `${doc("hsdd/verify/acme.backend.auth.2.verification.md", "written by the coding cycle, signed at the gate", `<span class="h"># Verification: acme.backend.auth.2 - Token issuance (provider X)</span>
 <span class="h">## Commands to run</span>        cargo test; contract replay for auth-token
 <span class="h">## Expected output</span>        all green; replay matches every fixture
 <span class="h">## Observed</span>               2026-07-09: 41 tests green, replay matched
@@ -1081,10 +1123,10 @@ function promptBox(text, note = "") {
 function firstSessionView(s) {
   const green = s.path === "green";
   const steps = green
-    ? [["Write a high-level spec for acme from docs/onboarding-prd.md: a merchant onboarding platform with a backend, a mobile app, and a web console.", "hsdd-spec asks who builds what, then splits the root"], ["Break down @hsdd/spec/acme.backend.md into auth, billing, and catalog.", "hsdd-spec again, one level down"], ["Define the auth-token contract: auth produces it, billing and mobile consume it.", "hsdd-contract, with schema and fixtures"], ["acme.backend.auth is small enough to phase. Write its phase plan.", "hsdd-phase-plan"], ["Drain the pending governance updates.", "hsdd-reconcile"], ["Set up OpenSpec config for this project.", "hsdd-config, once per project: the gate and verification-doc rules"], ["/hsdd-phase acme.backend.auth.1", "hsdd-config's switch, before every phase; then run your coding cycle"]]
-    : [["Adopt this codebase into HSDD.", "hsdd-adopt extracts seams and stops at the tree for you to confirm"], ["Here's the payout-scheduling PRD, docs/prd-payout-scheduling.md. Where does it go?", "hsdd-intake writes the record and the handoff"], ["/hsdd-spec promote legacy-pay.payouts using docs/prd-payout-scheduling.md", "promotion, with your confirmation"], ["/hsdd-phase-plan legacy-pay.payouts per hsdd/management/2026-10-10-intake-payout-scheduling.md", "phases that cite the intake record"], ["Drain the pending governance updates.", "hsdd-reconcile"], ["Set up OpenSpec config for this project.", "hsdd-config, once per project"], ["/hsdd-phase legacy-pay.payouts.1", "the switch, before every phase"], ["/hsdd-checkpoint full checkpoint before Monday's sync. Repos: ~/git/legacy-pay.", "the weekly evidence pass, with drift checks"]];
+    ? [["Write a high-level spec for acme from docs/onboarding-prd.md: a merchant onboarding platform with a backend, a mobile app, and a web console.", "hsdd-spec asks who builds what, then splits the root"], ["Break down @hsdd/spec/acme.backend.md into auth, billing, and catalog.", "hsdd-spec again, one level down"], ["Define the auth-token contract: auth produces it, billing and mobile consume it.", "hsdd-contract, with schema and fixtures"], ["acme.backend.auth is small enough to phase. Write its phase plan.", "hsdd-phase-plan"], ["Drain the pending governance updates.", "hsdd-reconcile"], ["Set up the vanilla method for this project.", "hsdd-config, once per project: it reads the method and copies the verification template"], ["/hsdd-phase acme.backend.auth.1", "hsdd-config's switch, before every phase: it writes the vanilla derivative"], ["Implement hsdd-context/vanilla/acme.backend.auth.1.md", "the entry prompt, in a new coding session; under OpenSpec or superpowers, run that cycle instead"]]
+    : [["Adopt this codebase into HSDD.", "hsdd-adopt extracts seams and stops at the tree for you to confirm"], ["Here's the payout-scheduling PRD, docs/prd-payout-scheduling.md. Where does it go?", "hsdd-intake writes the record and the handoff"], ["/hsdd-spec promote legacy-pay.payouts using docs/prd-payout-scheduling.md", "promotion, with your confirmation"], ["/hsdd-phase-plan legacy-pay.payouts per hsdd/management/2026-10-10-intake-payout-scheduling.md", "phases that cite the intake record"], ["Drain the pending governance updates.", "hsdd-reconcile"], ["Set up the vanilla method for this project.", "hsdd-config, once per project"], ["/hsdd-phase legacy-pay.payouts.1", "the switch, before every phase"], ["Implement hsdd-context/vanilla/legacy-pay.payouts.1.md", "the entry prompt, in a new coding session"], ["/hsdd-checkpoint full checkpoint before Monday's sync. Repos: ~/git/legacy-pay.", "the weekly evidence pass, with drift checks"]];
   return `<div class="bar"><span class="label">Install</span></div>
-    ${promptBox("npx skills add mpurbo/hsdd", "All thirteen skills, for Claude Code, Cursor, Codex and other agents. Recommended companion: the superpowers plugin.")}
+    ${promptBox("npx skills add mpurbo/hsdd", "All thirteen skills, for Claude Code, Cursor, Codex and other agents. They are enough for the vanilla method, which a new project starts with. OpenSpec and superpowers are choices.")}
     <p class="caveat">The skills CLI does not install the optional slash commands such as ${c("/hsdd-phase")}. To use them, copy ${c("commands/*.md")} from this repository into your project's ${c(".claude/commands/")}; otherwise ask in words, as in the skill map.</p>
     <div class="bar"><span class="label">First session</span>${seg("path", s.path, [["green", "New system"], ["brown", "Existing codebase"]], "Starting point")}</div>
     <div class="learn">${steps.map(([p, n]) => promptBox(p, n)).join("")}</div>`;
@@ -1370,7 +1412,7 @@ const CHAPTERS = [
       { title: "The spec is the program", visual: compareView, body: () => `
         <p>You would not write a large program as one file. You split it into modules that talk only through interfaces. HSDD applies the same decomposition to the spec.</p>
         <div class="key"><b>The unit of work</b><p>The unit of spec-driven development is not the product. It is the smallest independently verifiable phase with explicit contracts.</p></div>
-        <p>Everything above a phase is decomposition. Everything inside one is a single ordinary coding cycle, with OpenSpec or superpowers.</p>` },
+        <p>Everything above a phase is decomposition. Everything inside one is a single ordinary coding cycle, with the vanilla method, OpenSpec or superpowers.</p>` },
       { title: "Three ideas working together", visual: ideasView, body: () => `
         <p>Select each idea. Together they give one invariant that no release moves:</p>
         ${key("One phase drives exactly one coding cycle and ends at one human review gate.")}
@@ -1462,17 +1504,20 @@ const CHAPTERS = [
   {
     id: "execute", group: "Plan and execute", short: "Execute a phase", eyebrow: "05 · Execute",
     title: "Switch context, run one cycle, sign the gate.",
-    lede: "Before each phase, /hsdd-phase writes a self-contained context. Your usual coding cycle runs on it. The phase is done when its verification doc, signed by a human, is merged to main.",
+    lede: "Before each phase, /hsdd-phase writes a self-contained context. One coding cycle runs on it. The phase is done when its verification doc, signed by a human, is merged to main.",
     steps: [
       { title: "Switch the context", visual: contextDocView, body: () => `
         <p>${c("/hsdd-phase {phase-id}")} writes one method-neutral context file, then wraps it for the project's ${t("method", "coding method")}. Toggle the method to see where it lands.</p>
         <p>The links at the bottom are pinned to the spec commit the context was built from, so a later reader knows exactly what the session saw.</p>
         ${key("Run the switch before every phase. It is the step easiest to forget, which makes its command the one worth always using.")}` },
-      { title: "Run the cycle you already use", visual: cycleView, body: () => `
-        <p>The coding cycle is unchanged. HSDD only decided what it sees. Test-first discipline, debugging, and code review come from companion skills such as superpowers, wired in by the context.</p>
-        <p>The gate runs the phase's command. If the phase produces a contract, the gate also replays it: real output must validate against the schema and reproduce the fixtures.</p>` },
+      { title: "Run one coding cycle", visual: cycleView, body: () => `
+        <p>Under the ${t("method", "vanilla method")}, you give the entry prompt to a new coding session, and the session follows the Procedure in the vanilla derivative. It writes its plan first and saves it as the plan file. It records the commit it starts from and runs the tests the code already has. Then it builds one task at a time: the test first, then the code, and one commit per task. When the tasks are done, it reads the whole diff of the phase against the Goal and the Rules.</p>
+        <p>At full-review, one more check follows: the agent review. A second agent, one that did not write the code, reviews the whole diff of the phase once. It costs one more agent run per phase. Then the session runs the gate and writes the verification doc. The method needs only a coding agent, and it uses the agent's own planning and other tools when it has them.</p>
+        <p>Under OpenSpec or superpowers, that coding cycle is unchanged. HSDD only decided what it sees. Test-first discipline, debugging, and code review come from companion skills such as superpowers, wired in by the context.</p>
+        <p>The gate runs the phase's command. If the phase produces a contract, the gate also replays it: real output must validate against the schema and reproduce the fixtures.</p>
+        ${deeper([spec15("§3 the vanilla method", "3-the-vanilla-method"), spec15("§4.4 the agent review", "44-the-agent-review")])}` },
       { title: "The gate: a doc a human signs", visual: gateView, body: () => `
-        <p>At apply, the agent writes the ${t("verification", "verification doc")}. A human reviews at the phase's tier and signs.</p>
+        <p>At the end of the coding cycle, the agent writes the ${t("verification", "verification doc")}. A human reviews at the phase's tier and signs.</p>
         <p><b>Outstanding</b> is about this phase's claims: what could not be verified here. <b>${t("learning", "Learnings")}</b> are about the tree: what should flow back up. Try signing before giving each learning a disposition.</p>
         ${deeper([spec("§10", "10-the-gate"), spec("§10.3", "103-learnings-the-feedback-loop-at-the-gate")])}` },
       { title: "When a contract turns out wrong", visual: renegotiateView, body: () => `
@@ -1567,7 +1612,7 @@ const CHAPTERS = [
         <p>Select a skill to see what it does and a prompt that triggers it.</p>` },
       { title: "Your first session", visual: firstSessionView, body: () => `
         <p>Install the skills, then pick where you start. A new system starts at the root with ${c("hsdd-spec")}. An existing codebase starts with ${c("hsdd-adopt")}, and then every change goes through ${c("hsdd-intake")}.</p>
-        <p>With the OpenSpec method, run ${c("openspec init")} once at the repo root, the directory that holds ${c("hsdd/")}, then have ${c("hsdd-config")} set up the project's config once. After that, the phase switch runs before every phase.</p>
+        <p>Whatever the method, have ${c("hsdd-config")} set up the project once. With the OpenSpec method only, run ${c("openspec init")} first, once, at the repo root, the directory that holds ${c("hsdd/")}. After that, the phase switch runs before every phase.</p>
         ${deeper([["README", "../../README.md"], guide("full walkthrough", "how-hsdd-works")])}` },
       { title: "What it claims, and what it does not", visual: claimsView, body: () => `
         <p>The specification states its claims in one place and qualifies them there. The short version is on the left.</p>
@@ -1656,7 +1701,7 @@ const initial = (saved) => ({
   node: "acme", axis: "ownership", example: "linkcheck",
   part: "validation", edge: "contract", session: "hsdd",
   phase: "acme.backend.auth.2", cand: "", tier: "full-review",
-  method: "openspec", learn: { l1: "", l2: "" }, signed: false,
+  method: "vanilla", learn: { l1: "", l2: "" }, signed: false,
   quiz: "", confirmed: false, moved: false, region: "observed", v0part: "completeness",
   request: "schedule", promoted: false, openSched: true,
   skill: "hsdd-spec", path: "green",
