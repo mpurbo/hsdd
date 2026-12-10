@@ -19,6 +19,12 @@ test("schema: the completed model is valid", () => {
   assert.deepEqual(validate(SCHEMA, completedModel()), []);
 });
 
+test("schema: codingMethod accepts vanilla and rejects other", () => {
+  const withMethod = (v) => { const m = completedModel(); m.project.codingMethod = v; return m; };
+  assert.deepEqual(validate(SCHEMA, withMethod("vanilla")), []);
+  assert.equal(validate(SCHEMA, withMethod("other")).length, 1);
+});
+
 test("schema validator: types, required, additionalProperties, pattern, $ref", () => {
   const s = { type: "object", required: ["a"], additionalProperties: false, properties: { a: { $ref: "#/$defs/x" } }, $defs: { x: { type: "string", pattern: "^v\\d$" } } };
   assert.deepEqual(validate(s, { a: "v1" }), []);
