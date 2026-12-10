@@ -489,9 +489,10 @@ it.
 > Implement this phase by the Procedure below, under the Rules. The phase
 > was designed and reviewed in HSDD: do not reopen its design, and write no
 > new specification for it. The person who started this session asks for
-> every step of the Procedure, its commits included. The Procedure and the
-> Rules hold whatever tools and skills the session has. Never edit this
-> file.
+> every step of the Procedure, its commits included, and chose the branch:
+> commit on the branch the session starts on, and create or switch to no
+> other. The Procedure and the Rules hold whatever tools and skills the
+> session has. Never edit this file.
 
 ## Procedure
 
@@ -638,7 +639,10 @@ The Discipline section below holds together with these.
   of them. Rule 1 has the form of the superpowers derivative's constraint 8,
   so a tier line carries no period here either. Under the vanilla method
   "the plan" in a tier line is the plan file, and its design notes go under
-  `## Design notes`.
+  `## Design notes`. A command line with no words around it is one bare
+  command, also when it joins several commands with `&&`, and a value that
+  already carries backticks gets no second pair. The tier line is copied as
+  it stands, with no word replaced.
 - **{review tier}** is the phase's Review tier, as written.
 - **{baseline clause}** in step 4 is `, with ` and the plan's default gate
   command in backticks, when the node's plan has a `**Default gate:**` line.
@@ -656,23 +660,34 @@ The Discipline section below holds together with these.
 
   Pushing the submodule and moving the pointer stay with the person, as the
   conventions' profile says.
-- **The third item of the Plan check** names every contract that the phase
+- **The third item of the Plan check**, the item on the replay of fixtures,
+  names every contract that the phase
   produces, in the order of the Contract replay line of the Discipline
   section. A phase that produces no contract has no such item.
 - **{each project document path}** in Rule 8 is the list of project
-  documents that the switch finds (below), comma separated. With an empty
-  list the words `, and {each project document path}` are left out, and the
-  sentence ends after "loads".
+  documents that the switch finds (below), comma separated. Each path is
+  written as it stands from the root of the repository, without backticks,
+  and a comma and a space separate two paths. With an empty list the words
+  `, and {each project document path}` are left out, and the sentence ends
+  after "loads".
 - **Rule 9** is a line that is written zero or more times: one line per tech
-  skill that `conventions.md` or `CLAUDE.md` names
+  skill that `conventions.md` or `CLAUDE.md` names for a language of the
+  node's code
   (`When writing Rust, use the skill fp-rust if the harness has it.`),
-  numbered 9, 10 and so on. The switch does not check whether the skill is
+  numbered 9, 10 and so on. A skill that they name for another language, or
+  in a list of examples with no language of the node, gives no line. The
+  switch does not check whether the skill is
   installed: the coding session may run on another harness. With no such
   skill there is no Rule 9. The braces around the template line mark it as
   such a line, and they are never copied.
 - **`hsdd-context/`** in steps 2 and 3 is the default. Where the conventions
   override it, the switch writes the overriding directory there and in the
   entry prompt it reports.
+- **Line breaks.** The switch fills each slot where it stands and keeps the
+  template's line breaks. It does not wrap the text again, so a filled line
+  may be longer or shorter than the lines around it. An empty slot leaves
+  nothing behind: the text before it and the text after it join as the
+  template has them.
 - **The form of the plan file** is copied as it stands, with the phase id
   and the phase name filled. Its angle brackets stay: the session fills
   them.
@@ -681,7 +696,8 @@ The Discipline section below holds together with these.
   of the switch holds it equal.
 
 A filled derivative has no template brace left. The braces that remain above
-the begin marker are the JSON of its two stamp lines.
+the begin marker are the JSON of its two stamp lines: its own first line, and
+the first line of the form of the plan file.
 
 **Finding the project documents:**
 

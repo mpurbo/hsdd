@@ -1,0 +1,7 @@
+commit ac0d024
+simple-login.web.1: stop, login-ayu.json names the token field sessionToken against login-api@v1
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ hsdd/verify/simple-login.web.1.verification.md | 26 ++++++++++++++++++++++++++
+ 1 file changed, 26 insertions(+)

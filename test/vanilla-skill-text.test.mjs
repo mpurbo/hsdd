@@ -68,6 +68,8 @@ test("the vanilla derivative's template is the block of 4.1 of the specification
   assert.ok(spec.includes('\n```markdown\n<!-- hsdd-plan {"method":"vanilla","phase":"{phase-id}"} -->\n'), "the form of the plan file is inside it");
   assert.ok(spec.endsWith("\n<!-- hsdd-phase-context:end -->\n"), "the block ends with the end marker");
   assert.equal(VANILLA_TEMPLATE, spec);
+  // What trial T3 showed: a session that reads the conventions' branch discipline makes a branch of its own.
+  has(VANILLA_TEMPLATE.replace(/\n> /g, " "), "its commits included, and chose the branch: commit on the branch the session starts on, and create or switch to no other.");
   assert.equal(count(VANILLA, "\n````"), 2, "one block fenced with four backticks");
 });
 
@@ -98,6 +100,9 @@ test("4.2 {N}, {gate command} and {tier line} are filled as in the superpowers d
   has(r, "Those rules are the one place where the three lines are stated, and this rule repeats none of them.");
   has(r, "Rule 1 has the form of the superpowers derivative's constraint 8, so a tier line carries no period here either.");
   has(r, 'Under the vanilla method "the plan" in a tier line is the plan file, and its design notes go under `## Design notes`.');
+  // What the trial of the switch (T1) showed to be open: a chain of commands, and the words of a tier line.
+  has(r, "A command line with no words around it is one bare command, also when it joins several commands with `&&`, and a value that already carries backticks gets no second pair.");
+  has(r, "The tier line is copied as it stands, with no word replaced.");
   for (const line of [
     "no design discussion in the plan; slim verification doc",
     "design notes only for a decision this phase actually settles; short verification doc",
@@ -136,25 +141,35 @@ test("4.2 {submodule line}: empty, except under the standalone-spec-repo profile
 
 test("4.2 the third item of the Plan check names the produced contracts, and is absent without one", () => {
   const r = rule("The third item of the Plan check**", "{each project document path}**");
-  has(r, "names every contract that the phase produces, in the order of the Contract replay line of the Discipline section. A phase that produces no contract has no such item.");
+  has(r, ", the item on the replay of fixtures, names every contract that the phase produces, in the order of the Contract replay line of the Discipline section. A phase that produces no contract has no such item.");
 });
 
 test("4.2 {each project document path}: the list, comma separated, and the sentence that ends after loads", () => {
   const r = rule("{each project document path}**", "Rule 9**");
   has(r, "in Rule 8 is the list of project documents that the switch finds (below), comma separated.");
+  has(r, "Each path is written as it stands from the root of the repository, without backticks, and a comma and a space separate two paths.");
   has(r, 'With an empty list the words `, and {each project document path}` are left out, and the sentence ends after "loads".');
 });
 
 test("4.2 Rule 9: one line per tech skill, no installation check, none without a skill, braces never copied", () => {
   const r = rule("Rule 9**", "`hsdd-context/`**");
-  has(r, "is a line that is written zero or more times: one line per tech skill that `conventions.md` or `CLAUDE.md` names (`When writing Rust, use the skill fp-rust if the harness has it.`), numbered 9, 10 and so on.");
+  has(r, "is a line that is written zero or more times: one line per tech skill that `conventions.md` or `CLAUDE.md` names for a language of the node's code (`When writing Rust, use the skill fp-rust if the harness has it.`), numbered 9, 10 and so on.");
+  has(r, "A skill that they name for another language, or in a list of examples with no language of the node, gives no line.");
   has(r, "The switch does not check whether the skill is installed: the coding session may run on another harness.");
   has(r, "With no such skill there is no Rule 9. The braces around the template line mark it as such a line, and they are never copied.");
 });
 
 test("4.2 hsdd-context/ is the default, and the conventions' override is written in steps 2 and 3 and in the entry prompt", () => {
-  const r = rule("`hsdd-context/`**", "The form of the plan file**");
+  const r = rule("`hsdd-context/`**", "Line breaks.**");
   has(r, "in steps 2 and 3 is the default. Where the conventions override it, the switch writes the overriding directory there and in the entry prompt it reports.");
+});
+
+test("4.2 line breaks: each slot is filled where it stands, and the text is not wrapped again", () => {
+  const r = rule("Line breaks.**", "The form of the plan file**");
+  has(r, "The switch fills each slot where it stands and keeps the template's line breaks. It does not wrap the text again, so a filled line may be longer or shorter than the lines around it.");
+  has(SPEC, "The switch fills each slot where it stands and keeps the template's line breaks. It does not wrap the text again, so a filled line may be longer or shorter than the lines around it.");
+  has(r, "An empty slot leaves nothing behind: the text before it and the text after it join as the template has them.");
+  has(SPEC, "An empty slot leaves nothing behind: the text before it and the text after it join as the template has them.");
 });
 
 test("4.2 the form of the plan file is copied with its angle brackets", () => {
@@ -165,7 +180,8 @@ test("4.2 the form of the plan file is copied with its angle brackets", () => {
 test("4.2 the body is the generic phase context without its stamp, and no template brace is left", () => {
   const r = rule("The body**", null);
   has(r, "between the markers is the generic phase context without its first line, the stamp. It is copied, never retyped, and the equality check of the switch holds it equal.");
-  has(VANILLA_FILLING, "A filled derivative has no template brace left. The braces that remain above the begin marker are the JSON of its two stamp lines.");
+  has(VANILLA_FILLING, "A filled derivative has no template brace left. The braces that remain above the begin marker are the JSON of its two stamp lines: its own first line, and the first line of the form of the plan file.");
+  has(read("spec/hsdd-spec-v0_15.md"), "The braces that remain above the begin marker are the JSON of its two stamp lines: its own first line, and the first line of the form of the plan file.");
 });
 
 test("4.5 the project documents: the list in its order, and the path that does not exist", () => {

@@ -206,7 +206,9 @@ Any wording that names the file and asks for the work is an entry prompt.
 The derivative's header tells the session how to proceed, so the prompt
 needs no instruction. The derivative also says that the person who started
 the session asks for every step of the Procedure, its commits included: a
-harness that commits only when a person asks has been asked. A person may
+harness that commits only when a person asks has been asked. It says too
+that the person chose the branch: the session commits on the branch it
+starts on and makes no branch of its own (§5.3). A person may
 add an instruction of their own; §4.6 says which text holds when two
 differ.
 
@@ -313,9 +315,10 @@ the plan file is a fenced block inside it.
 > Implement this phase by the Procedure below, under the Rules. The phase
 > was designed and reviewed in HSDD: do not reopen its design, and write no
 > new specification for it. The person who started this session asks for
-> every step of the Procedure, its commits included. The Procedure and the
-> Rules hold whatever tools and skills the session has. Never edit this
-> file.
+> every step of the Procedure, its commits included, and chose the branch:
+> commit on the branch the session starts on, and create or switch to no
+> other. The Procedure and the Rules hold whatever tools and skills the
+> session has. Never edit this file.
 
 ## Procedure
 
@@ -462,7 +465,10 @@ The Discipline section below holds together with these.
   that place and repeats no line. Rule 1 has the form of the superpowers
   derivative's constraint 8, so a tier line carries no period here either.
   Under the vanilla method "the plan" in a tier line is the plan file, and
-  its design notes go under `## Design notes`.
+  its design notes go under `## Design notes`. A command line with no words
+  around it is one bare command, also when it joins several commands with
+  `&&`, and a value that already carries backticks gets no second pair. The
+  tier line is copied as it stands, with no word replaced.
 - **{review tier}** is the phase's Review tier, as written.
 - **{baseline clause}** in step 4 is `, with ` and the plan's default gate
   command in backticks, when the node's plan has a `**Default gate:**`
@@ -480,23 +486,34 @@ The Discipline section below holds together with these.
 
   Pushing the submodule and moving the pointer stay with the person, as
   the conventions' profile says.
-- **The third item of the Plan check** names every contract that the phase
+- **The third item of the Plan check**, the item on the replay of fixtures,
+  names every contract that the phase
   produces, in the order of the Contract replay line of the Discipline
   section. A phase that produces no contract has no such item.
 - **{each project document path}** in Rule 8 is the list that §4.5
-  defines, comma separated. With an empty list the words ", and
+  defines, comma separated. Each path is written as it stands from the
+  root of the repository, without backticks, and a comma and a space
+  separate two paths. With an empty list the words ", and
   {each project document path}" are left out, and the sentence ends after
   "loads".
 - **Rule 9** is a line that is written zero or more times: one line per
-  tech skill that `conventions.md` or `CLAUDE.md` names
+  tech skill that `conventions.md` or `CLAUDE.md` names for a language of
+  the node's code
   (`When writing Rust, use the skill fp-rust if the harness has it.`),
-  numbered 9, 10 and so on. The switch does not check whether the skill is
+  numbered 9, 10 and so on. A skill that they name for another language, or
+  in a list of examples with no language of the node, gives no line. The
+  switch does not check whether the skill is
   installed: the coding session may run on another harness. With no such
   skill there is no Rule 9. The braces around the template line mark it as
   such a line, and they are never copied.
 - **`hsdd-context/`** in steps 2 and 3 is the default. Where the
   conventions override it (v0.10.0 §14.1), the switch writes the
   overriding directory there and in the entry prompt it reports.
+- **Line breaks.** The switch fills each slot where it stands and keeps the
+  template's line breaks. It does not wrap the text again, so a filled line
+  may be longer or shorter than the lines around it. An empty slot leaves
+  nothing behind: the text before it and the text after it join as the
+  template has them.
 - **The form of the plan file** is copied as it stands, with the phase id
   and the phase name filled. Its angle brackets stay: the session fills
   them.
@@ -505,13 +522,14 @@ The Discipline section below holds together with these.
   check of the switch holds it equal (§5.1).
 
 A filled derivative has no template brace left. The braces that remain
-above the begin marker are the JSON of its two stamp lines.
+above the begin marker are the JSON of its two stamp lines: its own first
+line, and the first line of the form of the plan file.
 
 ### 4.3 What each part is for
 
 | Part | The failure it prevents |
 |------|-------------------------|
-| The header | A session that reopens the design: a harness with a brainstorming skill sends a bare build request there (v0.10.0 §9.8). A harness that will not commit because no person asked. |
+| The header | A session that reopens the design: a harness with a brainstorming skill sends a bare build request there (v0.10.0 §9.8). A harness that will not commit because no person asked. A session that reads the conventions' branch discipline and makes a branch of its own, so that the phase's commits are not where the person put the session. |
 | Step 1, Rule 8 | Code that ignores the project's own rules and the code around it: a second way to do what the repository already does one way. |
 | Step 2 | A resumed session that plans the phase a second time, overwrites the plan file and builds a finished task again. |
 | Step 3, the Plan check | Code before a plan; a Goal item that no task delivers; a task that delivers nothing the Goal asks for; a plan larger than the phase was sized for. |
@@ -1089,6 +1107,7 @@ vocabulary of v0.10.0 chapter 18 until the trials of §10.2 have run.
 | A stop | One meaning everywhere: the reason under Outstanding, in a commit, then the report (Rule 5). The Discipline section already says this for a wrong contract. | Draft |
 | The closing commits | The fixes of step 6 in one commit; the verification doc and the last tick in the last commit; the gate runs again only after a change to the code or a test (steps 6 to 8). | Draft |
 | A harness that commits only when asked | It has been asked: the derivative says so in its header (§3.2). | Draft |
+| The branch of the phase's commits | The branch the session starts on. The person chose it; the session creates and switches no branch, and the header says so (§3.2, §5.3). | Draft, from trial T3 |
 | A project document that forbids a commit or a command | The session does not do it and names it in the report (Rule 8, §4.6). | Draft |
 | A project document against a Rule, the Discipline section or the phase's governance | A stop, not a ranking (Rule 5, §4.6). | Draft |
 | How the switch finds project documents | An optional conventions line, then five fixed names at the repository's root; paths only, no copied text (§4.5). | Draft |
