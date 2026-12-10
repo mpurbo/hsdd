@@ -489,7 +489,7 @@ flowchart LR
     classDef internal fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
     classDef leafParent fill:#d1fae5,stroke:#059669,color:#1e293b
     class be,mo,we internal
-    style parent fill:#dbeafe,stroke:#2563eb,color:#1e293b
+    style parent fill:none,stroke:#2563eb,stroke-dasharray: 5 5,stroke-width:2px,color:#2563eb
 <span class="c">\`\`\`</span>
 - ${k("Wave 0:")} acme.backend, acme.mobile and acme.web, in parallel once
   \`auth-token@v1\`, \`merchant-model@v1\` and \`onboarding-events@v1\` are

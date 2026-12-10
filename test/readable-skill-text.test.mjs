@@ -148,7 +148,7 @@ test("the root's Sources names the ids each source defines, and is the last sect
 test("a parent states each fact about its children once", () => {
   const spec = skill("hsdd-spec");
   assert.ok(spec.includes("| `## Child nodes` | One table with a row per child: Node, Kind, Team, Purpose, Consumes, Produces, Spec file. | the node is internal |"));
-  assert.ok(spec.includes("| `## Dependencies` | The Mermaid diagram, each edge labelled with its type and what it carries, the parent and each child colored as below."));
+  assert.ok(spec.includes("| `## Dependencies` | The Mermaid diagram, each edge labelled with its type and what it carries, the parent drawn as a frame and each child colored as below."));
   for (const gone of ["| `## Contract matrix` |", "| `## Dependency DAG` |", "| `## Dev flow` |"]) assert.ok(!spec.includes(gone), gone);
   assert.ok(norm(spec).includes("It holds no copy of a child's field block, no edge table and no contract matrix."));
   const rows = spec.split("\n").filter((l) => l.startsWith("| `## "));
@@ -213,7 +213,7 @@ test("hsdd-spec's sections table has the rows of 4.2 in the order of 4.2", () =>
   assert.equal(rows.length, 10, "the table of 4.2");
   assert.deepEqual(firstCells(SPEC_SKILL), rows);
   for (const s of [
-    "| `## Dependencies` | The Mermaid diagram, each edge labelled with its type and what it carries, the parent and each child colored as below. Then the order of work as a list, one item per wave: which nodes run in parallel and which wait. | the node is internal |",
+    "| `## Dependencies` | The Mermaid diagram, each edge labelled with its type and what it carries, the parent drawn as a frame and each child colored as below. Then the order of work as a list, one item per wave: which nodes run in parallel and which wait. | the node is internal |",
     "| `## Observed surface` | What the extractor saw. `hsdd-adopt` writes it, and promotion keeps it. | the node is adopted |",
     "| `## Phase Plan` | The plan that `hsdd-phase-plan` writes. Its last subsection is the phase dependency graph. | the node is a leaf-parent that has been planned |",
     "| `## Governance updates (pending reconcile)` | The pending section that `hsdd-phase-plan` writes. | with the plan |",
