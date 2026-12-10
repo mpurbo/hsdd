@@ -839,7 +839,7 @@ between two splits, gets that section, with the reason in at most three
 sentences.
 
 `## Dependencies` labels each edge with its type and what it carries. The
-blue frame is the parent. A purple box is an internal child, and a green
+dashed frame is the parent. A purple box is an internal child, and a green
 box is a leaf-parent child. All three children of `acme` are internal:
 
 ```mermaid
@@ -860,7 +860,7 @@ flowchart LR
     classDef internal fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
     classDef leafParent fill:#d1fae5,stroke:#059669,color:#1e293b
     class be,mo,we internal
-    style parent fill:#dbeafe,stroke:#2563eb,color:#1e293b
+    style parent fill:none,stroke:#2563eb,stroke-dasharray: 5 5,stroke-width:2px,color:#2563eb
 ```
 
 Then it gives the order of work as a list of waves. A wave is a set of
@@ -2823,6 +2823,18 @@ rewritten. Each release's entry in the [changelog](../CHANGELOG.md) has the
 full list of changes. The notes below say what changes for a project in
 flight, newest release first.
 
+### From 0.15.1 to 0.15.2
+
+Reinstall the thirteen skills. No existing document is rewritten. One line
+of the diagram in a parent spec changes: the frame that stands for the
+parent has a dashed line and no fill. Under 0.15.1 the frame was filled
+with blue. A diagram that was written under 0.15.1 keeps its frame. To
+change it, replace its `style parent` line with this one:
+
+```
+style parent fill:none,stroke:#2563eb,stroke-dasharray: 5 5,stroke-width:2px,color:#2563eb
+```
+
 ### From 0.15.0 to 0.15.1
 
 Reinstall the thirteen skills. No existing document is rewritten. The
@@ -2834,7 +2846,7 @@ release changes four things in a parent spec that `hsdd-spec` or
 - **The child-node table** has a Kind column directly after Node. A table
   without the column keeps its columns. To add the column, run
   `/hsdd-spec touch {parent}: add the Kind column`.
-- **The diagram** draws the parent as a blue frame around its children. An
+- **The diagram** draws the parent as a frame around its children. An
   internal child is purple and a leaf-parent child is green. An existing
   diagram keeps its form.
 - **The order of work** is a list of waves, numbered from 0. An existing

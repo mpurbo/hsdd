@@ -1,4 +1,4 @@
-// The parent spec of v0.15.1 (specification v0.15, chapter 11): the root's Kind, the Kind column of
+// The parent spec of v0.15.1 and v0.15.2 (specification v0.15, chapter 11): the root's Kind, the Kind column of
 // the child-node table, the frame and the colors of the diagram, and the order of work as waves.
 // hsdd-spec carries the texts of 11.2 to 11.5 and the gates of 11.8, hsdd-adopt names the columns,
 // and every reader of the Kind field reads the root's suffix. A missing file reads as empty, so
@@ -41,8 +41,8 @@ const ADOPT = read("skills/hsdd-adopt/SKILL.md");
 const GUIDE = read("docs/users-guide.md");
 const TEMPLATE = between(SKILL, "\n## Node Spec Template\n", "\n## Open Questions (OQ)\n");
 
-test("the specification is v0.15.1 and has chapter 11 with its eight sections", () => {
-  assert.ok(SPEC.includes("\n**Version:** 0.15.1\n"), "the version line");
+test("the specification is v0.15.2 and has chapter 11 with its eight sections", () => {
+  assert.ok(SPEC.includes("\n**Version:** 0.15.2\n"), "the version line");
   assert.deepEqual([...CHAPTER.matchAll(/^### (11\.\d) /gm)].map((m) => m[1]), ["11.1", "11.2", "11.3", "11.4", "11.5", "11.6", "11.7", "11.8"]);
 });
 
@@ -124,12 +124,12 @@ test("hsdd-spec carries the diagram of 11.4 word for word", () => {
     "    classDef leafParent fill:#d1fae5,stroke:#059669,color:#1e293b",
     "    class backend,web internal",
     "    class integration leafParent",
-    "    style parent fill:#dbeafe,stroke:#2563eb,color:#1e293b",
+    "    style parent fill:none,stroke:#2563eb,stroke-dasharray: 5 5,stroke-width:2px,color:#2563eb",
   ]) assert.ok(block.split("\n").includes(l), l);
   const p = between(TEMPLATE, "**The diagram of `## Dependencies`.**", "**The order of work.**");
   assert.equal(fenced(p, "mermaid"), block);
   for (const s of [
-    "The parent is a `subgraph` whose label is the parent's id. It is blue.",
+    "The parent is a `subgraph` whose label is the parent's id. It is a box with a dashed blue line and no fill, and every child stands inside it.",
     "Its first line repeats the direction of the flowchart, because Mermaid otherwise draws the inside of a frame from top to bottom.",
     "A child of Kind `internal` has the class `internal`, which is purple.",
     "A child of Kind `leaf-parent` has the class `leafParent`, which is green.",
@@ -187,7 +187,7 @@ test("the user's guide shows the four changes and how to upgrade (11.8)", () => 
     "| acme.backend | internal | backend |",
     "    subgraph parent[\"acme\"]",
     "    class be,mo,we internal",
-    "    style parent fill:#dbeafe,stroke:#2563eb,color:#1e293b",
+    "    style parent fill:none,stroke:#2563eb,stroke-dasharray: 5 5,stroke-width:2px,color:#2563eb",
     "- **Wave 0:** acme.backend, acme.mobile and acme.web, in parallel once",
     "- **Wave 1:** shop.integration.",
   ]) assert.ok(example.includes(s), s);
@@ -202,10 +202,33 @@ test("the texts of v0.15.1 hold no em dash", () => {
     "the Kind field": between(TEMPLATE, "**Kind field.**", "**Team field.**"),
     "the Kind column, the diagram and the order of work": between(TEMPLATE, "**The Kind column.**", "**Entries of `## Decisions`.**"),
     "the upgrade section": between(GUIDE, "\n### From 0.15.0 to 0.15.1\n", "\n### From 0.14.0 to 0.15.0\n"),
-    "the changelog entry": between(read("CHANGELOG.md"), "\n## [0.15.1]", "\n## [0.15.0]"),
+    "the changelog entries": between(read("CHANGELOG.md"), "\n## [0.15.2]", "\n## [0.15.0]"),
+    "the upgrade section of v0.15.2": between(GUIDE, "\n### From 0.15.1 to 0.15.2\n", "\n### From 0.15.0 to 0.15.1\n"),
   };
   for (const [name, text] of Object.entries(added)) {
     assert.ok(text.length > 0, `${name} is present`);
     assert.ok(!text.includes(EM_DASH), name);
   }
+});
+
+// ---------- v0.15.2: the frame has a dashed line and no fill ----------
+const FRAME = "style parent fill:none,stroke:#2563eb,stroke-dasharray: 5 5,stroke-width:2px,color:#2563eb";
+const FILLED = "style parent fill:#";
+
+test("the frame of the diagram has a dashed line and no fill, wherever a text of the release draws it (v0.15.2)", () => {
+  const texts = { "hsdd-spec": TEMPLATE, "chapter 11": CHAPTER, "the user's guide": GUIDE, "the interactive guide": read("docs/guide/guide.js") };
+  for (const [name, text] of Object.entries(texts)) {
+    assert.ok(text.includes(`    ${FRAME}\n`), `${name} has the style line`);
+    assert.ok(!text.includes(FILLED), `${name} gives the frame no fill`);
+  }
+  has(part(6, 7), "| The frame has a dashed line and no fill (§11.4, v0.15.2) |");
+  assert.ok(between(SKILL, "\n## Quality Gates\n", "\n## Anti-Rationalization\n").includes("the parent is the dashed frame with no fill"), "the gate");
+});
+
+test("the user's guide and the changelog say how a diagram of v0.15.1 is changed (v0.15.2)", () => {
+  const upgrade = between(GUIDE, "\n### From 0.15.1 to 0.15.2\n", "\n### From 0.15.0 to 0.15.1\n");
+  assert.ok(upgrade.includes(`\n${FRAME}\n`), "the line to put in");
+  has(upgrade, "A diagram that was written under 0.15.1 keeps its frame.");
+  const entry = between(read("CHANGELOG.md"), "\n## [0.15.2]", "\n## [0.15.1]");
+  for (const s of ["### Upgrading from 0.15.1", "a dashed blue line and no fill", "`spec/hsdd-spec-v0_15.md`, chapter 11, corrected in place"]) has(entry, s);
 });

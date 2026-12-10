@@ -491,7 +491,7 @@ Write a section only when its last column holds:
 | `## Overview` | A list of labelled items with no paragraph before it (shape below). | always |
 | `## Decomposition strategy` | The split that was chosen, the split that was rejected, and the reason, in at most three sentences. | only when the split is not one child per team or deploy target that the sources name, or when a second split was considered |
 | `## Child nodes` | One table with a row per child: Node, Kind, Team, Purpose, Consumes, Produces, Spec file. | the node is internal |
-| `## Dependencies` | The Mermaid diagram, each edge labelled with its type and what it carries, the parent and each child colored as below. Then the order of work as a list, one item per wave: which nodes run in parallel and which wait. | the node is internal |
+| `## Dependencies` | The Mermaid diagram, each edge labelled with its type and what it carries, the parent drawn as a frame and each child colored as below. Then the order of work as a list, one item per wave: which nodes run in parallel and which wait. | the node is internal |
 | `## Decisions` | Proposed ADRs by id, and node-local `D{n}` entries. A `D{n}` entry states its rule in full, with any text it takes from a source document: `hsdd-config` copies the entry into phase contexts, which do not carry the sources. | any exist |
 | `## Open questions` | The table and detail subsections (format below). | any exist |
 | `## Observed surface` | What the extractor saw. `hsdd-adopt` writes it, and promotion keeps it. | the node is adopted |
@@ -526,7 +526,8 @@ column is added by `touch {parent}: add the Kind column`.
 **The diagram of `## Dependencies`.** The parent is the frame around its
 children, and a color states what each box is:
 
-- The parent is a `subgraph` whose label is the parent's id. It is blue.
+- The parent is a `subgraph` whose label is the parent's id. It is a box
+  with a dashed blue line and no fill, and every child stands inside it.
   Its first line repeats the direction of the flowchart, because Mermaid
   otherwise draws the inside of a frame from top to bottom.
 - Each child is a node inside the frame, labelled with its id. A child of
@@ -556,7 +557,7 @@ flowchart LR
     classDef leafParent fill:#d1fae5,stroke:#059669,color:#1e293b
     class backend,web internal
     class integration leafParent
-    style parent fill:#dbeafe,stroke:#2563eb,color:#1e293b
+    style parent fill:none,stroke:#2563eb,stroke-dasharray: 5 5,stroke-width:2px,color:#2563eb
 ```
 
 **The order of work.** It stands directly after the diagram, as a list of
@@ -755,8 +756,8 @@ its words, whatever separator the project's prose rules put between them.
 - [ ] Each child is marked internal or leaf-parent in its own file and in
       the Kind column of the parent's child-node table; the root's Kind
       ends with `(root)`.
-- [ ] In the diagram the parent is the blue frame, each internal child is
-      purple and each leaf-parent child is green.
+- [ ] In the diagram the parent is the dashed frame with no fill, each
+      internal child is purple and each leaf-parent child is green.
 - [ ] Every edge of the diagram that carries a contract matches the Consumes
       and Produces columns of the child-node table.
 - [ ] Every edge that carries no contract says in its label what it carries

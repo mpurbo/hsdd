@@ -14,7 +14,7 @@
 > stated here. Everything in those documents not touched below still
 > stands.
 
-**Version:** 0.15.1
+**Version:** 0.15.2
 **Status:** For review (fourth draft: the owner's answers and the findings
 of an independent check are applied)
 **Date:** 2026-12-10
@@ -54,6 +54,11 @@ v0.15.1 adds chapter 11. It corrects the shape of a parent spec (v0.14.0
 column of the child-node table, the colors of the diagram and the order of
 work as waves. Chapters 1 to 10 are as v0.15.0 left them, except for this
 paragraph, the version line, §1.4 and §1.5.
+
+v0.15.2 corrects chapter 11 in place, at the owner's request of the same
+day: the frame that stands for the parent has a dashed line and no fill
+(§11.4). §11.6, §11.7 and §11.8 say what that changes for a diagram
+written under v0.15.1.
 
 ---
 
@@ -136,13 +141,14 @@ reports that it is done.
 
 v0.15.0 follows v0.14.0 as a minor release. The v1.0 release criterion
 (v0.10.0 chapter 17, the published case study) is unchanged. v0.15.1
-follows as a patch release and is stated in chapter 11.
+follows as a patch release and is stated in chapter 11. v0.15.2 follows
+it and corrects that chapter in place.
 
 ### 1.5 How to read this document
 
 Chapters 2 to 7 are normative. Chapter 8 is informative. Chapter 9 states
 the decisions, chapter 10 the acceptance criteria. Chapter 11 is the whole
-of v0.15.1: §11.2 to §11.6 are normative, and it has its own decisions and
+of v0.15.1 and v0.15.2: §11.2 to §11.6 are normative, and it has its own decisions and
 acceptance criteria. **Must** and **never**
 are requirements; **should** is a default. A section number without a
 version prefix refers to this document; "v0.10.0 §n" reads that section's
@@ -1383,7 +1389,8 @@ the split, and how far it goes, from one table.
 The diagram of `## Dependencies` draws the parent as the frame around its
 children, and a color states what each box is:
 
-- The parent is a `subgraph` whose label is the parent's id. It is blue.
+- The parent is a `subgraph` whose label is the parent's id. It is a box
+  with a dashed blue line and no fill, and every child stands inside it.
   Its first line repeats the direction of the flowchart, because Mermaid
   otherwise draws the inside of a frame from top to bottom.
 - Each child is a node inside the frame, labelled with its id. A child of
@@ -1413,7 +1420,7 @@ flowchart LR
     classDef leafParent fill:#d1fae5,stroke:#059669,color:#1e293b
     class backend,web internal
     class integration leafParent
-    style parent fill:#dbeafe,stroke:#2563eb,color:#1e293b
+    style parent fill:none,stroke:#2563eb,stroke-dasharray: 5 5,stroke-width:2px,color:#2563eb
 ```
 
 A color is a second statement of the Kind, and it is the last allowed
@@ -1466,6 +1473,7 @@ rewritten, and no script changes. v0.10.0 §15.1's table gains these rows:
 | The Kind column (§11.3) | None until a parent is written or `touch {parent}: add the Kind column` is run. An existing table keeps its columns. | `hsdd-spec`; `hsdd-adopt` |
 | The frame and the colors of the diagram (§11.4) | None. An existing diagram keeps its form. | `hsdd-spec`; `hsdd-adopt` |
 | The order of work as waves (§11.5) | None. An existing list keeps its labels. | `hsdd-spec`; `hsdd-adopt` |
+| The frame has a dashed line and no fill (§11.4, v0.15.2) | None. A diagram written under v0.15.1 keeps its filled frame until its `style parent` line is replaced, by hand or by a touch on the parent. | `hsdd-spec` |
 
 **Artifact stability.** Two shapes of the frozen set are touched, and both
 changes are ones that v0.10.0 §15.3 admits:
@@ -1514,7 +1522,8 @@ means the drafter chose it and the owner has not yet confirmed it.
 | Decision | Resolution | Source |
 |----------|------------|--------|
 | The Kind column | It comes back, directly after Node, as tables before v0.14.0 had it. | Owner; the place is Draft |
-| The colors | The parent is blue, an internal child purple, a leaf-parent child green. | Owner; the color codes are Draft |
+| The colors of the children | An internal child is purple, a leaf-parent child green. | Owner; the color codes are Draft |
+| The frame | A box with a dashed line and no fill, with every child inside it. v0.15.1 filled it with blue, as the owner had first asked. The owner changed that after seeing the diagram. | Owner (v0.15.2); the blue of the line and of the label, and the line's width, are Draft |
 | The order of work | A list of waves after the diagram, "Wave 0", "Wave 1", short, with a reason only when one is needed. | Owner |
 | The root's Kind | `internal (root)`. The owner asked for it on the condition that it has no side effect on the process. It has none: §11.6 names the readers. | Owner, on that condition; the check is Draft |
 | How the parent is drawn | As a frame (`subgraph`) around its children, not as a node with an edge to each child. Every edge of the diagram stays a typed dependency between two children, and a parent with eight children gains no eight extra edges. | Draft |
@@ -1541,8 +1550,8 @@ Tests under `test/`, with Node's built-in test runner. At least:
 - [ ] Each child is marked internal or leaf-parent in its own file and in
       the Kind column of the parent's child-node table; the root's Kind
       ends with `(root)`.
-- [ ] In the diagram the parent is the blue frame, each internal child is
-      purple and each leaf-parent child is green.
+- [ ] In the diagram the parent is the dashed frame with no fill, each
+      internal child is purple and each leaf-parent child is green.
 ```
 
 - Step 4 of `hsdd-adopt` names the seven columns and `hsdd-spec`'s forms.
@@ -1552,7 +1561,10 @@ Tests under `test/`, with Node's built-in test runner. At least:
 - The user's guide shows the root's Kind, the Kind column, the frame with
   its colors and the waves in Example 2, and has "From 0.15.0 to 0.15.1"
   under Upgrading.
-- This chapter and every text that v0.15.1 adds contain no em dash.
+- The `style` line of §11.4 has no fill and a dashed line, and no text of
+  v0.15.2 gives the frame a fill.
+- This chapter and every text that v0.15.1 or v0.15.2 adds contain no em
+  dash.
 - The whole suite passes with `node --test test/*.test.mjs`.
 
 One trial ran on 2026-12-10. A fresh agent followed `hsdd-spec` on the two
@@ -1561,5 +1573,6 @@ The root shows the Kind of §11.2, the column of §11.3, the frame and the
 colors of §11.4 and the waves of §11.5. The agent asked whether a `classDef`
 line with no child is written, and §11.4 now says that it is. Its output
 and what else it reported are under
-`review/2026-12-10-v0_15_1-parent-shape/`. The form of §11.4 was drawn with
-Mermaid 11 before it was written here.
+`review/2026-12-10-v0_15_1-parent-shape/`; its diagram has the filled
+frame of v0.15.1. The form of §11.4 was drawn with Mermaid 11 before it was
+written here, and again for v0.15.2.

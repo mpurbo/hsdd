@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-10
+
+The frame that stands for the parent in the diagram of a parent spec has a
+dashed line and no fill. 0.15.1 filled it with blue. One line of
+`hsdd-spec` changes. No script changes.
+
+Specification: `spec/hsdd-spec-v0_15.md`, chapter 11, corrected in place.
+
+### Upgrading from 0.15.1
+
+Reinstall the thirteen skills. No existing artifact is rewritten. A diagram
+that was written under 0.15.1 keeps its filled frame. To change it, replace
+its `style parent` line with the line that the user's guide gives under
+"From 0.15.1 to 0.15.2".
+
+### Changed
+
+- **The frame of the diagram of `## Dependencies`** is a box with a dashed
+  blue line and no fill, and every child stands inside it. An internal
+  child is still purple and a leaf-parent child is still green.
+- **The user's guide and the interactive guide** show the new frame.
+
 ## [0.15.1] - 2026-12-10
 
 A parent spec says again what kind each child is, and in which order the
