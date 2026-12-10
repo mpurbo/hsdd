@@ -86,10 +86,12 @@ loads); never retype it.
    its header and its `## Observed surface` are all that the run knows.
    The sections that follow the header stand in `hsdd-spec`'s order. A
    parent has `## Child nodes`, the child-node table with a row per child
-   and the columns Node, Team, Purpose, Consumes, Produces and Spec file
+   and the columns Node, Kind, Team, Purpose, Consumes, Produces and Spec file
    (no Team column under `**Teams:** single-team`), and `## Dependencies`,
    the Mermaid diagram with each edge labelled with its type and what it
-   carries, then the order of work. Its edges come from the seams the
+   carries, then the order of work. The diagram's frame and colors and the
+   waves of the order of work follow `hsdd-spec`'s forms, and the root's
+   Kind ends with `(root)`. Its edges come from the seams the
    model shows. A parent has no embedded child block, no edge table and no
    contract matrix. Then the `## Observed surface` section, rendered by the
    script for the paths that back the node (one `--prefix` per path, any

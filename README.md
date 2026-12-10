@@ -276,7 +276,8 @@ do. Every write is a dry run until `--write`. See the
   method; read it with v0.10 to v0.13.
 - [v0.15 specification](spec/hsdd-spec-v0_15.md): the delta that adds the
   vanilla coding method and seeds new projects with it; read it with v0.10 to
-  v0.14.
+  v0.14. Its chapter 11 is v0.15.1: the Kind, the colors and the waves in a
+  parent spec.
 - [User's guide](docs/users-guide.md): three worked examples (single-level,
   multi-level and brownfield), then running the project week to week,
   unattended runs, and what to do when a project drifts outside the method.

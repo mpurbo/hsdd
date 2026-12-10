@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-10
+
+A parent spec says again what kind each child is, and in which order the
+children are built. Four things that a reviewer no longer found in a parent
+written under 0.14.0 or 0.15.0 are back. All four are texts of `hsdd-spec`
+and `hsdd-adopt`. No script changes.
+
+Specification: `spec/hsdd-spec-v0_15.md`, chapter 11.
+
+### Upgrading from 0.15.0
+
+Reinstall the thirteen skills. No existing artifact is rewritten. A parent
+that is already written keeps its table, its diagram and its list. To add
+the Kind column to an existing table, run
+`/hsdd-spec touch {parent}: add the Kind column`.
+
+### Changed
+
+- **The root's Kind** ends with `(root)`: `- **Kind:** internal (root)`.
+  Every reader of the field reads a root with the suffix and a root
+  without it, and a test holds that.
+- **The child-node table** has a Kind column directly after Node.
+- **The diagram of `## Dependencies`** draws the parent as a blue frame
+  around its children. An internal child is purple and a leaf-parent child
+  is green.
+- **The order of work** is a list of waves after the diagram, numbered
+  from 0: "Wave 0", "Wave 1". A `hard` edge from a sibling puts a child in
+  a later wave. An item gives a reason only for what the diagram does not
+  show.
+- **The user's guide** shows the four changes in its examples and has
+  "From 0.15.0 to 0.15.1" under Upgrading. The interactive guide shows them
+  in its root spec.
+
+### Not changed
+
+- **The tutorials** are records of earlier runs. The first tutorial's root
+  still shows the 0.14.0 form.
+- **The reading aids.** The pages of `hsdd-summary` and the interactive
+  guide's tree keep their own colors, in which a leaf-parent is blue.
+
 ## [0.15.0] - 2026-12-10
 
 A third coding method, `vanilla`, beside `openspec` and `superpowers`. The

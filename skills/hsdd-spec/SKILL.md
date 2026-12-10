@@ -164,7 +164,8 @@ intermediate internal node (a "feature") rather than forcing a fixed tier.
    to `hsdd-contract`.
 4. **Map the typed dependency DAG and dev flow.** Tag every edge `hard`,
    `contract`, `event`, or `shared-model` (see table). Call out which nodes can
-   proceed in parallel and which must wait. Minimize `hard` edges; they are the
+   proceed in parallel and which must wait, as the waves of the order of
+   work (see "The order of work" below). Minimize `hard` edges; they are the
    critical path. An edge that carries a contract is labelled
    `{type}: {contract-id}@{version}` and matches the Consumes and Produces
    columns of the child-node table.
@@ -197,7 +198,8 @@ intermediate internal node (a "feature") rather than forcing a fixed tier.
    run. A fact that surfaces after the decomposition is added the same
    way, by a Touch on the providing node or by `hsdd-adr`.
 5. **Decide recursion per child.** Mark each child `internal` (recurse later) or
-   `leaf-parent` (ready for `hsdd-phase-plan`).
+   `leaf-parent` (ready for `hsdd-phase-plan`). Write the kind in the child's
+   own file and in the Kind column of the parent's child-node table.
 6. **Record cross-cutting decisions as ADRs.** When a decision spans more than one
    node or must outlive its node, propose an `ADR-{nnn}` and let the human accept
    or edit it. Once accepted, hand off to `hsdd-adr`, which writes it as
@@ -216,8 +218,9 @@ intermediate internal node (a "feature") rather than forcing a fixed tier.
    `hsdd-phase-plan` appends the phase plan to it, and a later `hsdd-spec`
    run decomposes it in place. Follow the standalone-file heading rule in
    every file (one `#` title, `##` sections, no repeated `###` title).
-   Include a Mermaid dependency diagram in the parent. If
-   `mermaid-pastel-style` is installed, follow it.
+   Include a Mermaid dependency diagram in the parent, in the form that
+   "The diagram of `## Dependencies`" below gives. If `mermaid-pastel-style`
+   is installed, follow it for what that form leaves open.
 8. **Seed conventions.** At the root, create `hsdd/conventions.md` from the
    bundled template (`templates/conventions.md`): default layout, id scheme,
    companion-skill recommendation. The template's coding method is
@@ -263,6 +266,10 @@ of its own. Rules:
 - The parent's child-node table and its dependency diagram gain the new
   node, and so do its embedded child blocks in a parent that has them;
   nothing else in the parent is rewritten.
+- The new child joins its wave in the parent's order of work, in a parent
+  that states the order as waves. The new row has the columns that the
+  table has, and the new node has the color of its Kind in a diagram that
+  colors its nodes by Kind.
 - An edge of the new child that carries no contract names its decision or
   its ADR, as step 4 says. When an existing sibling provides the fact, a
   Touch on that sibling adds the decision; the graft does not edit the
@@ -437,6 +444,12 @@ After:
 - **Isolation strategy:** how to build/test this node using only consumed contracts
 ```
 
+**Kind field.** The value is `internal` or `leaf-parent`. The root of the
+tree adds `(root)` after it: `- **Kind:** internal (root)`, or
+`- **Kind:** leaf-parent (root)` when the whole tree is one leaf-parent. No
+other node carries the suffix. A root that was written without the suffix
+is still valid.
+
 **Team field.** The durable answer to "who builds what?" (the axis
 question). Record it when known. Under `**Teams:** multi-team` in
 conventions, every node whose owning team differs from its parent's carries
@@ -477,8 +490,8 @@ Write a section only when its last column holds:
 |---------|-------|--------------|
 | `## Overview` | A list of labelled items with no paragraph before it (shape below). | always |
 | `## Decomposition strategy` | The split that was chosen, the split that was rejected, and the reason, in at most three sentences. | only when the split is not one child per team or deploy target that the sources name, or when a second split was considered |
-| `## Child nodes` | One table with a row per child: Node, Team, Purpose, Consumes, Produces, Spec file. | the node is internal |
-| `## Dependencies` | The Mermaid diagram, each edge labelled with its type and what it carries. Then the order of work as a list, one item per lane: which nodes run in parallel and which wait. | the node is internal |
+| `## Child nodes` | One table with a row per child: Node, Kind, Team, Purpose, Consumes, Produces, Spec file. | the node is internal |
+| `## Dependencies` | The Mermaid diagram, each edge labelled with its type and what it carries, the parent and each child colored as below. Then the order of work as a list, one item per wave: which nodes run in parallel and which wait. | the node is internal |
 | `## Decisions` | Proposed ADRs by id, and node-local `D{n}` entries. A `D{n}` entry states its rule in full, with any text it takes from a source document: `hsdd-config` copies the entry into phase contexts, which do not carry the sources. | any exist |
 | `## Open questions` | The table and detail subsections (format below). | any exist |
 | `## Observed surface` | What the extractor saw. `hsdd-adopt` writes it, and promotion keeps it. | the node is adopted |
@@ -494,14 +507,85 @@ needs none either.
 a child's field block, no edge table and no contract matrix. The child-node
 table and the diagram state the edges, the child's own file holds its field
 block, and `hsdd/contract/INDEX.md` lists each contract with its producer
-and its consumers. The table's Team, Purpose, Consumes and Produces columns
-are the one copy that stays: a reviewer reads the split from the table.
-`hsdd-reconcile` keeps Consumes and Produces equal to the child's field
-block, and a touch that changes a child's Team or Purpose changes the row
-with it. Under `**Teams:** single-team` the Team column is left out. A
-child's Kind is in the child's own file only. A parent written before this
-rule keeps the sections it has: keep them true when you touch it, add none
-of them to it or to a new parent, and never convert it to the new shape.
+and its consumers. The table's Kind, Team, Purpose, Consumes and Produces
+columns are the one copy that stays: a reviewer reads the split from the
+table. `hsdd-reconcile` keeps Consumes and Produces equal to the child's
+field block, and a touch that changes a child's Team or Purpose changes the
+row with it. Under `**Teams:** single-team` the Team column is left out. A
+parent written before this rule keeps the sections it has: keep them true
+when you touch it, add none of them to it or to a new parent, and never
+convert it to the new shape.
+
+**The Kind column.** It stands directly after Node and holds the child's
+Kind as the child's own file states it: `internal` or `leaf-parent`. A run
+that changes a child's Kind changes the cell and the child's color in the
+diagram in the same run. A table that was written without the column keeps
+its columns, and a new row follows the columns that the table has. The
+column is added by `touch {parent}: add the Kind column`.
+
+**The diagram of `## Dependencies`.** The parent is the frame around its
+children, and a color states what each box is:
+
+- The parent is a `subgraph` whose label is the parent's id. It is blue.
+  Its first line repeats the direction of the flowchart, because Mermaid
+  otherwise draws the inside of a frame from top to bottom.
+- Each child is a node inside the frame, labelled with its id. A child of
+  Kind `internal` has the class `internal`, which is purple. A child of
+  Kind `leaf-parent` has the class `leafParent`, which is green.
+- Each edge joins two children and carries its label.
+
+Write the two `classDef` lines and the `style` line as they stand below.
+They replace a `style` line per node. Write both `classDef` lines even when
+one of the two classes has no child.
+
+```mermaid
+flowchart LR
+    subgraph parent["acme"]
+        direction LR
+        backend["acme.backend"]
+        web["acme.web"]
+        integration["acme.integration"]
+    end
+
+    backend -- "contract: auth-token@v1" --> web
+    backend -- "contract: auth-token@v1" --> integration
+    backend -- "hard: the service's start script (acme.backend D1)" --> integration
+    web -- "hard: the web app's dev server (acme.web D2)" --> integration
+
+    classDef internal fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
+    classDef leafParent fill:#d1fae5,stroke:#059669,color:#1e293b
+    class backend,web internal
+    class integration leafParent
+    style parent fill:#dbeafe,stroke:#2563eb,color:#1e293b
+```
+
+**The order of work.** It stands directly after the diagram, as a list of
+waves. A wave is a set of children that are built at the same time. The
+waves are numbered from 0:
+
+- Wave 0 holds every child that has no `hard` edge from a sibling.
+- A child that has a `hard` edge from a sibling is in the wave after the
+  last wave of the siblings it waits for.
+- An edge of type `contract`, `event` or `shared-model` moves no child to a
+  later wave, because the consumer is built against the contract.
+- A child may stand in a later wave than its edges require when something
+  else makes it wait. Its item then says what.
+
+Each wave is one item: the label, the ids of its children, and the words
+"in parallel" when it has more than one child. An item adds a short clause
+only for what the diagram does not show: a contract that must be stable
+before the wave starts, an open question, a decision that is still owed.
+It does not repeat a `hard` edge.
+
+```markdown
+- **Wave 0:** acme.backend and acme.web, in parallel once `auth-token@v1` is stable.
+- **Wave 1:** acme.integration.
+```
+
+An item with a reason of its own:
+"- **Wave 2:** acme.reports. It is last because OQ3 is open."
+
+A list that was written with other labels keeps them.
 
 **Entries of `## Decisions`.** A node decision is
 `- **D{n}: {Title}.** {the rule, in full}`. A rule with several parts is a
@@ -666,8 +750,13 @@ its words, whatever separator the project's prose rules put between them.
 - [ ] The spec stays high-level; it is not an implementation plan.
 - [ ] Every node has explicit consumed/produced contract ids.
 - [ ] Every node is testable in isolation (fixtures, mocks, schemas).
-- [ ] Every dependency edge is typed; parallel lanes are called out.
-- [ ] Each child is marked internal or leaf-parent in its own file.
+- [ ] Every dependency edge is typed; the order of work follows the
+      diagram as a list of waves, numbered from 0.
+- [ ] Each child is marked internal or leaf-parent in its own file and in
+      the Kind column of the parent's child-node table; the root's Kind
+      ends with `(root)`.
+- [ ] In the diagram the parent is the blue frame, each internal child is
+      purple and each leaf-parent child is green.
 - [ ] Every edge of the diagram that carries a contract matches the Consumes
       and Produces columns of the child-node table.
 - [ ] Every edge that carries no contract says in its label what it carries
