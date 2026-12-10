@@ -23,7 +23,7 @@ and per-phase contexts stay in each implementation repo (`hsdd-context/`).
 - `hsdd/scripts/sweep/`                       sweep script (copied verbatim from hsdd-intake; present only in swept trees)
 - `hsdd/templates/verification.md`            verification-doc template, copied from hsdd-config
 - `openspec/config.yaml` + `openspec/changes/` config and one change per phase
-- `hsdd-context/{phase-id}.md` (+ `hsdd-context/superpowers/{phase-id}.md`)  generic phase context and its superpowers derivative, written by hsdd-config in the implementation repo
+- `hsdd-context/{phase-id}.md` (+ `hsdd-context/superpowers/{phase-id}.md`, or `hsdd-context/vanilla/{phase-id}.md` and `hsdd-context/vanilla/{phase-id}.plan.md`)  generic phase context and its derivative for the coding method, written by hsdd-config in the implementation repo; the plan file of the vanilla method, written by the coding session
 - `hsdd/management/`                          management layer (progress, execution plans, milestones, intake records, atlas), written only by hsdd-checkpoint, hsdd-milestone and hsdd-intake (intake and sweep records), and `hsdd-auto`'s report step, for an intake record's `## Produced`; hsdd-seal writes the seal plan and its result
 - `hsdd/management/archive/`                  sealed milestone documents (closed campaigns)
 - `hsdd/summary/`                             optional reading aids (hsdd-summary); absent means none are rendered
@@ -53,11 +53,22 @@ the profile moves no paths.
   invoking prompt, not from this file.
 
 ## Coding method
-**Coding method:** openspec
+**Coding method:** vanilla
 
-`openspec` (default) or `superpowers`. Before every phase, hsdd-config writes
+`vanilla`, `openspec` or `superpowers`. A conventions file without this
+line is `openspec`. Before every phase, hsdd-config writes
 the generic phase context, then the derivative for this method;
 `/hsdd-config {phase-id} --method {method}` overrides it for one phase.
+
+**Project documents:** none
+
+Optional, read for the `vanilla` method. Paths from the root of an
+implementation repo, separated by commas, of documents that say how the
+code is written or structured (`docs/architecture.md, docs/style.md`).
+hsdd-config names them in the phase's derivative, with the ones it finds
+itself at the root: `AGENTS.md`, `CLAUDE.md`, `ARCHITECTURE.md`,
+`CONTRIBUTING.md` and `.cursor/rules/`. `none`, or no line, means only
+those.
 
 ## Main line
 **Main line:** main
@@ -107,6 +118,9 @@ Obra's superpowers (github.com/obra/superpowers), wired into the coding method b
 - `test-driven-development`, `verification-before-completion` during apply
 - `systematic-debugging` on failure
 - `requesting-code-review` / `receiving-code-review` at the review gate
+
+Under the `vanilla` method these skills are optional: the phase's derivative
+states the rules they serve.
 
 Stack skills (optional): `mermaid-pastel-style`, `fp-rust`, `fp-kstream-*`.
 

@@ -1,0 +1,7 @@
+commit 6d749bf
+simple-login.web.1: stop, login-ayu fixture contradicts login-api@v1 (sessionToken vs token)
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ hsdd/verify/simple-login.web.1.verification.md | 24 ++++++++++++++++++++++++
+ 1 file changed, 24 insertions(+)

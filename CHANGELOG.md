@@ -7,6 +7,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-10
+
+A third coding method, `vanilla`, beside `openspec` and `superpowers`. The
+vanilla method needs no CLI and no plugin, only a coding agent. `hsdd-config`
+writes a vanilla derivative and the session writes a plan file; the entry
+prompt is `Implement hsdd-context/vanilla/{phase-id}.md`. Inside the cycle
+there is one agent review of the whole diff at full-review. The human gate
+is the same under all three methods. New projects are seeded with `vanilla`.
+
+Specification: `spec/hsdd-spec-v0_15.md`, a delta; read it with v0.10.2
+to v0.14.0.
+
+The method was tried on Claude Code only (trials T1 to T7, evidence under
+`review/2026-12-vanilla-trials/`). T2 to T7 passed. T1, the switch, passed
+except for one condition that is open. In the full-review trial the agent
+review found a real defect in one run and missed the same defect in the
+other. No tutorial is recorded under the method yet.
+
+### Upgrading from 0.14.0
+
+Reinstall the thirteen skills. No existing artifact is rewritten. What a
+project sees:
+
+- **The vanilla method** is opt-in for an existing project: set the
+  conventions line `**Coding method:** vanilla`, or pass `--method vanilla`
+  to `hsdd-config` for one phase.
+- **The seeded method.** An existing conventions file keeps its method, and
+  a file with no line is still `openspec`. Only a tree started after the
+  upgrade is seeded with `vanilla`.
+- **The vanilla derivative and the plan file** are new files per phase,
+  written only under the method.
+- **`**Project documents:**`** is an optional line of the conventions file.
+  When it is absent, the switch finds the documents itself. It is read only
+  for the vanilla derivative.
+- **The switch's heading** changes in the skill. No project reads it.
+- **`hsdd-summary`**: a project that chooses `vanilla` and reads its tree
+  with `hsdd-summary` copies `hsdd/scripts/summary/` again, because the two
+  model schemas gained the value. Other projects see no change.
+
+### Added
+
+- **The vanilla method** (`hsdd-config`): the vanilla derivative
+  `hsdd-context/vanilla/{phase-id}.md`, the plan file
+  `hsdd-context/vanilla/{phase-id}.plan.md`, and the rules of the method
+  stated in the derivative's own text.
+- **`**Project documents:**`**, an optional line in the conventions file
+  that names a project's own documents for the vanilla derivative.
+- **`vanilla` in the two model schemas of `hsdd-summary`.**
+- **The README** names the vanilla method wherever it names the coding
+  cycle, and lists the v0.15 specification.
+
+### Changed
+
+- **The conventions template is seeded with `vanilla`.**
+- **`hsdd-config`** writes the vanilla derivative and accepts
+  `--method vanilla`.
+- **`openspec init`** is a step of the `openspec` method only.
+- **The superpowers plugin** is an optional companion, because the vanilla
+  method needs none.
+- **The tutorials** were recorded under the superpowers method. None is
+  recorded under the vanilla method yet.
+
 ## [0.14.0] - Unreleased
 
 Documents an engineer can read. Reviewers of generated specs, phase plans

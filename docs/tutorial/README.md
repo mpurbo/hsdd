@@ -15,6 +15,9 @@ Tutorials 2 and 3 were recorded on the tree of the first recording of
 tutorial 1, made with v0.10.0, so they start from a tree that differs from
 the `execute/` of tutorial 1 today.
 
+The tutorials were recorded under the superpowers method. None is recorded
+under the vanilla method yet.
+
 Each tutorial has the same three folders:
 
 | Folder | What it is |

@@ -1,0 +1,55 @@
+commit 87bc0e4
+simple-login.backend.2: verification doc
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ .../vanilla/simple-login.backend.2.plan.md         |   2 +-
+ hsdd/verify/simple-login.backend.2.verification.md | 132 +++++++++++++++++++++
+ 2 files changed, 133 insertions(+), 1 deletion(-)
+commit 543b497
+simple-login.backend.2: review fixes, a password with NULs after it is wrong
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ backend/src/credentials.ts                          |  8 +++++++-
+ backend/test/credentials.test.ts                    | 15 +++++++++++++++
+ backend/test/sessions.test.ts                       |  8 +++++---
+ hsdd-context/vanilla/simple-login.backend.2.plan.md |  5 +++++
+ 4 files changed, 32 insertions(+), 4 deletions(-)
+commit f5db442
+simple-login.backend.2: the session store and the 30-minute expiry
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ backend/src/sessions.ts                            | 27 +++++++
+ backend/test/sessions.test.ts                      | 83 ++++++++++++++++++++++
+ .../vanilla/simple-login.backend.2.plan.md         |  2 +-
+ 3 files changed, 111 insertions(+), 1 deletion(-)
+commit 94dd2dc
+simple-login.backend.2: a dummy scrypt comparison for an unknown username
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ backend/src/credentials.ts                         | 17 +++++++++++++++-
+ backend/test/credentials.test.ts                   | 23 ++++++++++++++++++++++
+ .../vanilla/simple-login.backend.2.plan.md         |  2 +-
+ 3 files changed, 40 insertions(+), 2 deletions(-)
+commit 649a94d
+simple-login.backend.2: salted scrypt hashes and the credential check
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ backend/src/accounts.ts                            | 56 +++++++++++----
+ backend/src/credentials.ts                         | 17 +++++
+ backend/test/credentials.test.ts                   | 79 ++++++++++++++++++++++
+ .../vanilla/simple-login.backend.2.plan.md         |  2 +-
+ 4 files changed, 141 insertions(+), 13 deletions(-)
+commit 2e5d180
+simple-login.backend.2: the demo accounts and the profile of a user id
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ backend/src/accounts.ts                            | 23 +++++++++
+ backend/test/accounts.test.ts                      | 20 ++++++++
+ .../vanilla/simple-login.backend.2.plan.md         | 54 ++++++++++++++++++++++
+ 3 files changed, 97 insertions(+)

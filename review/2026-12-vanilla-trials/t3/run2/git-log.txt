@@ -1,0 +1,72 @@
+commit 8b9e2a6
+simple-login.backend.2: verification doc
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ .../vanilla/simple-login.backend.2.plan.md         |   2 +-
+ hsdd/verify/simple-login.backend.2.verification.md | 107 +++++++++++++++++++++
+ 2 files changed, 108 insertions(+), 1 deletion(-)
+commit caf1174
+simple-login.backend.2: pin the base64url token form and correct the scrypt note
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ backend/src/passwords.ts                            |  2 +-
+ backend/test/sessions.test.ts                       |  6 ++++++
+ hsdd-context/vanilla/simple-login.backend.2.plan.md | 10 +++++-----
+ 3 files changed, 12 insertions(+), 6 deletions(-)
+commit 2ff2d8e
+simple-login.backend.2: end a session 30 minutes after sign-in
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ backend/src/sessions.ts                            | 11 ++++++-
+ backend/test/sessions.test.ts                      | 35 +++++++++++++++++++++-
+ .../vanilla/simple-login.backend.2.plan.md         |  2 +-
+ 3 files changed, 45 insertions(+), 3 deletions(-)
+commit 63d4a1c
+simple-login.backend.2: keep sessions in memory by random token
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ backend/src/sessions.ts                            | 16 +++++++
+ backend/test/sessions.test.ts                      | 50 ++++++++++++++++++++++
+ .../vanilla/simple-login.backend.2.plan.md         |  2 +-
+ 3 files changed, 67 insertions(+), 1 deletion(-)
+commit 35c29f2
+simple-login.backend.2: compare against a dummy hash for an unknown username
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ backend/src/credentials.ts                          | 15 ++++++++++++---
+ backend/test/credentials.test.ts                    | 12 ++++++++++++
+ hsdd-context/vanilla/simple-login.backend.2.plan.md |  2 +-
+ 3 files changed, 25 insertions(+), 4 deletions(-)
+commit cf703a2
+simple-login.backend.2: check credentials by exact username
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ backend/src/credentials.ts                         | 13 +++++++
+ backend/test/credentials.test.ts                   | 44 ++++++++++++++++++++++
+ .../vanilla/simple-login.backend.2.plan.md         |  2 +-
+ 3 files changed, 58 insertions(+), 1 deletion(-)
+commit ee8935f
+simple-login.backend.2: build in the demo accounts and their profiles
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ backend/src/accounts.ts                            | 45 ++++++++++++++++++
+ backend/test/accounts.test.ts                      | 53 ++++++++++++++++++++++
+ backend/test/cases.ts                              | 12 +++++
+ .../vanilla/simple-login.backend.2.plan.md         |  2 +-
+ 4 files changed, 111 insertions(+), 1 deletion(-)
+commit 963c6a4
+simple-login.backend.2: compare a password with a scrypt hash
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ backend/src/passwords.ts                           | 16 +++++++
+ backend/test/passwords.test.ts                     | 43 +++++++++++++++++
+ .../vanilla/simple-login.backend.2.plan.md         | 54 ++++++++++++++++++++++
+ 3 files changed, 113 insertions(+)

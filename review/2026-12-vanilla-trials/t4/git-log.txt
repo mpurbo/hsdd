@@ -1,0 +1,46 @@
+commit 4a4d658
+simple-login.backend.1: verification doc
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ .../vanilla/simple-login.backend.1.plan.md         |  2 +-
+ hsdd/verify/simple-login.backend.1.verification.md | 52 ++++++++++++++++++++++
+ 2 files changed, 53 insertions(+), 1 deletion(-)
+commit 88fd4bd
+simple-login.backend.1: check each fixture file against the schema root
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ backend/src/fixture-rig.ts                         |  7 +++++++
+ backend/src/fixture-schema.test.ts                 | 22 ++++++++++++++++++++++
+ .../vanilla/simple-login.backend.1.plan.md         |  2 +-
+ 3 files changed, 30 insertions(+), 1 deletion(-)
+commit 72334f4
+simple-login.backend.1: fixture rig loads cases and checks definitions
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ backend/src/fixture-rig.test.ts                    | 35 ++++++++++++++++
+ backend/src/fixture-rig.ts                         | 46 ++++++++++++++++++++++
+ .../vanilla/simple-login.backend.1.plan.md         |  2 +-
+ 3 files changed, 82 insertions(+), 1 deletion(-)
+commit 917fb70
+simple-login.backend.1: Clock, RandomSource, CredentialCheck, SessionStore
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ backend/src/ports.test.ts                          | 42 ++++++++++++++++++++++
+ backend/src/ports.ts                               | 24 +++++++++++++
+ .../vanilla/simple-login.backend.1.plan.md         |  2 +-
+ 3 files changed, 67 insertions(+), 1 deletion(-)
+commit 6e4d9ea
+simple-login.backend.1: backend package, domain and body types
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ backend/package.json                               | 22 ++++++++
+ backend/src/domain.test.ts                         | 60 ++++++++++++++++++++++
+ backend/src/domain.ts                              | 43 ++++++++++++++++
+ backend/tsconfig.json                              | 17 ++++++
+ .../vanilla/simple-login.backend.1.plan.md         | 20 ++++++++
+ 5 files changed, 162 insertions(+)

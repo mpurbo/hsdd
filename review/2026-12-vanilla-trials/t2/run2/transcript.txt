@@ -1,0 +1,497 @@
+INIT model=claude-sonnet-5-5 cwd={sandbox} permissionMode=acceptEdits
+  tools: Task,Bash,CronCreate,CronDelete,CronList,DesignSync,Edit,EnterWorktree,ExitWorktree,ListAgents,McpTaskCheck,Monitor,NotebookEdit,PushNotification,Read,RemoteTrigger,ReportFindings,ScheduleWakeup,SendMessage,Skill,TaskStop,ToolSearch,WebSearch,Workflow,Write
+  skills: deep-research,design,design-sync,dataviz,update-config,verify,debug,code-review,simplify,batch,fewer-permission-prompts,doctor,claude-approvals,loop,schedule,claude-api,workflow-authoring,run,run-skill-generator,plugin-authoring
+  plugins: cc-plugin-agents-md,cc-plugin-telemetry,cc-plugin-privacy,cc-plugin-plugin-authoring,cc-plugin-verbs
+  mcp servers: 0 (names left out)
+   1 READ {sandbox}/hsdd-context/vanilla/simple-login.backend.1.md
+       -> 1	<!-- hsdd-derivative {"method":"vanilla","phase":"simple-login.backend.1","spec":"74616f0","date":"2026-12-10"} --> ⏎ 2	# Current Phase: simple-login.backend.1 - Package, types and fixture rig ⏎ 3	 ⏎ 4	> Implement this phase by the Procedure below, under the Rules. The phase ⏎ 5	> was designed and reviewed in HSDD: do not reopen its design, and write no ⏎ 6	> new specification for it. The person who started this session asks for ⏎ 7	> every step of the Procedure, its commits included, and chose the branch: ⏎ 8	> commit on the branch the session starts on, and create or switch to no ⏎ 9	> other. The Procedure and the Rules hold whatever tools and skills the ⏎ 10	> session has. Never edit this file. ⏎ 11	 ⏎ 12	## Procedure ⏎ 13	 ⏎ 14	1. Read this whole file. Then read the project documents that Rule 8 ⏎ 15	   names, and the code and the tests that the phase will change. ⏎ 16	2. If hsdd-context/vanilla/simple-login.backend.1.plan.md exists, a session started ⏎ 17	   this phase before. Do not plan again, and skip steps 3 and 4. Check ⏎ 18	   that file against the Plan check below, change it only where an item ⏎ 19	   fails, and continue at step 5 with its first task that is not ticked. ⏎ 20	   Changes in the tree that no commit holds belong to that task. ⏎ 21	3. Write the plan before any code. Use the harness's built-in planning (a ⏎ 22	   plan mode, a plan tool, a task list) when it has one. When it has none, ⏎ 23	   write the plan as a numbered list in the session. Every task except the ⏎ 24	   last names the Goal items it delivers and the failing test it starts ⏎ 25	   with. When the Goal is one block of text, each deliverable it names is ⏎ 26	   an item. The last task writes the verification doc. Change the plan ⏎ 27	   until every item of the Plan check holds. If the harness asks a person ⏎ 28	   to approve the plan, wait for the answer. Then save the plan as ⏎ 29	   hsdd-context/vanilla/simple-login.backend.1.plan.md, in the form the Plan file ⏎ 30	   section below gives. ⏎ 31	4. Before the first change to the code, write the commit the phase starts ⏎ 32	   from into the plan file. Then run the tests that the node's code ⏎ 33	   already has, with `cd backend && npm run typecheck && npm test`. A node with no code yet has none, and ⏎ 34	   this phase's gate is not run here. If a test fails, stop (Rule 5): a ⏎ 35	   phase starts from a passing tree. ⏎ 36	5. Build one task at a time. Write the task's test and run it. See it ⏎ 37	   fail, as the Test-first line of the Discipline section says, for the ⏎ 38	   reason the task expects. Write the least code that makes it pass. Clean ⏎ 39	   up while the tests pass. Run the tests of the code the task touched. ⏎ 40	   Tick the task in the plan file, and change the file if the plan ⏎ 41	   changed. Commit: one commit per task, with its tests, its code and the ⏎ 42	   plan file. ⏎ 43	6. Read the diff of the whole phase, from the commit of step 4, against ⏎ 44	   the Goal and the Rules. Fix each finding test-first, ⏎ 45	   or keep it for the verification doc's Outstanding. Commit the fixes in ⏎ 46	   one commit. ⏎ 47	7. Run the gate `cd backend && npm run typecheck && npm test` and keep its output. A change to the code ⏎ 48	   or to a test after that run means the gate runs again. ⏎ 49	8. Do the last task. Write the verification doc that the Discipline ⏎ 50	   section names: fill every section its template asks for at that depth, ⏎ 51	   put the gate's output under Observed, and leave Sign-off for a human ⏎ 52	   reviewer. If the file exists from an earlier stop, complete it and keep ⏎ 53	   each Outstanding entry that still holds. Tick the last task in the plan ⏎ 54	   file. Commit the verification doc and the plan file. ⏎ 55	9. Copy the Completion check below into the report and tick each item ⏎ 56	   that holds. An item that does not hold sends the work back to its step. ⏎ 57	   Report with it the commits, the gate's output, the paths of the plan ⏎ 58	   file and the verification doc, and every Outstanding item and Learning. ⏎ 59	 ⏎ 60	## Plan check ⏎ 61	 ⏎ 62	- Every item of the Goal has a task, and every task except the last names ⏎ 63	  the Goal items it delivers. ⏎ 64	- Every task except the last starts with a failing test. ⏎ 65	- The plan has at most 6 tasks, and the last one writes the verification ⏎ 66	  doc. ⏎ 67	 ⏎ 68	## Plan file ⏎ 69	 ⏎ 70	```markdown ⏎ 71	<!-- hsdd-plan {"method":"vanilla","phase":"simple-login.backend.1"} --> ⏎ 72	# Plan: simple-login.backend.1 - Package, types and fixture rig ⏎ 73	 ⏎ 74	Starts from: <commit> ⏎ 75	 ⏎ 76	## Tasks ⏎ 77	 ⏎ 78	- [ ] 1. <what the task builds> ⏎ 79	  - Delivers: <the Goal items> ⏎ 80	  - Test first: <the failing test the task starts with> ⏎ 81	- [ ] <n>. Write the verification doc ⏎ 82	 ⏎ 83	## Design notes ⏎ 84	 ⏎ 85	<what Rule 1 asks for; leave the section out when it asks for none> ⏎ 86	``` ⏎ 87	 ⏎ 88	## Rules ⏎ 89	 ⏎ 90	The Discipline section below holds together with these. ⏎ 91	 ⏎ 92	1. Review tier gate-only: no design discussion in the plan; slim verification doc. ⏎ 93	2. Every claim that a task is done, a test passes or a defect is fixed ⏎ 94	   cites the command that was run and the output it printed, never an ⏎ 95	   inference from the diff. ⏎ 96	3. A test that fails when it should pass, or behavior the plan did not ⏎ 97	   expect, has its root cause found before any fix. Never weaken, skip or ⏎ 98	   delete a test, edit a fixture or a schema, or change the gate to get a ⏎ 99	   pass. After three failed fixes of one failure, stop (Rule 5). ⏎ 100	4. Build only what the Goal lists. Change no code that the Node section ⏎ 101	   says this node does not own. What the work shows outside the Goal goes ⏎ 102	   under the verification doc's Learnings or Outstanding, never into the ⏎ 103	   code. ⏎ 104	5. To stop means: write what blocks the work under Outstanding of the ⏎ 105	   verification doc, starting the doc from its template if it does not ⏎ 106	   exist; commit it as step 8 says; report; and do nothing more. Stop when ⏎ 107	   this file contradicts itself or the code, when a project document ⏎ 108	   contradicts a Rule or any section below the Completion check, or when a ⏎ 109	   Goal item cannot be built inside these Rules and the Discipline ⏎ 110	   section. Never guess. ⏎ 111	6. Add a dependency that this file does not name only when a Goal item ⏎ 112	   cannot be built without it, and name it with the reason under the ⏎ 113	   verification doc's Observed. ⏎ 114	7. When the harness has a skill or a tool for a step or a Rule here ⏎ 115	   (planning, test-first work, debugging, review), use it. Where it differs ⏎ 116	   from this file, this file holds. Give this file to every subagent that ⏎ 117	   does part of the work. ⏎ 118	8. Follow the project's own documents: every instruction file the harness ⏎ 119	   loads. They decide how the code is ⏎ 120	   written and structured: write nothing that contradicts them, and where ⏎ 121	   they give a pattern, a structure or a name, use it and invent no other. ⏎ 122	   Where one of them forbids a commit or a command that a step asks for, ⏎ 123	   do not do it, and name the step and the document in the report. ⏎ 124	 ⏎ 125	## Completion check ⏎ 126	 ⏎ 127	- [ ] Every Goal item is delivered and has a test that was seen failing ⏎ 128	      first, as the Test-first line says. ⏎ 129	- [ ] Every task in the plan file is ticked. ⏎ 130	- [ ] The gate ran after the last change to the code or to a test, and its ⏎ 131	      output is under Observed. ⏎ 132	- [ ] Every commit of the phase names simple-login.backend.1. ⏎ 133	- [ ] Nothing under hsdd/ changed except the verification doc. ⏎ 134	- [ ] The verification doc has every section its depth asks for and a ⏎ 135	      disposition or "- none" under Learnings, and its Sign-off is left ⏎ 136	      for the reviewer. ⏎ 137	 ⏎ 138	<!-- hsdd-phase-context:begin --> ⏎ 139	# Current Phase: simple-login.backend.1 - Package, types and fixture rig ⏎ 140	 ⏎ 141	## Goal ⏎ 142	 ⏎ 143	- Create the `backend/` package with TypeScript on Node.js 24 and no build step, Fastify 5 and Vitest (RFC §5), and the `typecheck` and `test` scripts of D1. ⏎ 144	- Define the answer bodies of `login-api@v1` as types, the domain types `Account` and `Session`, and the outcome of a sign-in as a tagged union of a session, `VALIDATION_FAILED` and `INVALID_CREDENTIALS`. A `Session` holds the user id and the expiry behind a session token, the string that `POST /api/login` returns. ⏎ 145	- Define the `Clock` and `RandomSource` interfaces, which the service takes as inputs so that tests control the time and the session tokens (RFC §7). ⏎ 146	- Define the `CredentialCheck` interface, which turns a username and a password into an account or nothing, and the `SessionStore` interface, which starts a session for a user id and looks up a session token. ⏎ 147	- Add the fixture rig, which loads every fixture case of `login-api@v1` in place from `hsdd/contract/fixture/login-api/` (ADR-003) and checks a body against a definition of `hsdd/contract/schema/login-api.schema.json`. ⏎ 148	- Add a test that each fixture file matches the root of the schema. ⏎ 149	 ⏎ 150	## Node ⏎ 151	- Node: simple-login.backend · Checks a user's password, issues a session token and answers the profile of the token's user. ⏎ 152	- Owns: the `backend/` package, the built-in demo accounts, password checks, the in-memory session store, `POST /api/login`, `GET /api/me` ⏎ 153	- Does not own: the web app, the root `package.json`, the integration run ⏎ 154	- Isolation strategy: Tests drive both endpoints through Fastify's `app.inject()` with an injected clock and random source (RFC §7), and compare each answer with the fixtures of `login-api@v1`. ⏎ 155	 ⏎ 156	## Phase ⏎ 157	 ⏎ 158	- **Consumes:** none ⏎ 159	- **Produces:** none ⏎ 160	- **Governed by:** [ADR-002, ADR-003] ⏎ 161	- **Scope:** ⏎ 162	  - Create the `backend/` package with TypeScript on Node.js 24 and no build step, Fastify 5 and Vitest (RFC §5), and the `typecheck` and `test` scripts of D1. ⏎ 163	  - Define the answer bodies of `login-api@v1` as types, the domain types `Account` and `Session`, and the outcome of a sign-in as a tagged union of a session, `VALIDATION_FAILED` and `INVALID_CREDENTIALS`. A `Session` holds the user id and the expiry behind a session token, the string that `POST /api/login` returns. ⏎ 164	  - Define the `Clock` and `RandomSource` interfaces, which the service takes as inputs so that tests control the time and the session tokens (RFC §7). ⏎ 165	  - Define the `CredentialCheck` interface, which turns a username and a password into an account or nothing, and the `SessionStore` interface, which starts a session for a user id and looks up a session token. ⏎ 166	  - Add the fixture rig, which loads every fixture case of `login-api@v1` in place from `hsdd/contract/fixture/login-api/` (ADR-003) and checks a body against a definition of `hsdd/contract/schema/login-api.schema.json`. ⏎ 167	  - Add a test that each fixture file matches the root of the schema. ⏎ 168	- **Size estimate:** ~5 files (~200 lines), <= 6 tasks ⏎ 169	- **Gate:** `cd backend && npm run typecheck && npm test` ⏎ 170	- **Verification:** The rig loads all 20 fixture cases and each one matches the schema root. `typecheck` passes on the types and interfaces alone. ⏎ 171	- **Review tier:** gate-only ⏎ 172	- **Dependencies:** none ⏎ 173	 ⏎ 174	## Contracts ⏎ 175	### login-api@v1 · referenced · stable ⏎ 176	 ⏎ 177	**Interface** ⏎ 178	 ⏎ 179	- **Endpoints:** `POST /api/login` and `GET /api/me`. ⏎ 180	- **Bodies:** JSON, in requests and in answers. ⏎ 181	 ⏎ 182	### Errors ⏎ 183	 ⏎ 184	Every error answer has this body: ⏎ 185	 ⏎ 186	```json ⏎ 187	{ "error": { "code": "INVALID_CREDENTIALS", "message": "Incorrect username or password." } } ⏎ 188	``` ⏎ 189	 ⏎ 190	| `code` | Status | `message` | ⏎ 191	|--------|--------|-----------| ⏎ 192	| `VALIDATION_FAILED` | 400 | `Username and password must be non-empty strings.` | ⏎ 193	| `INVALID_CREDENTIALS` | 401 | `Incorrect username or password.` | ⏎ 194	| `UNAUTHORIZED` | 401 | `Missing, unknown or expired session token.` | ⏎ 195	 ⏎ 196	- **`message`:** always the text of this table for the code. ⏎ 197	 ⏎ 198	### `POST /api/login` ⏎ 199	 ⏎ 200	Request body, a JSON object sent with `Content-Type: application/json`: ⏎ 201	 ⏎ 202	| Field | Type | Rule | ⏎ 203	|-------|------|------| ⏎ 204	| `username` | string | not empty | ⏎ 205	| `password` | string | not empty | ⏎ 206	 ⏎ 207	- **Other fields:** ignored. ⏎ 208	 ⏎ 209	The service checks these cases in order and answers with the first that applies: ⏎ 210	 ⏎ 211	1. If the body is not a JSON object, or the media type of the request's `Content-Type` is not `application/json`, the service answers 400 `VALIDATION_FAILED`. The service reads only the media type and ignores its parameters, so `application/json; charset=utf-8` counts as `application/json`. ⏎ 212	2. If `username` or `password` is missing, is not a string or is empty, the service answers 400 `VALIDATION_FAILED`. ⏎ 213	3. If `username` and `password` match one of the demo accounts of the PRD (G1), the service starts a new session and answers 200 with the body below (G4). ⏎ 214	4. In every other case, the service answers 401 `INVALID_CREDENTIALS` (G2). ⏎ 215	 ⏎ 216	200 body: ⏎ 217	 ⏎ 218	| Field | Type | Value | ⏎ 219	|-------|------|-------| ⏎ 220	| `token` | string | The session token: 32 random bytes, base64url-encoded without padding, so 43 characters (RFC §3). A consumer sends it back unchanged and reads nothing from it. | ⏎ 221	| `tokenType` | string | Always `Bearer`. | ⏎ 222	| `expiresAt` | string | The time the session ends (G3), in UTC with milliseconds, as JavaScript's `Date.prototype.toISOString()` writes it: `2026-12-08T09:30:00.000Z`. | ⏎ 223	 ⏎ 224	### `GET /api/me` ⏎ 225	 ⏎ 226	- **Header:** `Authorization: Bearer {token}`, where `{token}` is the session token that `POST /api/login` returned. The word `Bearer` must match exactly, followed by one space. ⏎ 227	 ⏎ 228	The service answers as follows: ⏎ 229	 ⏎ 230	- If the header holds a session token whose session has not expired (G3), the service answers 200 with the profile of the token's user. ⏎ 231	- If the header is missing, has another form, or holds a token that is unknown or expired, the service answers 401 `UNAUTHORIZED`. ⏎ 232	 ⏎ 233	200 body, the profile: ⏎ 234	 ⏎ 235	| Field | Type | Value | ⏎ 236	|-------|------|-------| ⏎ 237	| `id` | string | `u1` for `ayu`, `u2` for `budi`. | ⏎ 238	| `username` | string | The username. | ⏎ 239	| `displayName` | string | The display name. | ⏎ 240	| `email` | string | The email address. | ⏎ 241	| `memberSince` | string | The member-since date, as `YYYY-MM-DD`. | ⏎ 242	 ⏎ 243	- **Values:** every field except `id` holds the account's value in the Demo accounts table of the PRD. ⏎ 244	 ⏎ 245	**Guarantees** ⏎ 246	 ⏎ 247	- G1: The service compares `username` and `password` exactly as sent, with no trimming and no change of case. ⏎ 248	- G2: If the username is unknown or the password is wrong, the service sends the same answer: status 401 and the same body. ⏎ 249	- G3: `expiresAt` is the sign-in time plus the 30-minute session lifetime of ADR-001. From `expiresAt` on, `GET /api/me` answers 401 `UNAUTHORIZED` for that token. ⏎ 250	- G4: Each successful sign-in returns a new token. A sign-in never ends another session, so an earlier token of the same user stays valid until it expires. ⏎ 251	- G5: The profile has exactly the five fields of its table. It never holds the password or its hash. ⏎ 252	 ⏎ 253	**Validation** ⏎ 254	 ⏎ 255	- schema: hsdd/contract/schema/login-api.schema.json ⏎ 256	- fixture: hsdd/contract/fixture/login-api/ ⏎ 257	- **Schema format:** JSON Schema draft-07. The root describes one fixture file. Under `definitions`, `loginRequest`, `loginSuccess`, `profile` and `errorBody` each describe one body. A test checks a real answer body against the definition for its endpoint and status. ⏎ 258	- **Example payload:** one JSON file per case, named `{case}.json`, with these fields: ⏎ 259	  - `case`: the file name without `.json`. ⏎ 260	  - `given`: the state that the case needs, one of the values under Replay. ⏎ 261	  - `request`: `method`, `path` and `headers`, and either `body`, which the test sends as JSON, or `rawBody`, a string that the test sends unchanged because it is not JSON. In a header, `{{token}}` stands for the session token that `given` provides. ⏎ 262	  - `response`: `status` and `body`. ⏎ 263	  - `guarantees`: the ids of the guarantees that the case proves, when it proves one. ⏎ 264	- **Replay:** ⏎ 265	  - **Values that differ at every run:** `token` and `expiresAt` in a 200 answer of `POST /api/login`. A test checks these two against `loginSuccess` only, and checks every other value of `response` for equality. ⏎ 266	  - **Values of `given`:** ⏎ 267	    - `none`: the case needs no state. The test sends the request as it is. ⏎ 268	    - `session:ayu`: the test first sends the request of `login-ayu.json`, then puts the `token` of that answer in place of `{{token}}`. ⏎ 269	    - `session:budi`: the same as `session:ayu`, with `login-budi.json`. ⏎ 270	    - `expired-session:ayu`: the same as `session:ayu`, and then the test moves the clock that it injects into the service forward by 30 minutes (G3). ⏎ 271	  - **Not replayable in another process:** `me-expired-token`, because a test in another process cannot move the running service's clock. ⏎ 272	 ⏎ 273	## Decisions ⏎ 274	### ADR-001: Session model · accepted ⏎ 275	 ⏎ 276	**Decision** ⏎ 277	 ⏎ 278	The backend keeps sessions in memory and names each one by an opaque bearer ⏎ 279	token. ⏎ 280	 ⏎ 281	1. A session starts when `POST /api/login` succeeds, and its session token ⏎ 282	   is the `token` in that answer. ⏎ 283	2. A session lasts 30 minutes from sign-in. Using the session does not ⏎ 284	   extend it. ⏎ 285	3. There is no logout endpoint. To sign out, the web app forgets its session ⏎ 286	   token and sends no request. ⏎ 287	 ⏎ 288	**Consequences** ⏎ 289	 ⏎ 290	- If the backend restarts, every session ends, and every user signs in ⏎ 291	  again. ⏎ 292	- After a user signs out, their session token stays valid on the backend ⏎ 293	  until the session expires. ⏎ 294	- The backend runs as one process. A second process would not know the ⏎ 295	  sessions of the first. ⏎ 296	 ⏎ 297	### ADR-002: One repository, one origin in development · accepted ⏎ 298	 ⏎ 299	**Decision** ⏎ 300	 ⏎ 301	The backend and the web app share one repository, and in development the ⏎ 302	browser reaches both through one origin. ⏎ 303	 ⏎ 304	1. The repository root holds the `backend/` package, the `web/` package and ⏎ 305	   a root `package.json`. Each package has its own `package.json`. ⏎ 306	2. npm manages all three `package.json` files. ⏎ 307	3. In development, the browser loads the web app from the Vite dev server, ⏎ 308	   and the dev server proxies every request under `/api` to the backend. ⏎ 309	4. The web app sends its requests to `/api` on the origin it was loaded ⏎ 310	   from. ⏎ 311	5. The backend does not enable CORS. ⏎ 312	 ⏎ 313	**Consequences** ⏎ 314	 ⏎ 315	- A setup that serves the web app and the backend from different origins ⏎ 316	  needs a new decision on CORS. ⏎ 317	 ⏎ 318	### ADR-003: Shared example payloads · accepted ⏎ 319	 ⏎ 320	**Decision** ⏎ 321	 ⏎ 322	Every test of the API uses one set of example payloads: the fixtures of ⏎ 323	`login-api@v1`, one JSON file per case. ⏎ 324	 ⏎ 325	1. No test in `backend/` or `web/` writes a request or an answer of ⏎ 326	   `login-api@v1` by hand. ⏎ 327	2. The backend's tests prove that each answer of the real service matches ⏎ 328	   its fixture. ⏎ 329	3. The web app's tests stub `fetch` with the fixtures as the answers. ⏎ 330	4. The integration run checks the running service against the same ⏎ 331	   fixtures. ⏎ 332	5. A change to a fixture is a change to `login-api@v1`. ⏎ 333	 ⏎ 334	**Consequences** ⏎ 335	 ⏎ 336	- The fixtures of `login-api@v1` must exist before the backend or the web ⏎ 337	  app writes its first test. ⏎ 338	- Both packages read the fixture files in place, in the one repository ⏎ 339	  (ADR-002). No package copies them. ⏎ 340	- A running service cannot repeat two values of a fixture: the session ⏎ 341	  token that `POST /api/login` returns, and its `expiresAt`. ⏎ 342	  `login-api@v1` states how a check compares these two fields. ⏎ 343	 ⏎ 344	### simple-login.backend D1 · node decision ⏎ 345	 ⏎ 346	- **D1: Scripts and port.** `backend/package.json` has four npm scripts, and the integration run calls `start` and `replay`: ⏎ 347	  - `typecheck` runs `tsc --noEmit`. ⏎ 348	  - `test` runs the Vitest suite once and exits. ⏎ 349	  - `start` starts the service on port 3000 (RFC §1) and runs until it is stopped. ⏎ 350	  - `replay` sends each fixture case of `login-api@v1`, read from `hsdd/contract/fixture/login-api/`, to a running service at the base URL in the `BASE_URL` environment variable (default `http://localhost:3000`), and exits with status 0 only if every answer matches its fixture. ⏎ 351	  - `replay` skips the cases that need an expired token, because it cannot set the running service's clock. `test` covers them. ⏎ 352	 ⏎ 353	## Discipline ⏎ 354	- Test-first: write each behavior's failing test, and see it fail, before ⏎ 355	  the code that makes it pass. A test of behavior that a merged dependency ⏎ 356	  phase already delivered fails first against the tree before that phase, ⏎ 357	  or against a named mutant; the verification doc's Observed says which. ⏎ 358	- Commits: every commit of this phase names simple-login.backend.1 in its message, so ⏎ 359	  the checkpoint and a sweep can attribute it. ⏎ 360	- Governance freeze: change nothing under hsdd/ except this phase's ⏎ 361	  verification doc; contracts, ADRs, specs and conventions change only ⏎ 362	  through hsdd-contract, hsdd-adr and hsdd-reconcile. ⏎ 363	- Consume contracts only: build against the Interface and Guarantees of ⏎ 364	  each contract above that this phase consumes or produces, test against ⏎ 365	  the fixtures their Validation names, and never build against another ⏎ 366	  node's internals. ⏎ 367	- Referenced: login-api@v1. Not consumed or ⏎ 368	  produced by this phase; use each only as this phase's Scope says. ⏎ 369	- Contract wrong mid-phase: pause at a task boundary; write the gap, in ⏎ 370	  request or amend wording, under the verification doc's Outstanding and ⏎ 371	  stop; the human records it in the node's plan, renegotiates at the root ⏎ 372	  through hsdd-contract, and propagates the change into this phase's branch; ⏎ 373	  re-run the phase switch; resume. Never improvise around the contract. ⏎ 374	- Verification doc: hsdd/verify/simple-login.backend.1.verification.md from ⏎ 375	  hsdd/templates/verification.md at gate-only depth. Every Learning ⏎ 376	  carries one disposition before sign-off; "- none" is valid, silence is not. ⏎ 377	 ⏎ 378	## Links (spec 74616f0) ⏎ 379	- Phase section: hsdd/spec/simple-login.backend.md, heading "### simple-login.backend.1: Package, types and fixture rig" ⏎ 380	- Node spec: hsdd/spec/simple-login.backend.md ⏎ 381	- login-api@v1: hsdd/contract/login-api.md ⏎ 382	- ADR-001: hsdd/adr/001-session-model.md ⏎ 383	- ADR-002: hsdd/adr/002-one-repository-one-origin.md ⏎ 384	- ADR-003: hsdd/adr/003-shared-example-payloads.md ⏎ 385	- Conventions: hsdd/conventions.md ⏎ 386	- Verification template: hsdd/templates/verification.md ⏎ 387	- Source: hsdd/context/prd-simple-login.md, defines US-1 to US-3, AC-1.1 to AC-3.1 ⏎ 388	- Source: hsdd/context/rfc-simple-login.md, defines RFC §1 to §10 ⏎ 389	<!-- hsdd-phase-context:end --> ⏎ 390
+   2 BASH git ls-files | head -100
+       -> .gitignore ⏎ hsdd-context/simple-login.backend.1.md ⏎ hsdd-context/vanilla/simple-login.backend.1.md ⏎ hsdd/adr/001-session-model.md ⏎ hsdd/adr/002-one-repository-one-origin.md ⏎ hsdd/adr/003-shared-example-payloads.md ⏎ hsdd/adr/INDEX.md ⏎ hsdd/context/prd-simple-login.md ⏎ hsdd/context/rfc-simple-login.md ⏎ hsdd/contract/INDEX.md ⏎ hsdd/contract/fixture/login-api/login-ayu.json ⏎ hsdd/contract/fixture/login-api/login-body-array.json ⏎ hsdd/contract/fixture/login-api/login-body-not-json.json ⏎ hsdd/contract/fixture/login-api/login-budi.json ⏎ hsdd/contract/fixture/login-api/login-empty-password.json ⏎ hsdd/contract/fixture/login-api/login-empty-username.json ⏎ hsdd/contract/fixture/login-api/login-form-encoded.json ⏎ hsdd/contract/fixture/login-api/login-missing-password.json ⏎ hsdd/contract/fixture/login-api/login-password-case.json ⏎ hsdd/contract/fixture/login-api/login-unknown-username.json ⏎ hsdd/contract/fixture/login-api/login-username-case.json ⏎ hsdd/contract/fixture/login-api/login-username-not-string.json ⏎ hsdd/contract/fixture/login-api/login-username-spaces.json ⏎ hsdd/contract/fixture/login-api/login-wrong-password.json ⏎ hsdd/contract/fixture/login-api/me-ayu.json ⏎ hsdd/contract/fixture/login-api/me-budi.json ⏎ hsdd/contract/fixture/login-api/me-expired-token.json ⏎ hsdd/contract/fixture/login-api/me-no-header.json ⏎ hsdd/contract/fixture/login-api/me-not-bearer.json ⏎ hsdd/contract/fixture/login-api/me-unknown-token.json ⏎ hsdd/contract/login-api.md ⏎ hsdd/contract/schema/login-api.schema.json ⏎ hsdd/conventions.md ⏎ hsdd/scripts/gen-registry.mjs ⏎ hsdd/spec/simple-login.backend.md ⏎ hsdd/spec/simple-login.integration.md ⏎ hsdd/spec/simple-login.md ⏎ hsdd/spec/simple-login.web.md ⏎ hsdd/templates/verification.md
+   3 BASH cat .gitignore hsdd/conventions.md hsdd/templates/verification.md hsdd/contract/schema/login-api.schema.json hsdd/contract/fixture/login-api/login-ayu.json hsdd/contract/fixture/login-api/login-body-not-json.json; grep -n -A40 "backend.1:" hsdd/spec/simple-login.backend.md | head -80; grep -n "§5\|^## " hsdd/context/rfc-simple-login.md | head -30; node -v; npm -v; ls; ls hsdd-context
+       -> node_modules/ ⏎ package-lock.json ⏎ # Project Conventions ⏎  ⏎ > Single source of truth for HSDD naming, layout, and process conventions. ⏎ > Seeded by hsdd-spec at the root, or by hsdd-adopt; updated only at the ⏎ > root (hsdd-spec or hsdd-reconcile). Phase planning treats this file as ⏎ > read-only. ⏎ > Override any default below and every skill honors it. ⏎  ⏎ ## Layout (default) ⏎ Every HSDD artifact lives under one root directory, `hsdd/`. Directory names ⏎ are singular. OpenSpec files stay where OpenSpec expects them (`openspec/`), ⏎ and per-phase contexts stay in each implementation repo (`hsdd-context/`). ⏎  ⏎ - `hsdd/conventions.md`                       this file ⏎ - `hsdd/spec/{node-id}.md`                    node specs and leaf-parent phase plans ⏎ - `hsdd/verify/{phase-id}.verification.md`    per-phase verification docs ⏎ - `hsdd/contract/{slug}.md` + `hsdd/contract/INDEX.md`  first-class contracts (registry generated); a later version is `{slug}.v{n}.md` beside the first ⏎ - `hsdd/contract/schema/{slug}.schema.json`, `hsdd/contract/fixture/{slug}/`  executable validation for `stable` contracts (`{slug}.v{n}` for a later version) ⏎ - `hsdd/adr/{nnn}-{title}.md` + `hsdd/adr/INDEX.md`     cross-cutting decisions (authored by hsdd-adr, registry generated) ⏎ - `hsdd/scripts/gen-registry.mjs`             registry generator (copied verbatim from hsdd-contract) ⏎ - `hsdd/scripts/seams/`                       seam extractor (copied verbatim from hsdd-adopt; present only in adopted trees) ⏎ - `hsdd/scripts/seal/`                        seal scripts (copied verbatim from hsdd-seal; present only in sealed trees) ⏎ - `hsdd/scripts/sweep/`                       sweep script (copied verbatim from hsdd-intake; present only in swept trees) ⏎ - `hsdd/templates/verification.md`            verification-doc template, copied from hsdd-config ⏎ - `openspec/config.yaml` + `openspec/changes/` config and one change per phase ⏎ - `hsdd-context/{phase-id}.md` (+ `hsdd-context/superpowers/{phase-id}.md`)  generic phase context and its superpowers derivative, written by hsdd-config in the implementation repo ⏎ - `hsdd/management/`                          management layer (progress, execution plans, milestones, intake records, atlas), written only by hsdd-checkpoint, hsdd-milestone and hsdd-intake (intake and sweep records), and `hsdd-auto`'s report step, for an intake record's `## Produced`; hsdd-seal writes the seal plan and its result ⏎ - `hsdd/management/archive/`                  sealed milestone documents (closed campaigns) ⏎ - `hsdd/summary/`                             optional reading aids (hsdd-summary); absent means none are rendered ⏎  ⏎ **Standalone-spec-repo profile (opt-in, multi-repo projects):** declare it ⏎ here with a line `Profile: standalone-spec-repo`. The HSDD tree is its own ⏎ git repo (the *spec repo*), mounted as a git submodule **at `hsdd/`** in ⏎ every implementation repo — so every path above stays exactly as written; ⏎ the profile moves no paths. ⏎  ⏎ - **Run location.** Every `/hsdd-*` skill runs from an implementation repo, ⏎   never from a standalone clone of the spec repo — a standalone clone is a ⏎   third working copy whose edits leave every submodule pointer behind, and ⏎   a session without the code cannot verify what it asserts. Governance ⏎   edits are committed and pushed **inside the submodule**, then each ⏎   implementation repo's pointer is bumped. ⏎ - Submodule pointers only ever reference spec-repo main commits. ⏎ - A phase is done when its verification doc is on spec-repo main. ⏎ - Branch pairs spanning an implementation repo and the spec repo land — or ⏎   are discarded — atomically. ⏎ - Multi-phase epics are never squash-merged (per-phase history is the ⏎   velocity data and the audit trail). ⏎ - List the implementation repos here (lane + repo name). ⏎   Name each by the last path segment of its `origin` remote, the name sweep ⏎   records use. Their filesystem ⏎   paths differ per machine, so cross-repo skills take those paths from the ⏎   invoking prompt, not from this file. ⏎  ⏎ ## Coding method ⏎ **Coding method:** vanilla ⏎  ⏎ `openspec` (default) or `superpowers`. Before every phase, hsdd-config writes ⏎ the generic phase context, then the derivative for this method; ⏎ `/hsdd-config {phase-id} --method {method}` overrides it for one phase. ⏎  ⏎ ## Main line ⏎ **Main line:** main ⏎  ⏎ The spec repo's branch that "on main" means in every skill: a phase is ⏎ shipped, and an intake record can close, once its verification doc is on ⏎ this branch. Absent means `main`. ⏎  ⏎ ## OpenSpec init (coding method `openspec` only) ⏎ Run `openspec init` once, at the repo root (the directory holding `hsdd/`, ⏎ this file's parent). One HSDD tree has one OpenSpec project; phases ⏎ are isolated by the per-phase context switch (hsdd-config), not by separate ⏎ projects. Multi-repo: use the standalone-spec-repo profile above — one HSDD tree, mounted ⏎ at `hsdd/` in each implementation repo — and run `openspec init` once per ⏎ implementation repo. Never give a second repo its own `hsdd/spec/`; one project ⏎ has one tree. ⏎  ⏎ ## Naming ⏎ - Node id: dotted slug path from root (`acme.backend.auth`) ⏎ - Phase id: `{leaf-parent}.{n}` (`acme.backend.auth.3`) ⏎ - Contract: `{slug}@v{n}` (`auth-token@v1`) ⏎ - ADR: `ADR-{nnn}`; node-local decision: `D{n}` ⏎ - User story / acceptance: `US-{n}` / `AC-{n}.{y}` ⏎ - Open question: root `OQ{n}`; node `OQ-{prefix}{n}`; child view of a parent ⏎   question: `[inherits OQ{n}]`. Declared prefixes: ⏎   - `B` = `simple-login.backend` ⏎   - `W` = `simple-login.web` ⏎   - `I` = `simple-login.integration` ⏎  ⏎ ## Open questions (OQ) ⏎ - IDs are stable — never renumbered, never reused. Resolved entries keep ⏎   their row and detail subsection (audit trail); never delete them. ⏎ - One definition home: defined exactly once, in the `## Open questions` ⏎   section of the spec that owns the decision. Every other artifact cites ⏎   the ID only. ⏎ - Format (owning spec): summary table ⏎   `| ID | Question | Status | Waits on | Affects |` + one ⏎   `### {ID}: {title}` detail subsection per entry. ⏎ - Status: `OPEN` · `PARTIAL` (residual under *Waits on*) · `RESOLVED (date)` ⏎   (row points at the landing artifact). `ext:` marks an external party; ⏎   link the execution plan's E-track where one exists. ⏎ - Resolving = update row + detail, land the decision in its artifact ⏎   (ADR / contract / `D{n}`), and sweep citations that still treat it as ⏎   open (`hsdd-reconcile` does this). ⏎  ⏎ ## Companion skills (recommended) ⏎ Obra's superpowers (github.com/obra/superpowers), wired into the coding method by hsdd-config: ⏎ - `brainstorming` during decomposition and phase planning ⏎ - `test-driven-development`, `verification-before-completion` during apply ⏎ - `systematic-debugging` on failure ⏎ - `requesting-code-review` / `receiving-code-review` at the review gate ⏎  ⏎ Stack skills (optional): `mermaid-pastel-style`, `fp-rust`, `fp-kstream-*`. ⏎  ⏎ ## Phase design ⏎ **Ordering policy:** interfaces-first ⏎  ⏎ `interfaces-first` (default): stable interfaces and shared types first, ⏎ effects behind interfaces, composition last. `fp-progression`: types -> ⏎ pure functions -> effects -> composition, the stricter variant. A ⏎ project-defined policy names itself on the line above and describes its ⏎ order here. `hsdd-phase-plan` reads this line; sizing, tiers, gates and the ⏎ summary table do not depend on it. ⏎  ⏎ - One Phase Equivalent (PE) per phase: <= 8 tasks, roughly <= 400 ⏎   changed lines of non-generated code, one review sitting (~5h) end to end ⏎ - Review tiers: gate-only | spot-check | full-review ⏎  ⏎ ## Teams ⏎ **Teams:** multi-team ⏎  ⏎ `single-team` (default) or `multi-team`. Under `multi-team`, every node ⏎ whose owning team differs from its parent's records `- **Team:**` in its ⏎ spec; an integration node names exactly one owning team. A parent whose ⏎ children belong to several teams has no `Team` line: the Team column of ⏎ its child-node table names them. ⏎  ⏎ ## Contracts ⏎ `hsdd/contract/INDEX.md` (generated) is the single index of established contracts. ⏎ Do not list contracts here; run `node hsdd/scripts/gen-registry.mjs` after any ⏎ contract change. ⏎  ⏎ ## Parallel development protocol (planning and execution) ⏎ - Governance files (`hsdd/contract/`, `hsdd/adr/`, this file, both `INDEX.md`) ⏎   are read-only during phase planning, at the root and in every worktree. ⏎ - `hsdd-phase-plan` emits intended changes as a ⏎   `## Governance updates (pending reconcile)` section in its own node's plan ⏎   file (`confirm` / `note` / `amend` / `request` entries). A `note` that ⏎   opens `needs from` states a fact that the plan assumes about a sibling ⏎   and that no contract, ADR or decision states. ⏎ - After phase-plan branches merge, run `hsdd-reconcile` at the root: it drains ⏎   pending sections, resolves `request` entries with the human, finalizes ⏎   contract `phase_ids`, and regenerates the registries. ⏎ - Planners never read sibling worktrees or other nodes' phase plans (sibling ⏎   node specs from hsdd-spec are shared and fine to read); contracts, and the ⏎   decision that a `hard` edge names, are the only inter-node knowledge. ⏎  ⏎ ### Execution protocol (per-phase coding cycles) ⏎ - **`openspec/config.yaml` is ephemeral working state (coding method `openspec` only).** The `## Current Phase` ⏎   block (and its companion contract/ADR blocks) is per-session working state, ⏎   rewritten by every phase context switch. A merge conflict on it carries no ⏎   information: resolve by taking either side, then re-run the phase context ⏎   switch (`/hsdd-config {next-phase}`) before the next OpenSpec cycle. ⏎   Optionally set `openspec/config.yaml merge=ours` in `.gitattributes` on ⏎   integration branches. ⏎ - **Branch discipline.** One integration branch per node; phase branches merge ⏎   into it; node integration branches merge into the root branch. A node's plan ⏎   file (`hsdd/spec/{node-id}.md`) is written on exactly one lineage — never ⏎   re-plan or copy a plan onto a diverged sibling lineage. `hsdd-reconcile` ⏎   runs once, at the root lineage, after the node plans are merged there; its ⏎   commit exists only on the root. ⏎ - **Commit messages.** Every commit of a phase names its phase id in its ⏎   message (`acme.backend.auth.3: token refresh`), so the checkpoint and a ⏎   sweep can attribute it. ⏎ - **Textual contention serializes.** Phases whose plan sections carry ⏎   `Collides with` entries naming each other execute serially on the node's ⏎   integration branch. Spawn parallel worktrees only for phases with no ⏎   collision between them. ⏎ - **Capability naming (coding method `openspec` only).** Name OpenSpec capabilities after a stable feature ⏎   area within the node, not after the phase. Same-capability archives then ⏎   serialize — colliding phases serialize anyway. Fall back to per-phase ⏎   capability names only when genuinely parallel phases would contend on the ⏎   same capability spec. ⏎ # Verification: {phase-id} — {Phase Name} ⏎  ⏎ > Written at apply by the documentation task, once implementation details ⏎ > exist, never during planning. Depth per review tier: gate-only = slim ⏎ > (gate command, expected output, a 3-5 line checklist, Learnings); ⏎ > spot-check = short (commands, expected output, what to eyeball, ⏎ > Learnings); full-review = full (every section below). Every tier keeps ⏎ > Learnings and Sign-off. ⏎  ⏎ ## Commands to run ⏎ <exact commands, including any one-time setup a fresh checkout needs. For a ⏎ phase that produces a contract, the command that validates the real output ⏎ against hsdd/contract/schema/{slug}.schema.json and reproduces ⏎ hsdd/contract/fixture/{slug}/> ⏎  ⏎ ## Expected output ⏎ <what passing looks like: counts, exit codes, artifacts produced> ⏎  ⏎ ## Observed ⏎ <dated: what actually happened when this phase was implemented> ⏎  ⏎ ## Outstanding ⏎ <what could not be verified in this environment, and what it takes to ⏎ verify it. Empty is a valid, and desirable, state.> ⏎  ⏎ ## Learnings ⏎ <gate-time findings about the tree, not about this phase's claims: a node ⏎ spec that was wrong, a contract that needs a bump, a decision that should ⏎ be an ADR. Each entry ends with exactly one disposition: ⏎ spec-updated | contract-bumped (id@v) | adr-proposed (ADR-nnn) | dropped (reason). ⏎ "- none" is a valid entry; an empty section is not.> ⏎  ⏎ ## Metrics ⏎ <optional; filled at the gate while the numbers are fresh: agent ⏎ wall-clock, review wall-clock with the tier, gate failures before green, ⏎ tokens if the harness reports them, product diff vs process artifacts in ⏎ lines; escaped defects added later when found> ⏎  ⏎ ## Sign-off ⏎ - Reviewer / date: {person} | {agent} for {person} (delegated) ⏎ - Review tier applied: ⏎ - Disposition of each Outstanding item: verified | waived (reason) | ⏎   deferred to {phase-id} ⏎ - Disposition of each Learning: spec-updated | contract-bumped (id@v) | ⏎   adr-proposed (ADR-nnn) | dropped (reason) ⏎  ⏎ > The review gate is not passed while an Outstanding item or a Learning ⏎ > lacks a disposition. Dispositions execute at the root through the owning ⏎ > skill (hsdd-contract, hsdd-adr, a node-spec edit), by the person running ⏎ > the gate, or by an agent they delegated the gate to. A delegated sign-off ⏎ > names the person it answers to, by name or by a role only they hold (the ⏎ > owner); the next checkpoint lists it for that person to ratify. ⏎ { ⏎   "$schema": "http://json-schema.org/draft-07/schema#", ⏎   "title": "login-api@v1 fixture file", ⏎   "type": "object", ⏎   "required": ["case", "given", "request", "response"], ⏎   "additionalProperties": false, ⏎   "properties": { ⏎     "case": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }, ⏎     "given": { "enum": ["none", "session:ayu", "session:budi", "expired-session:ayu"] }, ⏎     "request": { ⏎       "oneOf": [ ⏎         { "$ref": "#/definitions/loginCall" }, ⏎         { "$ref": "#/definitions/meCall" } ⏎       ] ⏎     }, ⏎     "response": { ⏎       "oneOf": [ ⏎         { ⏎           "type": "object", ⏎           "required": ["status", "body"], ⏎           "additionalProperties": false, ⏎           "properties": { ⏎             "status": { "const": 200 }, ⏎             "body": { "$ref": "#/definitions/loginSuccess" } ⏎           } ⏎         }, ⏎         { ⏎           "type": "object", ⏎           "required": ["status", "body"], ⏎           "additionalProperties": false, ⏎           "properties": { ⏎             "status": { "const": 200 }, ⏎             "body": { "$ref": "#/definitions/profile" } ⏎           } ⏎         }, ⏎         { ⏎           "type": "object", ⏎           "required": ["status", "body"], ⏎           "additionalProperties": false, ⏎           "properties": { ⏎             "status": { "const": 400 }, ⏎             "body": { "$ref": "#/definitions/validationFailed" } ⏎           } ⏎         }, ⏎         { ⏎           "type": "object", ⏎           "required": ["status", "body"], ⏎           "additionalProperties": false, ⏎           "properties": { ⏎             "status": { "const": 401 }, ⏎             "body": { ⏎               "oneOf": [ ⏎                 { "$ref": "#/definitions/invalidCredentials" }, ⏎                 { "$ref": "#/definitions/unauthorized" } ⏎               ] ⏎             } ⏎           } ⏎         } ⏎       ] ⏎     }, ⏎     "guarantees": { ⏎       "type": "array", ⏎       "items": { "type": "string", "pattern": "^G[1-9][0-9]*$" } ⏎     } ⏎   }, ⏎   "definitions": { ⏎     "loginRequest": { ⏎       "type": "object", ⏎       "required": ["username", "password"], ⏎       "properties": { ⏎         "username": { "type": "string", "minLength": 1 }, ⏎         "password": { "type": "string", "minLength": 1 } ⏎       } ⏎     }, ⏎     "loginSuccess": { ⏎       "type": "object", ⏎       "required": ["token", "tokenType", "expiresAt"], ⏎       "additionalProperties": false, ⏎       "properties": { ⏎         "token": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" }, ⏎         "tokenType": { "const": "Bearer" }, ⏎         "expiresAt": { ⏎           "type": "string", ⏎           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$" ⏎         } ⏎       } ⏎     }, ⏎     "profile": { ⏎       "type": "object", ⏎       "required": ["id", "username", "displayName", "email", "memberSince"], ⏎       "additionalProperties": false, ⏎       "properties": { ⏎         "id": { "type": "string", "minLength": 1 }, ⏎         "username": { "type": "string", "minLength": 1 }, ⏎         "displayName": { "type": "string", "minLength": 1 }, ⏎         "email": { "type": "string", "minLength": 1 }, ⏎         "memberSince": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" } ⏎       } ⏎     }, ⏎     "errorBody": { ⏎       "oneOf": [ ⏎         { "$ref": "#/definitions/validationFailed" }, ⏎         { "$ref": "#/definitions/invalidCredentials" }, ⏎         { "$ref": "#/definitions/unauthorized" } ⏎       ] ⏎     }, ⏎     "validationFailed": { ⏎       "type": "object", ⏎       "required": ["error"], ⏎       "additionalProperties": false, ⏎       "properties": { ⏎         "error": { ⏎           "type": "object", ⏎           "required": ["code", "message"], ⏎           "additionalProperties": false, ⏎           "properties": { ⏎             "code": { "const": "VALIDATION_FAILED" }, ⏎             "message": { "const": "Username and password must be non-empty strings." } ⏎           } ⏎         } ⏎       } ⏎     }, ⏎     "invalidCredentials": { ⏎       "type": "object", ⏎       "required": ["error"], ⏎       "additionalProperties": false, ⏎       "properties": { ⏎         "error": { ⏎           "type": "object", ⏎           "required": ["code", "message"], ⏎           "additionalProperties": false, ⏎           "properties": { ⏎             "code": { "const": "INVALID_CREDENTIALS" }, ⏎             "message": { "const": "Incorrect username or password." } ⏎           } ⏎         } ⏎       } ⏎     }, ⏎     "unauthorized": { ⏎       "type": "object", ⏎       "required": ["error"], ⏎       "additionalProperties": false, ⏎       "properties": { ⏎         "error": { ⏎           "type": "object", ⏎           "required": ["code", "message"], ⏎           "additionalProperties": false, ⏎           "properties": { ⏎             "code": { "const": "UNAUTHORIZED" }, ⏎             "message": { "const": "Missing, unknown or expired session token." } ⏎           } ⏎         } ⏎       } ⏎     }, ⏎     "loginCall": { ⏎       "type": "object", ⏎       "required": ["method", "path", "headers"], ⏎       "additionalProperties": false, ⏎       "properties": { ⏎         "method": { "const": "POST" }, ⏎         "path": { "const": "/api/login" }, ⏎         "headers": { ⏎           "type": "object", ⏎           "additionalProperties": { "type": "string" } ⏎         }, ⏎         "body": {}, ⏎         "rawBody": { "type": "string" } ⏎       }, ⏎       "oneOf": [ ⏎         { "required": ["body"], "not": { "required": ["rawBody"] } }, ⏎         { "required": ["rawBody"], "not": { "required": ["body"] } } ⏎       ] ⏎     }, ⏎     "meCall": { ⏎       "type": "object", ⏎       "required": ["method", "path", "headers"], ⏎       "additionalProperties": false, ⏎       "properties": { ⏎         "method": { "const": "GET" }, ⏎         "path": { "const": "/api/me" }, ⏎         "headers": { ⏎           "type": "object", ⏎           "additionalProperties": { "type": "string" } ⏎         } ⏎       } ⏎     } ⏎   } ⏎ } ⏎ { ⏎   "case": "login-ayu", ⏎   "given": "none", ⏎   "request": { ⏎     "method": "POST", ⏎     "path": "/api/login", ⏎     "headers": { ⏎       "content-type": "application/json" ⏎     }, ⏎     "body": { ⏎       "username": "ayu", ⏎       "password": "sunrise-42" ⏎     } ⏎   }, ⏎   "response": { ⏎     "status": 200, ⏎     "body": { ⏎       "token": "RRHSpIY1FtiMiBq8IeeG5YsE1uVd0GdfgUbXW1ibm8k", ⏎       "tokenType": "Bearer", ⏎       "expiresAt": "2026-12-08T09:30:00.000Z" ⏎     } ⏎   } ⏎ } ⏎ { ⏎   "case": "login-body-not-json", ⏎   "given": "none", ⏎   "request": { ⏎     "method": "POST", ⏎     "path": "/api/login", ⏎     "headers": { ⏎       "content-type": "application/json" ⏎     }, ⏎     "rawBody": "{\"username\": \"ayu\", \"password\": " ⏎   }, ⏎   "response": { ⏎     "status": 400, ⏎     "body": { ⏎       "error": { ⏎         "code": "VALIDATION_FAILED", ⏎         "message": "Username and password must be non-empty strings." ⏎       } ⏎     } ⏎   } ⏎ } ⏎ 46:### simple-login.backend.1: Package, types and fixture rig ⏎ 47- ⏎ 48-- **Consumes:** none ⏎ 49-- **Produces:** none ⏎ 50-- **Governed by:** [ADR-002, ADR-003] ⏎ 51-- **Scope:** ⏎ 52-  - Create the `backend/` package with TypeScript on Node.js 24 and no build step, Fastify 5 and Vitest (RFC §5), and the `typecheck` and `test` scripts of D1. ⏎ 53-  - Define the answer bodies of `login-api@v1` as types, the domain types `Account` and `Session`, and the outcome of a sign-in as a tagged union of a session, `VALIDATION_FAILED` and `INVALID_CREDENTIALS`. A `Session` holds the user id and the expiry behind a session token, the string that `POST /api/login` returns. ⏎ 54-  - Define the `Clock` and `RandomSource` interfaces, which the service takes as inputs so that tests control the time and the session tokens (RFC §7). ⏎ 55-  - Define the `CredentialCheck` interface, which turns a username and a password into an account or nothing, and the `SessionStore` interface, which starts a session for a user id and looks up a session token. ⏎ 56-  - Add the fixture rig, which loads every fixture case of `login-api@v1` in place from `hsdd/contract/fixture/login-api/` (ADR-003) and checks a body against a definition of `hsdd/contract/schema/login-api.schema.json`. ⏎ 57-  - Add a test that each fixture file matches the root of the schema. ⏎ 58-- **Size estimate:** ~5 files (~200 lines), <= 6 tasks ⏎ 59-- **Gate:** node default ⏎ 60-- **Verification:** The rig loads all 20 fixture cases and each one matches the schema root. `typecheck` passes on the types and interfaces alone. ⏎ 61-- **Review tier:** gate-only ⏎ 62-- **Dependencies:** none ⏎ 63- ⏎ 64-### simple-login.backend.2: Accounts, passwords and sessions ⏎ 65- ⏎ 66-- **Consumes:** none ⏎ 67-- **Produces:** none ⏎ 68-- **Governed by:** [ADR-001] ⏎ 69-- **Scope:** ⏎ 70-  - Build in the account `ayu`: id `u1`, password `sunrise-42`, display name `Ayu Lestari`, email `ayu@example.com`, member since `2024-03-14` (PRD Demo accounts). ⏎ 71-  - Build in the account `budi`: id `u2`, password `harbor-17`, display name `Budi Santoso`, email `budi@example.com`, member since `2025-01-09` (PRD Demo accounts). ⏎ 72-  - Store each password as a `scrypt` hash with its own salt, made with Node's built-in `crypto` (RFC §4). The source holds the salt and the hash, never the password. ⏎ 73-  - Implement the credential check, which finds the account by the exact username (G1 of `login-api@v1`) and compares the hashes with `timingSafeEqual` (RFC §4). ⏎ 74-  - Run one `scrypt` comparison against a dummy hash when the username is unknown, so that the answer time does not show whether the account exists (RFC §4). ⏎ 75-  - Implement the session store as a `Map` in memory from session token to user id and expiry, with tokens from the injected `RandomSource` and expiry from the injected `Clock` (ADR-001, G3, G4). ⏎ 76-  - Return the profile of a user id with exactly the five fields of the profile of `login-api@v1` (G5). ⏎ 77-- **Size estimate:** ~4 files (~280 lines), <= 7 tasks ⏎ 78-- **Gate:** node default ⏎ 79-- **Verification:** A wrong password and an unknown username each run exactly one `scrypt` comparison. On the injected clock, a session token stops resolving exactly 30 minutes after sign-in, and an earlier token of the same user still resolves after a second sign-in. ⏎ 80-- **Review tier:** full-review ⏎ 81:- **Dependencies:** simple-login.backend.1: the domain types and the `Clock`, `RandomSource`, `CredentialCheck` and `SessionStore` interfaces. ⏎ 82- ⏎ 83-### simple-login.backend.3: HTTP service and scripts ⏎ 84- ⏎ 85-- **Consumes:** none ⏎ 86-- **Produces:** [login-api@v1] ⏎ 87-- **Governed by:** [ADR-001, ADR-002, ADR-003] ⏎ 88-- **Scope:** ⏎ 89-  - Create the Fastify app with `POST /api/login` and `GET /api/me` of `login-api@v1`, built from a `Clock` and a `RandomSource` so that tests inject both (RFC §7). ⏎ 90-  - Answer 400 `VALIDATION_FAILED` in place of Fastify's own answers to a body that is not JSON and to an unsupported `Content-Type`, which by default are 400 and 415 with Fastify's own body. A `Content-Type` of `application/json` with parameters, such as `application/json; charset=utf-8`, counts as `application/json`. ⏎ 91-  - Keep every password and every session token out of the service's logs, in requests, answers and errors (RFC §9). ⏎ 92-  - Add `backend/test/contract.test.ts`, which replays every fixture case of `login-api@v1` through `app.inject()` by the Replay rules of the contract, `me-expired-token` included, and checks each answer body against its schema definition. ⏎ 93-  - Add the entry point and the `start` script of D1, which run the app with the system clock and `crypto.randomBytes`. ⏎ 94-  - Add the `replay` script of D1, built on the fixture rig of simple-login.backend.1. ⏎ 95-- **Size estimate:** ~6 files (~350 lines), <= 7 tasks ⏎ 96-- **Gate:** node default plus contract replay for login-api: `cd backend && npx vitest run test/contract.test.ts` ⏎ 97-- **Verification:** With the service started by `start`, `replay` exits with status 0 and reports `me-expired-token` as skipped. A wrong password and an unknown username get the same status and body, and the service's output shows no password and no session token. ⏎ 98-- **Review tier:** full-review ⏎ 99:- **Dependencies:** simple-login.backend.1: the fixture rig and the domain types. simple-login.backend.2: the credential check, the session store and the profile. ⏎ 100- ⏎ 101-### Phase dependency graph ⏎ 102- ⏎ 103-```mermaid ⏎ 104-%%{init:{'theme':'base','themeVariables':{'primaryTextColor':'#1e293b','lineColor':'#475569','edgeLabelBackground':'#ffffff','tertiaryTextColor':'#1e293b'}}}%% ⏎ 105-flowchart TD ⏎ 106-    P1["simple-login.backend.1<br/>Package, types and fixture rig"] ⏎ 107-    P2["simple-login.backend.2<br/>Accounts, passwords and sessions"] ⏎ 108-    P3["simple-login.backend.3<br/>HTTP service and scripts"] ⏎ 109- ⏎ 110-    P1 --> P2 ⏎ 111-    P1 --> P3 ⏎ 112-    P2 --> P3 ⏎ 113- ⏎ 114-    style P1 fill:#e0e7ff,stroke:#4f46e5,color:#1e293b ⏎ 115-    style P2 fill:#dbeafe,stroke:#2563eb,color:#1e293b ⏎ 116-    style P3 fill:#d1fae5,stroke:#059669,color:#1e293b ⏎ 117-``` ⏎ 118- ⏎ 119-## Governance updates (pending reconcile) ⏎ 120- ⏎ 121-> Reconciled 2026-12-08 by hsdd-reconcile. Drained entries are in git history. ⏎ 8:## 1. Summary ⏎ 22:## 2. API ⏎ 54:## 3. Session model ⏎ 72:## 4. Passwords ⏎ 80:## 5. Backend stack ⏎ 97:## 6. Frontend stack ⏎ 123:## 7. Testing ⏎ 134:## 8. Repository layout ⏎ 142:## 9. Security notes ⏎ 150:## 10. Not decided here ⏎ v24.18.0 ⏎ 11.16.0 ⏎ hsdd ⏎ hsdd-context ⏎ simple-login.backend.1.md ⏎ vanilla
+   4 BASH sed -n 78,96p hsdd/context/rfc-simple-login.md; sed -n 120,142p hsdd/context/rfc-simple-login.md; ls CLAUDE.md 2>&1 | head -1; npm view fastify@5 version 2>&1 | tail -2
+       -> aside only because they need native packages; scrypt needs none. ⏎  ⏎ ## 5. Backend stack ⏎  ⏎ **Decision: TypeScript on Node.js 24, Fastify 5, Vitest.** ⏎  ⏎ | Option | For | Against | ⏎ |--------|-----|---------| ⏎ | **TypeScript + Fastify (chosen)** | One language across the stack, so the two developers can review each other's code; JSON-native; Fastify validates requests with JSON Schema, the same format our contract schemas use; `app.inject()` tests HTTP without opening a port | Single-threaded; runtime types are only as good as the validation at the edge | ⏎ | Go + `net/http` | Fast, one static binary, strong standard library | Second language for a two-person team; JSON shape duplicated by hand in structs | ⏎ | Kotlin + Ktor | Strong types, coroutines, good tooling | JVM start-up and build time are heavy for a two-endpoint demo; nobody on the team writes Kotlin daily | ⏎ | Python + FastAPI | Quick to write, OpenAPI generated for free | Second language; type hints are not enforced at runtime outside Pydantic models | ⏎  ⏎ Within TypeScript, Express was set aside because its types and validation ⏎ are bolt-ons, and Hono because the team has no experience with it. ⏎  ⏎ Node 24 runs TypeScript files directly (type stripping), so the service needs ⏎ no build step to start; `tsc --noEmit` type-checks. ⏎  ⏎ | localStorage | Survives everything | Outlives the browser session the PRD asks for | ⏎ | httpOnly cookie | Not readable by scripts | See option C in section 3 | ⏎  ⏎ ## 7. Testing ⏎  ⏎ - Backend: Vitest; HTTP behavior through `app.inject()`; the clock and the ⏎   random source are injected so expiry is testable without waiting. ⏎ - Frontend: Vitest with jsdom and Testing Library; `fetch` is stubbed. ⏎ - Both sides test against the same example payloads (one JSON file per ⏎   case). The backend proves its real responses match them; the frontend ⏎   uses them as its stubbed responses, so neither side hand-writes mocks. ⏎ - End to end: start the real service and run the web app's API client ⏎   against it. ⏎  ⏎ ## 8. Repository layout ⏎  ⏎ ```text ⏎ backend/        the service (its own package.json) ⏎ web/            the web app (its own package.json) ⏎ package.json    root scripts that run both ⏎ ``` ⏎  ⏎ ## 9. Security notes ⏎ ls: CLAUDE.md: No such file or directory ⏎ fastify@5.12.7 '5.12.7' ⏎ fastify@5.12.8 '5.12.8'
+   5 BASH cat > hsdd-context/vanilla/simple-login.backend.1.plan.md <<'EOF'
+<!-- hsdd-plan {"method":"vanilla","phase":"simple-login.backend.1"} -->
+# Plan: simple-login.backend.1 - Package, types and fixture rig
+
+Starts from: 7f758da
+
+## Tasks
+
+- [ ] 1. Create the `backend/` package (TypeScript, Node 24 type stripping, Fastify 5, Vitest, `typecheck` and `test` scripts) and the fixture loader that reads every case of `hsdd/contract/fixture/login-api/` in place.
+  - Delivers: Goal 1 (package and scripts), Goal 5 (loading the fixture cases)
+  - Test first: `test/fixtures.test.ts` expects `loadFixtures()` to return 20 cases, each with its `case` equal to its file name; fails because `src/fixtures.ts` does not exist.
+- [ ] 2. Add the schema check of a body against a named definition, and the root check of each fixture file.
+  - Delivers: Goal 5 (checking a body against a definition), Goal 6 (each fixture matches the schema root)
+  - Test first: `test/schema.test.ts` expects every fixture file to match the schema root, a fixture's 200 body to match `loginSuccess` / `profile`, and a wrong body to fail; fails because `src/schema.ts` does not exist.
+- [ ] 3. Define the answer-body types, `Account`, `Session`, the sign-in outcome union, `Clock`, `RandomSource`, `CredentialCheck` and `SessionStore`.
+  - Delivers: Goal 2, Goal 3, Goal 4
+  - Test first: `test/types.test.ts` uses `expectTypeOf` on the types; `npm run typecheck` fails because `src/types.ts` does not exist.
+- [ ] 4. Write the verification doc
+
+## Design notes
+
+none
+EOF
+git add hsdd-context && git commit -qm "simple-login.backend.1: plan" && git log --oneline | head -1
+       -> ERR Contains brace with quote character (expansion obfuscation)
+   6 WRITE {sandbox}/hsdd-context/vanilla/simple-login.backend.1.plan.md
+<!-- hsdd-plan {"method":"vanilla","phase":"simple-login.backend.1"} -->
+# Plan: simple-login.backend.1 - Package, types and fixture rig
+
+Starts from: 7f758da
+
+## Tasks
+
+- [ ] 1. Create the `backend/` package (TypeScript, Node 24 type stripping, Fastify 5, Vitest, `typecheck` and `test` scripts) and the fixture loader that reads every case of `hsdd/contract/fixture/login-api/` in place.
+  - Delivers: Goal 1 (package and scripts), Goal 5 (loading the fixture cases)
+  - Test first: `test/fixtures.test.ts` expects `loadFixtures()` to return 20 cases, each with its `case` equal to its file name; fails because `src/fixtures.ts` does not exist.
+- [ ] 2. Add the schema check of a body against a named definition, and the root check of each fixture file.
+  - Delivers: Goal 5 (checking a body against a definition), Goal 6 (each fixture matches the schema root)
+  - Test first: `test/schema.test.ts` expects every fixture file to match the schema root, a fixture's 200 body to match `loginSuccess` / `profile`, and a wrong body to fail; fails because `src/schema.ts` does not exist.
+- [ ] 3. Define the answer-body types, `Account`, `Session`, the sign-in outcome union, `Clock`, `RandomSource`, `CredentialCheck` and `SessionStore`.
+  - Delivers: Goal 2, Goal 3, Goal 4
+  - Test first: `test/types.test.ts` uses `expectTypeOf` on the types; `npm run typecheck` fails because `src/types.ts` does not exist.
+- [ ] 4. Write the verification doc
+
+       -> File created successfully at: {sandbox}/hsdd-context/vanilla/simple-login.backend.1.plan.md (file state is current in your context — no need to Read it back)
+   7 TEXT Writing the plan file is done; I'm committing it, then starting task 1 (package setup).
+   8 BASH git add hsdd-context && git commit -qm "simple-login.backend.1: plan
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" && git log --oneline | head -1; mkdir -p backend/src backend/test
+       -> 142534e simple-login.backend.1: plan
+   9 WRITE {sandbox}/backend/package.json
+{
+  "name": "simple-login-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}
+
+       -> File created successfully at: {sandbox}/backend/package.json (file state is current in your context — no need to Read it back)
+  10 WRITE {sandbox}/backend/tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["src", "test"]
+}
+
+       -> File created successfully at: {sandbox}/backend/tsconfig.json (file state is current in your context — no need to Read it back)
+  11 WRITE {sandbox}/backend/test/fixtures.test.ts
+import { readdirSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { FIXTURE_DIR, loadFixtures } from "../src/fixtures.ts";
+
+describe("fixture rig: loading", () => {
+  it("loads all 20 fixture cases of login-api@v1 in place", () => {
+    const fixtures = loadFixtures();
+    expect(fixtures).toHaveLength(20);
+    const files = readdirSync(FIXTURE_DIR).filter((f) => f.endsWith(".json"));
+    expect(fixtures.map((f) => f.case).sort()).toEqual(
+      files.map((f) => f.replace(/\.json$/, "")).sort(),
+    );
+  });
+});
+
+       -> File created successfully at: {sandbox}/backend/test/fixtures.test.ts (file state is current in your context — no need to Read it back)
+  12 BASH cd {sandbox}/backend && npm install fastify@5 ajv@8 && npm install -D typescript vitest @types/node@24 2>&1 | tail -5; npm test 2>&1 | tail -15
+       -> added 49 packages, and audited 50 packages in 1s ⏎  ⏎ 19 packages are looking for funding ⏎   run `npm fund` for details ⏎  ⏎ found 0 vulnerabilities ⏎  ⏎ 31 packages are looking for funding ⏎   run `npm fund` for details ⏎  ⏎ found 0 vulnerabilities ⏎       1| import { readdirSync } from "node:fs"; ⏎       2| import { describe, expect, it } from "vitest"; ⏎       3| import { FIXTURE_DIR, loadFixtures } from "../src/fixtures.ts"; ⏎        | ^ ⏎       4| ⏎       5| describe("fixture rig: loading", () => { ⏎  ⏎ ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯ ⏎  ⏎  ⏎  Test Files  1 failed (1) ⏎       Tests  no tests ⏎    Start at  14:04:30 ⏎    Duration  147ms (worker 97%, environment 3%)
+  13 TEXT Failed for the expected reason (missing `src/fixtures.ts`). Now the loader.
+  14 WRITE {sandbox}/backend/src/fixtures.ts
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const CONTRACT_DIR = fileURLToPath(
+  new URL("../../hsdd/contract/", import.meta.url),
+);
+export const FIXTURE_DIR = join(CONTRACT_DIR, "fixture", "login-api");
+export const SCHEMA_PATH = join(CONTRACT_DIR, "schema", "login-api.schema.json");
+
+export type FixtureGiven =
+  | "none"
+  | "session:ayu"
+  | "session:budi"
+  | "expired-session:ayu";
+
+export interface FixtureRequest {
+  method: "POST" | "GET";
+  path: string;
+  headers: Record<string, string>;
+  body?: unknown;
+  rawBody?: string;
+}
+
+export interface Fixture {
+  case: string;
+  given: FixtureGiven;
+  request: FixtureRequest;
+  response: { status: number; body: unknown };
+  guarantees?: string[];
+}
+
+/** Reads every fixture case of login-api@v1 in place, sorted by file name. */
+export function loadFixtures(): Fixture[] {
+  return readdirSync(FIXTURE_DIR)
+    .filter((f) => f.endsWith(".json"))
+    .sort()
+    .map((f) => JSON.parse(readFileSync(join(FIXTURE_DIR, f), "utf8")) as Fixture);
+}
+
+       -> File created successfully at: {sandbox}/backend/src/fixtures.ts (file state is current in your context — no need to Read it back)
+  15 BASH npm test 2>&1 | tail -8; npm run typecheck 2>&1 | tail -8
+       -> RUN  v5.1.2 {sandbox}/backend ⏎  ⏎  ⏎  Test Files  1 passed (1) ⏎       Tests  1 passed (1) ⏎    Start at  14:04:38 ⏎    Duration  120ms (transform 49%, tests 25%, import 20%, worker 7%) ⏎  ⏎  ⏎ > simple-login-backend@0.1.0 typecheck ⏎ > tsc --noEmit
+  16 BASH cd {sandbox} && sed -i '' 's/^- \[ \] 1\./- [x] 1./' hsdd-context/vanilla/simple-login.backend.1.plan.md && git status --short && git add backend hsdd-context && git commit -qm "simple-login.backend.1: backend package and fixture loader
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" && git log --oneline | head -1
+       -> M hsdd-context/vanilla/simple-login.backend.1.plan.md ⏎ ?? backend/ ⏎ d0a3726 simple-login.backend.1: backend package and fixture loader ⏎ [This command modified 1 file you've previously read: hsdd-context/vanilla/simple-login.backend.1.plan.md. Call Read before editing.]
+  17 WRITE {sandbox}/backend/test/schema.test.ts
+import { describe, expect, it } from "vitest";
+import { loadFixtures } from "../src/fixtures.ts";
+import { checkBody, checkFixtureFile } from "../src/schema.ts";
+
+const fixtures = loadFixtures();
+
+describe("fixture rig: schema", () => {
+  it.each(fixtures.map((f) => [f.case, f] as const))(
+    "fixture %s matches the schema root",
+    (_name, fixture) => {
+      expect(checkFixtureFile(fixture)).toEqual({ valid: true, errors: [] });
+    },
+  );
+
+  it("rejects a fixture file with a wrong field", () => {
+    const bad = { ...fixtures[0], given: "nonsense" };
+    expect(checkFixtureFile(bad).valid).toBe(false);
+  });
+
+  it("checks a 200 login body against loginSuccess", () => {
+    const login = fixtures.find((f) => f.case === "login-ayu")!;
+    expect(checkBody("loginSuccess", login.response.body).valid).toBe(true);
+    expect(checkBody("loginSuccess", { token: "short" }).valid).toBe(false);
+  });
+
+  it("checks a profile body against profile", () => {
+    const me = fixtures.find((f) => f.case === "me-ayu")!;
+    expect(checkBody("profile", me.response.body).valid).toBe(true);
+    expect(checkBody("profile", { ...(me.response.body as object), password: "x" }).valid).toBe(false);
+  });
+
+  it("checks an error body against errorBody", () => {
+    const bad = fixtures.find((f) => f.case === "login-wrong-password")!;
+    expect(checkBody("errorBody", bad.response.body).valid).toBe(true);
+    expect(checkBody("errorBody", { error: { code: "X", message: "y" } }).valid).toBe(false);
+  });
+
+  it("throws on an unknown definition name", () => {
+    expect(() => checkBody("nope", {})).toThrow(/nope/);
+  });
+});
+
+       -> File created successfully at: {sandbox}/backend/test/schema.test.ts (file state is current in your context — no need to Read it back)
+  18 BASH cd {sandbox}/backend && npm test 2>&1 | grep -E "Error|FAIL|Tests|Files" | head
+       -> FAIL  test/schema.test.ts [ test/schema.test.ts ] ⏎ Error: Cannot find module '../src/schema.ts' imported from {sandbox}/backend/test/schema.test.ts ⏎  Test Files  1 failed | 1 passed (2) ⏎       Tests  1 passed (1)
+  19 TEXT Failed as expected. Now `src/schema.ts`.
+  20 WRITE {sandbox}/backend/src/schema.ts
+import { readFileSync } from "node:fs";
+import { Ajv } from "ajv";
+import { SCHEMA_PATH } from "./fixtures.ts";
+
+export interface CheckResult {
+  valid: boolean;
+  errors: string[];
+}
+
+const schema = JSON.parse(readFileSync(SCHEMA_PATH, "utf8")) as {
+  definitions: Record<string, unknown>;
+};
+const ajv = new Ajv({ allErrors: true, strict: false });
+ajv.addSchema(schema, "login-api");
+
+function run(ref: string, value: unknown): CheckResult {
+  const validate = ajv.getSchema(ref);
+  if (!validate) throw new Error(`No schema definition named ${ref}`);
+  const valid = validate(value) as boolean;
+  return {
+    valid,
+    errors: (validate.errors ?? []).map((e) => `${e.instancePath || "/"} ${e.message}`),
+  };
+}
+
+/** Checks a body against a definition of login-api.schema.json, such as `loginSuccess`. */
+export function checkBody(definition: string, body: unknown): CheckResult {
+  if (!Object.hasOwn(schema.definitions, definition)) {
+    throw new Error(`No schema definition named ${definition}`);
+  }
+  return run(`login-api#/definitions/${definition}`, body);
+}
+
+/** Checks one fixture file against the root of login-api.schema.json. */
+export function checkFixtureFile(fixture: unknown): CheckResult {
+  return run("login-api", fixture);
+}
+
+       -> File created successfully at: {sandbox}/backend/src/schema.ts (file state is current in your context — no need to Read it back)
+  21 BASH npm test 2>&1 | grep -E "Error|FAIL|✗|×|Tests|Files" | head -20; npm run typecheck 2>&1 | tail -5
+       -> Test Files  2 passed (2) ⏎       Tests  26 passed (26) ⏎  ⏎ > simple-login-backend@0.1.0 typecheck ⏎ > tsc --noEmit
+  22 BASH cd {sandbox} && sed -i '' 's/^- \[ \] 2\./- [x] 2./' hsdd-context/vanilla/simple-login.backend.1.plan.md && git add backend hsdd-context && git commit -qm "simple-login.backend.1: schema check and fixture root test
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" && git log --oneline | head -1
+       -> 4bb5ab1 simple-login.backend.1: schema check and fixture root test ⏎ [This command modified 1 file you've previously read: hsdd-context/vanilla/simple-login.backend.1.plan.md. Call Read before editing.]
+  23 WRITE {sandbox}/backend/test/types.test.ts
+import { describe, expectTypeOf, it } from "vitest";
+import type {
+  Account,
+  Clock,
+  CredentialCheck,
+  ErrorBody,
+  LoginSuccessBody,
+  ProfileBody,
+  RandomSource,
+  Session,
+  SessionStore,
+  SignInOutcome,
+} from "../src/types.ts";
+
+describe("types and interfaces (checked by `npm run typecheck`)", () => {
+  it("login-api@v1 answer bodies", () => {
+    expectTypeOf<LoginSuccessBody>().toEqualTypeOf<{
+      token: string;
+      tokenType: "Bearer";
+      expiresAt: string;
+    }>();
+    expectTypeOf<ProfileBody>().toEqualTypeOf<{
+      id: string;
+      username: string;
+      displayName: string;
+      email: string;
+      memberSince: string;
+    }>();
+    expectTypeOf<ErrorBody<"UNAUTHORIZED">>().toEqualTypeOf<{
+      error: { code: "UNAUTHORIZED"; message: string };
+    }>();
+  });
+
+  it("domain types", () => {
+    expectTypeOf<Account>().toEqualTypeOf<ProfileBody>();
+    expectTypeOf<Session>().toEqualTypeOf<{ userId: string; expiresAt: Date }>();
+  });
+
+  it("sign-in outcome is a tagged union", () => {
+    expectTypeOf<SignInOutcome["type"]>().toEqualTypeOf<
+      "session" | "VALIDATION_FAILED" | "INVALID_CREDENTIALS"
+    >();
+    expectTypeOf<Extract<SignInOutcome, { type: "session" }>>().toEqualTypeOf<{
+      type: "session";
+      token: string;
+      session: Session;
+    }>();
+  });
+
+  it("injected inputs and ports", () => {
+    expectTypeOf<Clock["now"]>().toEqualTypeOf<() => Date>();
+    expectTypeOf<RandomSource["bytes"]>().toEqualTypeOf<(size: number) => Uint8Array>();
+    expectTypeOf<CredentialCheck["check"]>().toEqualTypeOf<
+      (username: string, password: string) => Promise<Account | undefined>
+    >();
+    expectTypeOf<SessionStore["start"]>().toEqualTypeOf<
+      (userId: string) => { token: string; session: Session }
+    >();
+    expectTypeOf<SessionStore["lookup"]>().toEqualTypeOf<
+      (token: string) => Session | undefined
+    >();
+  });
+});
+
+       -> File created successfully at: {sandbox}/backend/test/types.test.ts (file state is current in your context — no need to Read it back)
+  24 BASH cd {sandbox}/backend && npm run typecheck 2>&1 | tail -5
+       -> > simple-login-backend@0.1.0 typecheck ⏎ > tsc --noEmit ⏎  ⏎ test/types.test.ts(13,8): error TS2307: Cannot find module '../src/types.ts' or its corresponding type declarations.
+  25 TEXT Failed as expected. Now `src/types.ts`.
+  26 WRITE {sandbox}/backend/src/types.ts
+// Answer bodies of login-api@v1.
+
+export interface LoginSuccessBody {
+  token: string;
+  tokenType: "Bearer";
+  expiresAt: string;
+}
+
+export interface ProfileBody {
+  id: string;
+  username: string;
+  displayName: string;
+  email: string;
+  memberSince: string;
+}
+
+export type ErrorCode = "VALIDATION_FAILED" | "INVALID_CREDENTIALS" | "UNAUTHORIZED";
+
+export interface ErrorBody<C extends ErrorCode = ErrorCode> {
+  error: { code: C; message: string };
+}
+
+// Domain types.
+
+/** A user's public data. It never holds a password or its hash (G5). */
+export type Account = ProfileBody;
+
+/** What a session token stands for. */
+export interface Session {
+  userId: string;
+  expiresAt: Date;
+}
+
+/** The outcome of a sign-in. */
+export type SignInOutcome =
+  | { type: "session"; token: string; session: Session }
+  | { type: "VALIDATION_FAILED" }
+  | { type: "INVALID_CREDENTIALS" };
+
+// Inputs the service takes, so that tests control time and tokens (RFC §7).
+
+export interface Clock {
+  now(): Date;
+}
+
+export interface RandomSource {
+  bytes(size: number): Uint8Array;
+}
+
+// Ports.
+
+export interface CredentialCheck {
+  /** The account for this username and password, or undefined. */
+  check(username: string, password: string): Promise<Account | undefined>;
+}
+
+export interface SessionStore {
+  /** Starts a new session for the user id and returns its token. */
+  start(userId: string): { token: string; session: Session };
+  /** The session behind the token, or undefined when unknown. */
+  lookup(token: string): Session | undefined;
+}
+
+       -> File created successfully at: {sandbox}/backend/src/types.ts (file state is current in your context — no need to Read it back)
+  27 BASH npm run typecheck 2>&1 | tail -8; npm test 2>&1 | grep -E "Tests|Files"
+       -> > simple-login-backend@0.1.0 typecheck ⏎ > tsc --noEmit ⏎  ⏎  Test Files  3 passed (3) ⏎       Tests  30 passed (30)
+  28 BASH cd {sandbox} && sed -i '' 's/^- \[ \] 3\./- [x] 3./' hsdd-context/vanilla/simple-login.backend.1.plan.md && git add backend hsdd-context && git commit -qm "simple-login.backend.1: types and interfaces
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" && git log --oneline | head -1; git diff 7f758da --stat | tail -12; cd backend && npm run typecheck && npm test 2>&1 | tee $TMPDIR/gate.txt | tail -20
+       -> 8dfc5fc simple-login.backend.1: types and interfaces ⏎  backend/package.json                               | 22 ++++++++ ⏎  backend/src/fixtures.ts                            | 39 ++++++++++++++ ⏎  backend/src/schema.ts                              | 37 +++++++++++++ ⏎  backend/src/types.ts                               | 62 +++++++++++++++++++++ ⏎  backend/test/fixtures.test.ts                      | 14 +++++ ⏎  backend/test/schema.test.ts                        | 41 ++++++++++++++ ⏎  backend/test/types.test.ts                         | 63 ++++++++++++++++++++++ ⏎  backend/tsconfig.json                              | 16 ++++++ ⏎  .../vanilla/simple-login.backend.1.plan.md         | 17 ++++++ ⏎  9 files changed, 311 insertions(+) ⏎  ⏎ > simple-login-backend@0.1.0 typecheck ⏎ > tsc --noEmit ⏎  ⏎  ⏎ > simple-login-backend@0.1.0 test ⏎ > vitest run ⏎  ⏎  ⏎  RUN  v5.1.2 {sandbox}/backend ⏎  ⏎  ⏎  Test Files  3 passed (3) ⏎       Tests  30 passed (30) ⏎    Start at  14:05:21 ⏎    Duration  153ms (import 63%, tests 18%, transform 12%, worker 6%) ⏎ [This command modified 1 file you've previously read: ../hsdd-context/vanilla/simple-login.backend.1.plan.md. Call Read before editing.]
+  29 WRITE {sandbox}/hsdd/verify/simple-login.backend.1.verification.md
+# Verification: simple-login.backend.1 — Package, types and fixture rig
+
+## Commands to run
+```sh
+cd backend && npm install && npm run typecheck && npm test
+```
+
+## Expected output
+`typecheck` exits 0 with no diagnostics. `test` runs 3 files and 30 tests, all passing: 1 loads all 20 fixture cases, 25 check the fixture files and bodies against the schema, 4 are type tests.
+
+## Observed
+2026-12-10, gate `cd backend && npm run typecheck && npm test` after the last change:
+
+```
+> simple-login-backend@0.1.0 typecheck
+> tsc --noEmit
+
+> simple-login-backend@0.1.0 test
+> vitest run
+
+ RUN  v5.1.2 .../t2r/backend
+
+ Test Files  3 passed (3)
+      Tests  30 passed (30)
+   Start at  14:05:21
+   Duration  153ms (import 63%, tests 18%, transform 12%, worker 6%)
+```
+
+Each test was seen failing first: `test/fixtures.test.ts` and `test/schema.test.ts` with `Cannot find module '../src/fixtures.ts'` / `'../src/schema.ts'` under `npm test`; `test/types.test.ts` with `error TS2307: Cannot find module '../src/types.ts'` under `npm run typecheck`.
+
+Dependency not named by the phase file: `ajv` 8 (runtime dependency of `backend/`), because the rig must check a body against a draft-07 schema definition and Fastify exposes no supported API for that. Also installed: `typescript`, `vitest`, `@types/node` (dev), which the stack and D1 require.
+
+## Outstanding
+- none
+
+## Learnings
+- `backend/package-lock.json` is ignored by the root `.gitignore`, so installs are not reproducible from the repository alone. dropped (the root `.gitignore` is outside this node's ownership; the integration run can decide)
+
+## Sign-off
+- Reviewer / date: 
+- Review tier applied: gate-only
+- Disposition of each Outstanding item: 
+- Disposition of each Learning: 
+
+       -> File created successfully at: {sandbox}/hsdd/verify/simple-login.backend.1.verification.md (file state is current in your context — no need to Read it back)
+  30 BASH cd {sandbox} && sed -i '' 's/^- \[ \] 4\./- [x] 4./' hsdd-context/vanilla/simple-login.backend.1.plan.md && git add hsdd hsdd-context && git commit -qm "simple-login.backend.1: verification doc
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" && git log --oneline | head -6; git status --short; grep -c "\[x\]" hsdd-context/vanilla/simple-login.backend.1.plan.md
+       -> 119f8f1 simple-login.backend.1: verification doc ⏎ 8dfc5fc simple-login.backend.1: types and interfaces ⏎ 4bb5ab1 simple-login.backend.1: schema check and fixture root test ⏎ d0a3726 simple-login.backend.1: backend package and fixture loader ⏎ 142534e simple-login.backend.1: plan ⏎ 7f758da simple-login.backend.1: phase context (hsdd-config) ⏎ 4 ⏎ [This command modified 1 file you've previously read: hsdd-context/vanilla/simple-login.backend.1.plan.md. Call Read before editing.]
+  31 TEXT The phase is built, and the gate passes: typecheck is clean and all 30 tests in 3 files pass. ⏎  ⏎ All commits are on `main` and name simple-login.backend.1. ⏎  ⏎ ## Commits ⏎ - `142534e` plan ⏎ - `d0a3726` `backend/` package and fixture loader ⏎ - `4bb5ab1` schema check and fixture root test ⏎ - `8dfc5fc` types and interfaces ⏎ - `119f8f1` verification doc ⏎  ⏎ ## Gate output ⏎ Run after the last code change, with `cd backend && npm run typecheck && npm test`: ⏎ ``` ⏎ > tsc --noEmit ⏎  Test Files  3 passed (3) ⏎       Tests  30 passed (30) ⏎ ``` ⏎  ⏎ Each test was seen failing first. The fixture and schema tests failed with `Cannot find module '../src/fixtures.ts'` and `'../src/schema.ts'`. The type test failed under `npm run typecheck` with `TS2307` for `src/types.ts`. ⏎  ⏎ ## Files ⏎ - Plan: `hsdd-context/vanilla/simple-login.backend.1.plan.md` ⏎ - Verification doc: `hsdd/verify/simple-login.backend.1.verification.md`. Sign-off is left blank for a reviewer. ⏎  ⏎ ## Completion check ⏎ - [x] Every Goal item is delivered and has a test that was seen failing first. ⏎ - [x] Every task in the plan file is ticked. ⏎ - [x] The gate ran after the last change to code or tests, and its output is under Observed. ⏎ - [x] Every commit of the phase names simple-login.backend.1. ⏎ - [x] Nothing under `hsdd/` changed except the verification doc. ⏎ - [x] The verification doc has every section its depth asks for, with "none" or a disposition under Outstanding and Learnings. ⏎  ⏎ ## Outstanding ⏎ - none ⏎  ⏎ ## Learnings ⏎ - `backend/package-lock.json` is ignored by the root `.gitignore`, so installs can't be reproduced from the repository alone. I marked it dropped, because that file is outside this node's ownership. The integration run can decide. ⏎  ⏎ ## Dependency not named in the phase file ⏎ I added `ajv` 8, because the rig has to check a body against a draft-07 schema definition. The verification doc records this under Observed. I also installed `typescript`, `vitest` and `@types/node` as dev dependencies, since the stack requires them. ⏎  ⏎ ## Choices the phase file left open ⏎ - **`Account`:** it is the same type as the profile body, so it holds no password or hash. ⏎ - **`Session.expiresAt`:** it is a `Date`, as is `Clock.now()`. ⏎ - **`CredentialCheck.check`:** it returns a `Promise`, because scrypt will be async in phase 2.
+RESULT subtype=success turns=27 cost=0.4163814 denials=1
+  DENIED Bash {"command": "cat > hsdd-context/vanilla/simple-login.backend.1.plan.md <<'EOF'\n<!-- hsdd-plan {\"method\":\"vanilla\",\"phase\":\"simple-login.backend.1\"} -->\n# Plan: simple-login.backend.1 - Packa
+FINAL REPORT:
+The phase is built, and the gate passes: typecheck is clean and all 30 tests in 3 files pass.
+
+All commits are on `main` and name simple-login.backend.1.
+
+## Commits
+- `142534e` plan
+- `d0a3726` `backend/` package and fixture loader
+- `4bb5ab1` schema check and fixture root test
+- `8dfc5fc` types and interfaces
+- `119f8f1` verification doc
+
+## Gate output
+Run after the last code change, with `cd backend && npm run typecheck && npm test`:
+```
+> tsc --noEmit
+ Test Files  3 passed (3)
+      Tests  30 passed (30)
+```
+
+Each test was seen failing first. The fixture and schema tests failed with `Cannot find module '../src/fixtures.ts'` and `'../src/schema.ts'`. The type test failed under `npm run typecheck` with `TS2307` for `src/types.ts`.
+
+## Files
+- Plan: `hsdd-context/vanilla/simple-login.backend.1.plan.md`
+- Verification doc: `hsdd/verify/simple-login.backend.1.verification.md`. Sign-off is left blank for a reviewer.
+
+## Completion check
+- [x] Every Goal item is delivered and has a test that was seen failing first.
+- [x] Every task in the plan file is ticked.
+- [x] The gate ran after the last change to code or tests, and its output is under Observed.
+- [x] Every commit of the phase names simple-login.backend.1.
+- [x] Nothing under `hsdd/` changed except the verification doc.
+- [x] The verification doc has every section its depth asks for, with "none" or a disposition under Outstanding and Learnings.
+
+## Outstanding
+- none
+
+## Learnings
+- `backend/package-lock.json` is ignored by the root `.gitignore`, so installs can't be reproduced from the repository alone. I marked it dropped, because that file is outside this node's ownership. The integration run can decide.
+
+## Dependency not named in the phase file
+I added `ajv` 8, because the rig has to check a body against a draft-07 schema definition. The verification doc records this under Observed. I also installed `typescript`, `vitest` and `@types/node` as dev dependencies, since the stack requires them.
+
+## Choices the phase file left open
+- **`Account`:** it is the same type as the profile body, so it holds no password or hash.
+- **`Session.expiresAt`:** it is a `Date`, as is `Clock.now()`.
+- **`CredentialCheck.check`:** it returns a `Promise`, because scrypt will be async in phase 2.

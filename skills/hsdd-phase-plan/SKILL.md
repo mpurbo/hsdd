@@ -359,8 +359,9 @@ one. A phase that must not start before the answer is still a contingent
 phase (Governance Freeze, above).
 
 **Size estimate counts tasks.** A task is a task of the coding method's
-plan: an OpenSpec task or a task of a superpowers plan. A Size estimate
-that says "OpenSpec tasks" stays valid and is read the same way.
+plan: a task of the plan file under the vanilla method, an OpenSpec task,
+or a task of a superpowers plan. A Size estimate that says "OpenSpec
+tasks" stays valid and is read the same way.
 
 **Dependencies names what the phase waits for.** An earlier phase of the
 same node is named by its phase id, with what this phase takes from it.

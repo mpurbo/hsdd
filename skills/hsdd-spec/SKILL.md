@@ -220,8 +220,10 @@ intermediate internal node (a "feature") rather than forcing a fixed tier.
    `mermaid-pastel-style` is installed, follow it.
 8. **Seed conventions.** At the root, create `hsdd/conventions.md` from the
    bundled template (`templates/conventions.md`): default layout, id scheme,
-   companion-skill recommendation. (`hsdd-adopt` seeds it from the same
-   template when adoption creates the tree.) At deeper levels, refresh it
+   companion-skill recommendation. The template's coding method is
+   `vanilla`; write another only when the person or a source names it.
+   (`hsdd-adopt` seeds it from the same template when adoption creates the
+   tree.) At deeper levels, refresh it
    only for genuinely new conventions (layout, naming, protocol); contracts
    are indexed by the generated `hsdd/contract/INDEX.md`, never listed
    here.

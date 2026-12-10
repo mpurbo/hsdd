@@ -26,6 +26,11 @@ test("project: root, name, sha, coding method", () => {
   assert.equal(codingMethod(""), "openspec");
 });
 
+test("coding method: vanilla is read, an empty section defaults to openspec", () => {
+  assert.equal(codingMethod("**Coding method:** vanilla"), "vanilla");
+  assert.equal(codingMethod(""), "openspec");
+});
+
 test("nodes are sorted by id and linked to parents", () => {
   assert.deepEqual(model.nodes.map((n) => n.id), ["acme", "acme.api", "acme.legacy", "acme.ops", "acme.web", "acme.web.console"]);
   assert.equal(node("acme.web.console").parent, "acme.web");

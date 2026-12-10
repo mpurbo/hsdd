@@ -1,0 +1,33 @@
+commit 02e88ae
+simple-login.web.2: verification doc
+
+
+ hsdd-context/vanilla/simple-login.web.2.plan.md |  2 +-
+ hsdd/verify/simple-login.web.2.verification.md  | 47 +++++++++++++++++++++++++
+ 2 files changed, 48 insertions(+), 1 deletion(-)
+commit 8e719a1
+simple-login.web.2: session token storage
+
+
+ hsdd-context/vanilla/simple-login.web.2.plan.md |  2 +-
+ web/src/session.ts                              | 25 +++++++++++++
+ web/test/session.test.ts                        | 48 +++++++++++++++++++++++++
+ 3 files changed, 74 insertions(+), 1 deletion(-)
+commit 41a9bc0
+simple-login.web.2: API client fetchProfile, stubFetch reads expired-session tokens
+
+
+ hsdd-context/vanilla/simple-login.web.2.plan.md |  3 +-
+ web/src/api.ts                                  | 47 ++++++++++++------
+ web/test/api.test.ts                            | 63 +++++++++++++++++++++++++
+ web/test/fixtures.test.ts                       |  7 +++
+ web/test/fixtures.ts                            |  2 +-
+ 5 files changed, 106 insertions(+), 16 deletions(-)
+commit 42805a1
+simple-login.web.2: API client signIn with fixture tests
+
+
+ hsdd-context/vanilla/simple-login.web.2.plan.md |  21 +++++
+ web/src/api.ts                                  |  58 ++++++++++++++
+ web/test/api.test.ts                            | 101 ++++++++++++++++++++++++
+ 3 files changed, 180 insertions(+)

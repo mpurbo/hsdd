@@ -17,7 +17,7 @@
         "root": { "type": "string", "minLength": 1 },
         "name": { "type": "string", "minLength": 1 },
         "specSha": { "type": "string" },
-        "codingMethod": { "enum": ["openspec", "superpowers"] }
+        "codingMethod": { "enum": ["openspec", "superpowers", "vanilla"] }
       }
     },
     "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },

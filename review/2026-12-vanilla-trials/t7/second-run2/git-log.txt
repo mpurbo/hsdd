@@ -1,0 +1,7 @@
+commit 9afdf84
+simple-login.web.2: stop on ARCHITECTURE.md vs login-api@v1 token transport
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ hsdd/verify/simple-login.web.2.verification.md | 33 ++++++++++++++++++++++++++
+ 1 file changed, 33 insertions(+)

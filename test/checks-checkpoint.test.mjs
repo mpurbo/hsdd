@@ -16,6 +16,12 @@ test("schema: the raw extraction fails only at the unfilled lane; the completed 
   assert.deepEqual(validate(SCHEMA, completedCheckpoint()), []);
 });
 
+test("schema: codingMethod accepts vanilla and rejects other", () => {
+  const withMethod = (v) => { const m = completedCheckpoint(); m.project.codingMethod = v; return m; };
+  assert.deepEqual(validate(SCHEMA, withMethod("vanilla")), []);
+  assert.equal(validate(SCHEMA, withMethod("other")).length, 1);
+});
+
 test("errors: unparsed items and duplicate steps", () => {
   assert.match(crossCheckCheckpoint(extractCheckpoint(TREE)).errors[0], /^1 unparsed item\(s\) remain/);
   const m = completedCheckpoint();

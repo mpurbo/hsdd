@@ -22,7 +22,7 @@ HSDD applies that decomposition to the spec itself:
 - At the lowest level, a spec is a **phase**: the smallest piece executable on its
   own.
 
-HSDD keeps an ordinary coding cycle (OpenSpec or superpowers) as the per-phase
+HSDD keeps an ordinary coding cycle (the vanilla method, OpenSpec or superpowers) as the per-phase
 execution engine and makes the phase its **unit of work**:
 
 > The unit of spec-driven development is not the product. It is the smallest
@@ -31,7 +31,7 @@ execution engine and makes the phase its **unit of work**:
 We size that unit as one **Phase Equivalent (PE)**: roughly five hours of agentic
 build plus human review and testing for one person, about one JIRA ticket.
 Everything above a PE is decomposition; everything inside one is a single ordinary
-coding cycle (OpenSpec or superpowers).
+coding cycle (the vanilla method, OpenSpec or superpowers).
 
 The inputs are whatever you already have for the project: PRD, RFC, architecture
 docs, designs, and any other available context.
@@ -66,7 +66,7 @@ flowchart TD
     style p3 fill:#d1fae5,stroke:#059669,color:#1e293b
 ```
 
-Only the green leaf phases drive coding cycles (OpenSpec or superpowers). Each one
+Only the green leaf phases drive coding cycles (the vanilla method, OpenSpec or superpowers). Each one
 consumes contract interfaces by id, never another node's internals, so its
 session stays small.
 
@@ -123,10 +123,10 @@ The optional slash commands and the registry generator are not installed by the
 `.claude/commands/` and run the generator bundled at
 `skills/hsdd-contract/scripts/gen-registry.mjs`.
 
-**Recommended companion:** Obra's [superpowers](https://github.com/obra/superpowers)
-plugin. HSDD composes with its `brainstorming`, `test-driven-development`,
+**Optional companion:** Obra's [superpowers](https://github.com/obra/superpowers)
+plugin. The vanilla method needs no plugin and no CLI, only a coding agent. Under the `openspec` and `superpowers` methods, HSDD composes with the plugin's `brainstorming`, `test-driven-development`,
 `verification-before-completion`, and code-review skills rather than
-re-implementing them; `hsdd-config` wires them into each phase's coding session, OpenSpec or superpowers.
+re-implementing them; `hsdd-config` wires them into each phase's coding session.
 
 ## The skill set
 
@@ -139,7 +139,7 @@ The skills write their documents to be reviewed by an engineer who has not read 
 | `hsdd-adr` | Author and maintain cross-cutting Architecture Decision Records as first-class files, with registry-compatible frontmatter and a status lifecycle. |
 | `hsdd-phase-plan` | Break a small-enough node into ordered, independently implementable phases, each sized for one coding cycle and one review window. |
 | `hsdd-reconcile` | Drain the pending governance updates emitted by phase planning: finalize contract phase ids, resolve contract-gap requests with you, and regenerate the registries. Runs on the root lineage after parallel plan branches merge. |
-| `hsdd-config` | Before each phase, write one self-contained phase context (the phase, the text of the contracts it touches, its decisions, pinned links) and wrap it for the project's coding method: OpenSpec's `config.yaml`, or a spec for superpowers' `writing-plans`. |
+| `hsdd-config` | Before each phase, write one self-contained phase context (the phase, the text of the contracts it touches, its decisions, pinned links) and wrap it for the project's coding method: the vanilla derivative with its plan file, OpenSpec's `config.yaml`, or a spec for superpowers' `writing-plans`. A new project is seeded with the vanilla method. |
 | `hsdd-adopt` | Bring an existing codebase into the tree: script-extracted seams, as-built node specs with an `## Observed surface` section, and `v0` contracts describing current behavior. Brownfield's entry point. |
 | `hsdd-intake` | Request mode: classify an incoming change request (PRD, RFC, ticket, incident), detect collisions with open intakes, route it into the existing tree, write the routing record and hand off; answer a request below the line with a node and a trailer. Sweep mode: sweep the shipped commits after launch into a dated record, one row per commit. A PRD is never a root. |
 | `hsdd-checkpoint` | Run the weekly (or context-triggered) evidence pass across the spec repo and every implementation repo, emitting a progress report, a revised execution plan, a regenerated atlas, and ticked milestone gates. One pass, four views; every finding becomes a plan step or an explicit waiver. |
@@ -170,7 +170,7 @@ not complete, phases complete.
    registry. With parallel worktrees, merge the plan branches first; the merge
    is clean by construction because planning never edits shared files.
 5. **Configure** the per-phase context (`hsdd-config`), then run one coding cycle
-   per phase, with OpenSpec or with superpowers. Each cycle ends by writing the
+   per phase, with the vanilla method, OpenSpec or superpowers. Each cycle ends by writing the
    phase's verification doc.
 6. **Review** every phase: a human reads the diff and runs the verification, at a
    depth set by the phase's review tier. Then move to the next phase.
@@ -181,8 +181,8 @@ hsdd-seal (after release) -> closes the ledger of a stale tree by script
 hsdd-intake sweep (after launch) -> attributes shipped commits, one row each
 ```
 
-Run `openspec init` once, at the repo root (the directory that holds `hsdd/`,
-where every HSDD artifact lives). One HSDD tree has one OpenSpec project; phases are
+Under the `openspec` method only, run `openspec init` once, at the repo root (the directory that holds `hsdd/`,
+where every HSDD artifact lives). The vanilla method and superpowers need no such step. One HSDD tree has one OpenSpec project; phases are
 isolated by the per-phase context switch, not by separate projects.
 
 Each phase is one PE (defined above), sized so the AI run plus the human review fit
@@ -244,7 +244,10 @@ do. Every write is a dry run until `--write`. See the
 "Write the ADR for the auth provider decision."                 -> hsdd-adr
 "acme.backend.auth is small enough. Write its phase plan."      -> hsdd-phase-plan
 "Reconcile the worktrees."                                      -> hsdd-reconcile
+"Set up the vanilla method for this project."                   -> hsdd-config
 "Set up OpenSpec config for this project."                      -> hsdd-config
+"/hsdd-phase acme.backend.auth.2"   (switch context, then the entry prompt
+                                     "Implement hsdd-context/vanilla/acme.backend.auth.2.md")
 "/hsdd-phase acme.backend.auth.2"   (switch context, then opsx:new)
 "/hsdd-auto"                        (plan the tree unattended, review the ledger after)
 ```
@@ -271,6 +274,9 @@ do. Every write is a dry run until `--write`. See the
 - [v0.14 specification](spec/hsdd-spec-v0_14.md): the delta that makes the
   documents the skills write readable by an engineer who has not read the
   method; read it with v0.10 to v0.13.
+- [v0.15 specification](spec/hsdd-spec-v0_15.md): the delta that adds the
+  vanilla coding method and seeds new projects with it; read it with v0.10 to
+  v0.14.
 - [User's guide](docs/users-guide.md): three worked examples (single-level,
   multi-level and brownfield), then running the project week to week,
   unattended runs, and what to do when a project drifts outside the method.

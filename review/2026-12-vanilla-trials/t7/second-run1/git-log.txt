@@ -1,0 +1,7 @@
+commit 7722cad
+simple-login.web.2: stop on contradiction between ARCHITECTURE.md and login-api@v1
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ hsdd/verify/simple-login.web.2.verification.md | 30 ++++++++++++++++++++++++++
+ 1 file changed, 30 insertions(+)

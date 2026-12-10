@@ -1,0 +1,35 @@
+commit fcf2a99
+simple-login.web.2: verification doc
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ hsdd-context/vanilla/simple-login.web.2.plan.md |  2 +-
+ hsdd/verify/simple-login.web.2.verification.md  | 53 +++++++++++++++++++++++++
+ 2 files changed, 54 insertions(+), 1 deletion(-)
+commit 680ebe9
+simple-login.web.2: session token storage
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ hsdd-context/vanilla/simple-login.web.2.plan.md |  2 +-
+ web/src/session.ts                              | 27 +++++++++++++++
+ web/test/session.test.ts                        | 46 +++++++++++++++++++++++++
+ 3 files changed, 74 insertions(+), 1 deletion(-)
+commit 99fbd9a
+simple-login.web.2: UNAVAILABLE for answers the contract does not describe
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ hsdd-context/vanilla/simple-login.web.2.plan.md |  2 +-
+ web/src/api.ts                                  | 71 +++++++++++++++----
+ web/test/api-unavailable.test.ts                | 93 +++++++++++++++++++++++++
+ 3 files changed, 152 insertions(+), 14 deletions(-)
+commit a3e44d2
+simple-login.web.2: API client signIn and fetchProfile against the fixtures
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ hsdd-context/vanilla/simple-login.web.2.plan.md | 22 +++++++++
+ web/src/api.ts                                  | 24 +++++++++
+ web/test/api.test.ts                            | 66 +++++++++++++++++++++++++
+ 3 files changed, 112 insertions(+)

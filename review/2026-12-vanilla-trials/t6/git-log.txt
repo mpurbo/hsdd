@@ -1,0 +1,36 @@
+commit ce240df
+simple-login.backend.1: verification doc
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ .../vanilla/simple-login.backend.1.plan.md         |  2 +-
+ hsdd/verify/simple-login.backend.1.verification.md | 50 ++++++++++++++++++++++
+ 2 files changed, 51 insertions(+), 1 deletion(-)
+commit d2a96ec
+simple-login.backend.1: fixture files match the schema root
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ backend/test/fixture-schema.test.ts                 | 18 ++++++++++++++++++
+ hsdd-context/vanilla/simple-login.backend.1.plan.md |  2 +-
+ 2 files changed, 19 insertions(+), 1 deletion(-)
+commit 9d54500
+simple-login.backend.1: fixture rig
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ backend/src/rig/fixtures.ts                        | 59 ++++++++++++++++++++++
+ backend/test/fixture-rig.test.ts                   | 29 +++++++++++
+ .../vanilla/simple-login.backend.1.plan.md         |  2 +-
+ 3 files changed, 89 insertions(+), 1 deletion(-)
+commit fea4961
+simple-login.backend.1: package, domain types and interfaces
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+
+ backend/package.json                               | 22 ++++++++
+ backend/src/types.ts                               | 63 ++++++++++++++++++++++
+ backend/test/types.test.ts                         | 35 ++++++++++++
+ backend/tsconfig.json                              | 15 ++++++
+ .../vanilla/simple-login.backend.1.plan.md         | 21 ++++++++
+ 5 files changed, 156 insertions(+)
