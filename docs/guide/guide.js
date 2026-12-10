@@ -172,7 +172,7 @@ const FEATURE_NODES = [
   { id: "acme.billing", cx: 620, title: "acme.billing", sub: "billing, end to end" },
 ];
 const LINKCHECK_INFO = {
-  "linkcheck": [["Kind", "leaf-parent (the root is already small enough)"], ["Purpose", "Crawl a site, check every link, report the broken ones"], ["Consumes", "none"], ["Produces", "linkcheck-report@v1"], ["Decomposes into", "phases (see phase plan)"], ["Isolation strategy", "pure HTML parsing and report formatting are tested with fixtures; the HTTP checker is mocked"]],
+  "linkcheck": [["Kind", "leaf-parent (root)"], ["Purpose", "Crawl a site, check every link, report the broken ones"], ["Consumes", "none"], ["Produces", "linkcheck-report@v1"], ["Decomposes into", "phases (see phase plan)"], ["Isolation strategy", "pure HTML parsing and report formatting are tested with fixtures; the HTTP checker is mocked"]],
   "linkcheck.1": [["Name", "Types + report contract"], ["Review tier", "gate-only"], ["Depends on", "none"]],
   "linkcheck.2": [["Name", "HTML link extractor"], ["Review tier", "spot-check"], ["Depends on", "linkcheck.1"]],
   "linkcheck.3": [["Name", "HTTP checker"], ["Review tier", "full-review"], ["Depends on", "linkcheck.1"]],
@@ -451,10 +451,10 @@ function linkcheckTree(s) {
 
 // The sections of hsdd/spec/acme.md after its field block, as the user's guide's Example 2 shows them.
 const ACME_CHILDREN = [
-  ["Node", "Team", "Purpose", "Consumes", "Produces", "Spec file"],
-  ["acme.backend", "backend", "Signs merchants in, keeps their profiles, and runs the review.", "none", "auth-token@v1, merchant-model@v1, onboarding-events@v1", "`hsdd/spec/acme.backend.md`"],
-  ["acme.mobile", "mobile", "Lets a merchant sign up and follow the review on a phone.", "auth-token@v1, onboarding-events@v1", "none", "`hsdd/spec/acme.mobile.md`"],
-  ["acme.web", "web", "Lets a merchant sign up and follow the review in the web console.", "auth-token@v1, merchant-model@v1", "none", "`hsdd/spec/acme.web.md`"],
+  ["Node", "Kind", "Team", "Purpose", "Consumes", "Produces", "Spec file"],
+  ["acme.backend", "internal", "backend", "Signs merchants in, keeps their profiles, and runs the review.", "none", "auth-token@v1, merchant-model@v1, onboarding-events@v1", "`hsdd/spec/acme.backend.md`"],
+  ["acme.mobile", "internal", "mobile", "Lets a merchant sign up and follow the review on a phone.", "auth-token@v1, onboarding-events@v1", "none", "`hsdd/spec/acme.mobile.md`"],
+  ["acme.web", "internal", "web", "Lets a merchant sign up and follow the review in the web console.", "auth-token@v1, merchant-model@v1", "none", "`hsdd/spec/acme.web.md`"],
 ];
 function rootSpecDoc() {
   const k = (label) => `<span class="k">${label}</span>`;
@@ -474,17 +474,26 @@ ${table.join("\n")}
 <span class="h">## Dependencies</span>
 <span class="c">\`\`\`mermaid</span>
 flowchart LR
+    subgraph parent["acme"]
+        direction LR
+        be["acme.backend"]
+        mo["acme.mobile"]
+        we["acme.web"]
+    end
+
     be -- "contract: auth-token@v1" --&gt; mo
     be -- "contract: auth-token@v1" --&gt; we
     be -- "shared-model: merchant-model@v1" --&gt; we
     be -- "event: onboarding-events@v1" --&gt; mo
+
+    classDef internal fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
+    classDef leafParent fill:#d1fae5,stroke:#059669,color:#1e293b
+    class be,mo,we internal
+    style parent fill:#dbeafe,stroke:#2563eb,color:#1e293b
 <span class="c">\`\`\`</span>
-- ${k("First:")} Write \`auth-token@v1\`, \`merchant-model@v1\` and
-  \`onboarding-events@v1\` with their example payloads. Every lane waits for
-  them.
-- ${k("Backend lane:")} acme.backend.
-- ${k("Mobile lane:")} acme.mobile. It runs in parallel with the backend lane.
-- ${k("Web lane:")} acme.web. It runs in parallel with the backend lane.
+- ${k("Wave 0:")} acme.backend, acme.mobile and acme.web, in parallel once
+  \`auth-token@v1\`, \`merchant-model@v1\` and \`onboarding-events@v1\` are
+  stable.
 
 <span class="h">## Sources</span>
 - \`docs/onboarding-prd.md\`

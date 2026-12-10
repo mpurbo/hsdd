@@ -14,7 +14,7 @@
 > stated here. Everything in those documents not touched below still
 > stands.
 
-**Version:** 0.15.0
+**Version:** 0.15.1
 **Status:** For review (fourth draft: the owner's answers and the findings
 of an independent check are applied)
 **Date:** 2026-12-10
@@ -48,6 +48,12 @@ added), §15.3 (two artifacts added to the frozen set), §16.3 (the row on
 re-implementing discipline), chapter 18 (rows added) and chapter 19 (terms
 added; three terms reworded); v0.14.0 §6.5 (what a task is) and chapter 13
 (lines of the conventions template). All other provisions are unchanged.
+
+v0.15.1 adds chapter 11. It corrects the shape of a parent spec (v0.14.0
+§4.5) at the owner's request of 2026-12-10: the root's Kind, the Kind
+column of the child-node table, the colors of the diagram and the order of
+work as waves. Chapters 1 to 10 are as v0.15.0 left them, except for this
+paragraph, the version line, §1.4 and §1.5.
 
 ---
 
@@ -129,12 +135,15 @@ reports that it is done.
 ### 1.4 Versions
 
 v0.15.0 follows v0.14.0 as a minor release. The v1.0 release criterion
-(v0.10.0 chapter 17, the published case study) is unchanged.
+(v0.10.0 chapter 17, the published case study) is unchanged. v0.15.1
+follows as a patch release and is stated in chapter 11.
 
 ### 1.5 How to read this document
 
 Chapters 2 to 7 are normative. Chapter 8 is informative. Chapter 9 states
-the decisions, chapter 10 the acceptance criteria. **Must** and **never**
+the decisions, chapter 10 the acceptance criteria. Chapter 11 is the whole
+of v0.15.1: §11.2 to §11.6 are normative, and it has its own decisions and
+acceptance criteria. **Must** and **never**
 are requirements; **should** is a default. A section number without a
 version prefix refers to this document; "v0.10.0 §n" reads that section's
 0.10.2 text, and "v0.14.0 §n" reads v0.14.0.
@@ -1312,3 +1321,245 @@ guide has the passages of §6.7 and its upgrade section. The interactive
 guide offers three methods and the docs site builds from it. The README's
 skill count stays thirteen. The changelog entry names the upgrade effects
 of §7.1.
+
+---
+
+## 11. v0.15.1: Kind, Colors and Waves in a Parent Spec
+
+### 11.1 The problem
+
+The owner read parent specs written under v0.14.0 and v0.15.0 and reported
+four things that a reviewer no longer finds (request of 2026-12-10):
+
+1. **The root's Kind reads `internal`.** Roots written before v0.14.0 often
+   read `internal (root)`. No template required the suffix, and it is
+   easier to read.
+2. **The child-node table has no Kind column.** v0.14.0 §4.5 left a child's
+   Kind in the child's own file only. A reviewer cannot see in the table
+   which children are split again and which are planned as phases.
+3. **The diagram does not tell an internal child from a leaf-parent
+   child.** v0.14.0 gives the diagram no colors, so each run chose its own.
+4. **The order of work has no fixed form.** v0.14.0 §4.5 asks for "one item
+   per lane". The first tutorial labels its items "Lane 1" and "Lane 2",
+   and the user's guide labelled them by team. Documents before v0.14.0
+   listed waves.
+
+None of the four changes what a script reads. All four are corrections to
+texts of `hsdd-spec` and `hsdd-adopt`.
+
+### 11.2 The root's Kind
+
+The Kind of the root ends with `(root)`:
+
+- `- **Kind:** internal (root)`
+- `- **Kind:** leaf-parent (root)`, when the whole tree is one leaf-parent.
+
+No other node carries the suffix. It states nothing new: the root is the
+node that has no parent. It is written for the reader. A root that was
+written without the suffix stays conformant.
+
+### 11.3 The Kind column of the child-node table
+
+The child-node table (v0.14.0 §4.5) has the columns Node, Kind, Team,
+Purpose, Consumes, Produces and Spec file. Under `**Teams:** single-team`
+the Team column is left out.
+
+- **The cell** holds the child's Kind as the child's own file states it:
+  `internal` or `leaf-parent`.
+- **Who keeps it true.** A run that changes a child's Kind changes the cell
+  and the child's color in the diagram (§11.4) in the same run. In an
+  unattended run the `mid-level-spec` step already routes a `spec-touch`
+  on the parent when its result changes what the table or the diagram says
+  (v0.14.0 §12.2), so no step text changes.
+- **An existing table** that has no Kind column keeps its columns, and a
+  new row follows the columns that the table has. The column is added by
+  `touch {parent}: add the Kind column`.
+
+The Kind is one more allowed repetition (v0.14.0 §3.4): a reviewer reads
+the split, and how far it goes, from one table.
+
+### 11.4 The diagram
+
+The diagram of `## Dependencies` draws the parent as the frame around its
+children, and a color states what each box is:
+
+- The parent is a `subgraph` whose label is the parent's id. It is blue.
+  Its first line repeats the direction of the flowchart, because Mermaid
+  otherwise draws the inside of a frame from top to bottom.
+- Each child is a node inside the frame, labelled with its id. A child of
+  Kind `internal` has the class `internal`, which is purple. A child of
+  Kind `leaf-parent` has the class `leafParent`, which is green.
+- Each edge joins two children and carries its label (v0.14.0 §4.5).
+
+The two `classDef` lines and the `style` line are written as they stand in
+this block. They replace a `style` line per node. Both `classDef` lines
+are written even when one of the two classes has no child:
+
+```mermaid
+flowchart LR
+    subgraph parent["acme"]
+        direction LR
+        backend["acme.backend"]
+        web["acme.web"]
+        integration["acme.integration"]
+    end
+
+    backend -- "contract: auth-token@v1" --> web
+    backend -- "contract: auth-token@v1" --> integration
+    backend -- "hard: the service's start script (acme.backend D1)" --> integration
+    web -- "hard: the web app's dev server (acme.web D2)" --> integration
+
+    classDef internal fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
+    classDef leafParent fill:#d1fae5,stroke:#059669,color:#1e293b
+    class backend,web internal
+    class integration leafParent
+    style parent fill:#dbeafe,stroke:#2563eb,color:#1e293b
+```
+
+A color is a second statement of the Kind, and it is the last allowed
+repetition that this chapter adds to v0.14.0 §3.4. When
+`mermaid-pastel-style` is installed, `hsdd-spec` follows it for what this
+form leaves open. A diagram that was written in another form keeps it, and
+a graft gives the new node the color of its Kind only in a diagram that
+colors its nodes by Kind.
+
+### 11.5 The order of work
+
+The order of work stands directly after the diagram, as a list of waves. A
+wave is a set of children that are built at the same time. The waves are
+numbered from 0:
+
+- Wave 0 holds every child that has no `hard` edge from a sibling.
+- A child that has a `hard` edge from a sibling is in the wave after the
+  last wave of the siblings it waits for.
+- An edge of type `contract`, `event` or `shared-model` moves no child to a
+  later wave, because the consumer is built against the contract (v0.10.0
+  §3.2).
+- A child may stand in a later wave than its edges require when something
+  else makes it wait. Its item then says what.
+
+Each wave is one item: the label, the ids of its children, and the words
+"in parallel" when it has more than one child. An item adds a short clause
+only for what the diagram does not show: a contract that must be stable
+before the wave starts, an open question, a decision that is still owed.
+It does not repeat a `hard` edge.
+
+```markdown
+- **Wave 0:** acme.backend and acme.web, in parallel once `auth-token@v1` is stable.
+- **Wave 1:** acme.integration.
+```
+
+An item with a reason of its own reads:
+"- **Wave 2:** acme.reports. It is last because OQ3 is open."
+
+A list that was written with other labels keeps them. A graft adds the new
+child to its wave in a parent that states the order as waves.
+
+### 11.6 Compatibility, and edits to earlier text
+
+Upgrading means reinstalling the thirteen skills. No existing artifact is
+rewritten, and no script changes. v0.10.0 §15.1's table gains these rows:
+
+| Change | Effect on an existing ≥0.6.1 project | Implemented in v0.15.1 by |
+|--------|--------------------------------------|---------------------------|
+| The root's Kind ends with `(root)` (§11.2) | None. A root without the suffix stays conformant, and every reader of the field reads both. | `hsdd-spec`; `hsdd-adopt` |
+| The Kind column (§11.3) | None until a parent is written or `touch {parent}: add the Kind column` is run. An existing table keeps its columns. | `hsdd-spec`; `hsdd-adopt` |
+| The frame and the colors of the diagram (§11.4) | None. An existing diagram keeps its form. | `hsdd-spec`; `hsdd-adopt` |
+| The order of work as waves (§11.5) | None. An existing list keeps its labels. | `hsdd-spec`; `hsdd-adopt` |
+
+**Artifact stability.** Two shapes of the frozen set are touched, and both
+changes are ones that v0.10.0 §15.3 admits:
+
+- **The node header (v0.10.0 §2.1).** The field keeps its name and its two
+  values. The suffix is an addition whose absence keeps a root conformant.
+  Every bundled reader takes the kind from the word that the value
+  contains: `normKind` in the three copies of `extract-plan.mjs`, and
+  `hsdd-auto`'s `lib/tree.mjs`. A test holds that each of them reads both
+  forms (§11.8).
+- **The columns of the child-node table (v0.14.0 §14.2).** The frozen set
+  reads: Node, Kind, Team, Purpose, Consumes, Produces and Spec file in
+  that order, with the Team column absent under `single-team`. A table
+  without the Kind column stays conformant. No script reads the table
+  (v0.14.0 §16.2, the row on the child-node table row as a fact of
+  `hsdd-auto`).
+
+**Reading aids.** The pages of `hsdd-summary` and the interactive guide
+draw the tree with their own colors (an internal node purple, a leaf-parent
+blue). They are not changed, because that would change a script's output.
+
+**Edits to earlier text:**
+
+- v0.10.0 §2.1: the Kind line gains the reading of §11.2.
+- v0.14.0 §3.4: the row of the child-node table reads "A child's Kind,
+  Team, Purpose, Consumes and Produces", and the table gains the row of
+  §11.4 for the color of a child in the diagram.
+- v0.14.0 §4.2: the `## Dependencies` row reads "The diagram (v0.15.1
+  §11.4), then the order of work as waves (v0.15.1 §11.5)."
+- v0.14.0 §4.5: the columns are those of §11.3. The sentence "A child's
+  Kind is in the child's own file only." is removed. "one item per lane"
+  reads "one item per wave".
+- v0.14.0 chapter 11: an adopted parent has the columns of §11.3, the
+  diagram of §11.4 and the waves of §11.5, and an adopted root has the
+  Kind of §11.2.
+- v0.14.0 §14.2: the columns of the child-node table read as above.
+- v0.14.0 chapter 13: `hsdd-spec` gains the texts of §11.2 to §11.5 and
+  the gates of §11.8, and step 4 of `hsdd-adopt` names the columns of
+  §11.3 and points at `hsdd-spec`'s forms.
+
+### 11.7 Decisions
+
+"Owner" means the owner stated it in the request of 2026-12-10. "Draft"
+means the drafter chose it and the owner has not yet confirmed it.
+
+| Decision | Resolution | Source |
+|----------|------------|--------|
+| The Kind column | It comes back, directly after Node, as tables before v0.14.0 had it. | Owner; the place is Draft |
+| The colors | The parent is blue, an internal child purple, a leaf-parent child green. | Owner; the color codes are Draft |
+| The order of work | A list of waves after the diagram, "Wave 0", "Wave 1", short, with a reason only when one is needed. | Owner |
+| The root's Kind | `internal (root)`. The owner asked for it on the condition that it has no side effect on the process. It has none: §11.6 names the readers. | Owner, on that condition; the check is Draft |
+| How the parent is drawn | As a frame (`subgraph`) around its children, not as a node with an edge to each child. Every edge of the diagram stays a typed dependency between two children, and a parent with eight children gains no eight extra edges. | Draft |
+| What puts a child in a later wave | A `hard` edge from a sibling, or a reason that the item states. A contract edge never does (v0.10.0 §3.2). | Draft |
+| A legend for the colors | None. The Kind column stands directly above the diagram, and a legend would put words of the method into the text (v0.14.0 §3.2). | Draft |
+| An integration node | It is a leaf-parent and is green. | Draft |
+| Existing parents | Not converted. A table, a diagram and a list keep the form they have (v0.14.0 §4.9). | Draft |
+| The tutorials | Not recorded again. The first tutorial's root shows the v0.14.0 form ("Lane 1", no Kind column, one `style` line per node). | Draft |
+| The colors of the reading aids | Unchanged (§11.6). In them a leaf-parent is blue, which now differs from the diagram of a spec. | Draft |
+
+### 11.8 Acceptance
+
+Tests under `test/`, with Node's built-in test runner. At least:
+
+- The Mermaid block of §11.4 and the list of §11.5 stand in `hsdd-spec`
+  word for word, and so do the rules above each of them.
+- `hsdd-spec`'s sections table names the seven columns and the waves, and
+  its template section states the Kind of the root.
+- `hsdd-spec`'s quality gates carry these items:
+
+```markdown
+- [ ] Every dependency edge is typed; the order of work follows the
+      diagram as a list of waves, numbered from 0.
+- [ ] Each child is marked internal or leaf-parent in its own file and in
+      the Kind column of the parent's child-node table; the root's Kind
+      ends with `(root)`.
+- [ ] In the diagram the parent is the blue frame, each internal child is
+      purple and each leaf-parent child is green.
+```
+
+- Step 4 of `hsdd-adopt` names the seven columns and `hsdd-spec`'s forms.
+- Each of the three copies of `extract-plan.mjs` and `hsdd-auto`'s tree
+  reader reads `internal (root)` as it reads `internal`, and
+  `leaf-parent (root)` as it reads `leaf-parent`.
+- The user's guide shows the root's Kind, the Kind column, the frame with
+  its colors and the waves in Example 2, and has "From 0.15.0 to 0.15.1"
+  under Upgrading.
+- This chapter and every text that v0.15.1 adds contain no em dash.
+- The whole suite passes with `node --test test/*.test.mjs`.
+
+One trial ran on 2026-12-10. A fresh agent followed `hsdd-spec` on the two
+source documents of the first tutorial and wrote a root and three children.
+The root shows the Kind of §11.2, the column of §11.3, the frame and the
+colors of §11.4 and the waves of §11.5. The agent asked whether a `classDef`
+line with no child is written, and §11.4 now says that it is. Its output
+and what else it reported are under
+`review/2026-12-10-v0_15_1-parent-shape/`. The form of §11.4 was drawn with
+Mermaid 11 before it was written here.

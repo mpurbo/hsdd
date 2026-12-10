@@ -277,7 +277,7 @@ and Assumptions, and a label with nothing to say is left out.
 ```markdown
 # linkcheck: Broken Link Checker CLI
 
-- **Kind:** leaf-parent
+- **Kind:** leaf-parent (root)
 - **Purpose:** Crawls a site, checks every link it finds, and reports the broken ones.
 - **Owns:** the crawler, the link checker, the report, the command line
 - **Does not own:** fixing broken links
@@ -788,9 +788,9 @@ names the contracts between them. It writes the root spec,
 A parent spec states each fact about its children once. After its field
 block and its Overview, it has two sections that a leaf-parent does not
 have. `## Child nodes` holds the child-node table, with a row per child:
-its team, its purpose, the contracts it consumes and produces, and its
-spec file. `## Dependencies` draws the edges between the children and then
-gives the order of work. The parent holds no copy of a child's field block,
+its kind, its team, its purpose, the contracts it consumes and produces,
+and its spec file. `## Dependencies` draws the edges between the children
+and then gives the order of work. The parent holds no copy of a child's field block,
 because the child's own file holds it. It also has no edge table and no
 contract matrix. Parents written before 0.14.0 used those two tables to
 list the edges and the producer and consumers of each contract. Now the
@@ -801,7 +801,7 @@ with its producer and its consumers. The top of
 ```markdown
 # acme: Merchant Onboarding Platform
 
-- **Kind:** internal
+- **Kind:** internal (root)
 - **Purpose:** Lets a merchant sign up, submit the business details for review, and follow the review on a phone or in a browser.
 - **Owns:** the split into backend, mobile app and web console
 - **Does not own:** payments, merchant support
@@ -822,48 +822,58 @@ with its producer and its consumers. The top of
 
 ## Child nodes
 
-| Node | Team | Purpose | Consumes | Produces | Spec file |
-|------|------|---------|----------|----------|-----------|
-| acme.backend | backend | Signs merchants in, keeps their profiles, and runs the review. | none | auth-token@v1, merchant-model@v1, onboarding-events@v1 | `hsdd/spec/acme.backend.md` |
-| acme.mobile | mobile | Lets a merchant sign up and follow the review on a phone. | auth-token@v1, onboarding-events@v1 | none | `hsdd/spec/acme.mobile.md` |
-| acme.web | web | Lets a merchant sign up and follow the review in the web console. | auth-token@v1, merchant-model@v1 | none | `hsdd/spec/acme.web.md` |
+| Node | Kind | Team | Purpose | Consumes | Produces | Spec file |
+|------|------|------|---------|----------|----------|-----------|
+| acme.backend | internal | backend | Signs merchants in, keeps their profiles, and runs the review. | none | auth-token@v1, merchant-model@v1, onboarding-events@v1 | `hsdd/spec/acme.backend.md` |
+| acme.mobile | internal | mobile | Lets a merchant sign up and follow the review on a phone. | auth-token@v1, onboarding-events@v1 | none | `hsdd/spec/acme.mobile.md` |
+| acme.web | internal | web | Lets a merchant sign up and follow the review in the web console. | auth-token@v1, merchant-model@v1 | none | `hsdd/spec/acme.web.md` |
 ```
 
-The root has no `Team` line, because its children belong to three teams
+The root's Kind ends with `(root)`, and no other node has that suffix. The
+Kind column says which children are split again (`internal`) and which are
+planned as phases (`leaf-parent`). The root has no `Team` line, because its children belong to three teams
 and the Team column of the table names them. The split follows those teams,
 so the spec has no `## Decomposition strategy` section: the table already
 shows the split. A split that does not follow the teams, or a choice
 between two splits, gets that section, with the reason in at most three
 sentences.
 
-`## Dependencies` labels each edge with its type and what it carries:
+`## Dependencies` labels each edge with its type and what it carries. The
+blue frame is the parent. A purple box is an internal child, and a green
+box is a leaf-parent child. All three children of `acme` are internal:
 
 ```mermaid
 %%{init:{'theme':'base','themeVariables':{'primaryTextColor':'#1e293b','lineColor':'#475569','edgeLabelBackground':'#ffffff','tertiaryTextColor':'#1e293b'}}}%%
 flowchart LR
-    be["acme.backend"]
-    mo["acme.mobile"]
-    we["acme.web"]
+    subgraph parent["acme"]
+        direction LR
+        be["acme.backend"]
+        mo["acme.mobile"]
+        we["acme.web"]
+    end
 
     be -- "contract: auth-token@v1" --> mo
     be -- "contract: auth-token@v1" --> we
     be -- "shared-model: merchant-model@v1" --> we
     be -- "event: onboarding-events@v1" --> mo
 
-    style be fill:#dbeafe,stroke:#2563eb,color:#1e293b
-    style mo fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
-    style we fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
+    classDef internal fill:#f3e8ff,stroke:#7c3aed,color:#1e293b
+    classDef leafParent fill:#d1fae5,stroke:#059669,color:#1e293b
+    class be,mo,we internal
+    style parent fill:#dbeafe,stroke:#2563eb,color:#1e293b
 ```
 
-Then it gives the order of work, one item per lane:
+Then it gives the order of work as a list of waves. A wave is a set of
+children that are built at the same time, and the waves are numbered from
+0. A child waits for a later wave only when it has a `hard` edge from a
+sibling, or when its item gives another reason, such as an open question.
+The three children of `acme` are joined by contracts only, so they are one
+wave:
 
 ```markdown
-- **First:** Write `auth-token@v1`, `merchant-model@v1` and
-  `onboarding-events@v1` with their example payloads. Every lane waits for
-  them.
-- **Backend lane:** acme.backend.
-- **Mobile lane:** acme.mobile. It runs in parallel with the backend lane.
-- **Web lane:** acme.web. It runs in parallel with the backend lane.
+- **Wave 0:** acme.backend, acme.mobile and acme.web, in parallel once
+  `auth-token@v1`, `merchant-model@v1` and `onboarding-events@v1` are
+  stable.
 ```
 
 Because the edges are `contract`, `shared-model`, and `event` (not `hard`), the
@@ -882,6 +892,14 @@ built, it is an ADR. The edge label names it, for example
 `hard: the web app's API client (acme.web D4)`. A planner reads the
 contracts of its node's edges and, over a `hard` edge, also the decision or
 the ADR that the edge names. It never reads a sibling's phase plan.
+
+A parent with an integration node has a second wave, because the `hard`
+edges make that node wait for its siblings:
+
+```markdown
+- **Wave 0:** shop.backend and shop.web, in parallel once `order-api@v1` is stable.
+- **Wave 1:** shop.integration.
+```
 
 Because the input is a document, the root spec ends with a `## Sources`
 section. Each source is a list item with three labelled items: its
@@ -2804,6 +2822,26 @@ Upgrades are additive: reinstall the skills, and nothing already written is
 rewritten. Each release's entry in the [changelog](../CHANGELOG.md) has the
 full list of changes. The notes below say what changes for a project in
 flight, newest release first.
+
+### From 0.15.0 to 0.15.1
+
+Reinstall the thirteen skills. No existing document is rewritten. The
+release changes four things in a parent spec that `hsdd-spec` or
+`hsdd-adopt` writes from now on:
+
+- **The root's Kind** ends with `(root)`: `- **Kind:** internal (root)`.
+  A root without the suffix is still valid, and every script reads both.
+- **The child-node table** has a Kind column directly after Node. A table
+  without the column keeps its columns. To add the column, run
+  `/hsdd-spec touch {parent}: add the Kind column`.
+- **The diagram** draws the parent as a blue frame around its children. An
+  internal child is purple and a leaf-parent child is green. An existing
+  diagram keeps its form.
+- **The order of work** is a list of waves, numbered from 0. An existing
+  list with other labels keeps them.
+
+The [v0.15 specification](../spec/hsdd-spec-v0_15.md), chapter 11, has the
+rules.
 
 ### From 0.14.0 to 0.15.0
 

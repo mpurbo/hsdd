@@ -77,7 +77,7 @@ test("step 4 writes the child-node table and Dependencies, and no embedded child
   assert.ok(s.startsWith("4. **Write as-built node specs**"), s.slice(0, 60));
   assert.ok(s.includes("`## Child nodes`"), "names ## Child nodes");
   assert.ok(s.includes("child-node table"), "names the child-node table");
-  assert.ok(s.includes("Node, Team, Purpose, Consumes, Produces and Spec file"), "names the table's columns");
+  assert.ok(s.includes("Node, Kind, Team, Purpose, Consumes, Produces and Spec file"), "names the table's columns");
   assert.ok(s.includes("`## Dependencies`"), "names ## Dependencies");
   assert.ok(s.includes("no embedded child block"), "says no embedded child block");
   assert.ok(s.includes("Its edges come from the seams"), "edges come from the seams");
