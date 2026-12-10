@@ -20,7 +20,10 @@ Specification: `spec/hsdd-spec-v0_15.md`, a delta; read it with v0.10.2
 to v0.14.0.
 
 The method was tried on Claude Code only (trials T1 to T7, evidence under
-`review/2026-12-vanilla-trials/`). No tutorial is recorded under it yet.
+`review/2026-12-vanilla-trials/`). T2 to T7 passed. T1, the switch, passed
+except for one condition that is open. In the full-review trial the agent
+review found a real defect in one run and missed the same defect in the
+other. No tutorial is recorded under the method yet.
 
 ### Upgrading from 0.14.0
 

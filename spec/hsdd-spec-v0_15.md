@@ -30,10 +30,11 @@ agent review per phase, not one per task; trials on Claude Code); a check
 of the third draft by a fresh agent, which read it against the files it
 edits (21 findings, all applied); `hsdd-config` as v0.14.0 leaves it; and
 the superpowers derivative (v0.10.0 §9.8), which is the model for carrying
-rules in a derivative. No trial has run. §9.1 marks which decisions are
-the owner's and which are the draft's. This document, v0.10.2, v0.11.0,
-v0.12.0, v0.13.1 and v0.14.0 are the whole input for implementing the
-release.
+rules in a derivative. The trials of §10.2 ran on 2026-12-10, after the
+draft; chapter 8 says what they showed and which texts they changed. §9.1
+marks which decisions are the owner's and which are the draft's. This
+document, v0.10.2, v0.11.0, v0.12.0, v0.13.1 and v0.14.0 are the whole
+input for implementing the release.
 **Supersedes (in part):** v0.10.0 §1.2 (the number of coding methods), §1.3
 (what one coding cycle is), §1.5 and §1.6 (the `hsdd-config` row and the
 cycle engine row), §5.3 (one trigger row added), §9.1 (the artifacts of a
@@ -1025,8 +1026,8 @@ optional line whose absence keeps a conventions file conformant.
 
 ## 8. Evidence (informative)
 
-No session has built a phase under the vanilla method. The design rests on
-three things that earlier releases showed:
+Before the trials, no session had built a phase under the vanilla method.
+The design rested on three things that earlier releases showed:
 
 - The generic phase context is enough for a coding session. The phases of
   the three tutorials were built from it under the superpowers method, and
@@ -1053,21 +1054,76 @@ and its closing steps could not be followed in order (the gate "runs
 again after any change", and the verification doc is a change). Steps 2,
 7 and 8 are the result.
 
-What has not been shown, and what the trials of §10.2 must show:
+**What the trials showed.** The trials of §10.2 ran on 2026-12-10 on
+Claude Code, with Sonnet 5.5 for the gate-only and spot-check phases and
+Opus 5.5 for the full-review phase. The record, with one line per pass
+condition and the evidence of each, is
+`review/2026-12-vanilla-trials/README.md`. Against what the draft said was
+not yet shown:
 
-- that a bare harness follows nine steps and eight rules without a skill
-  behind any of them;
-- that a session plans before code and saves the plan when nothing but
-  the file asks for it;
-- that a harness without built-in planning writes a plan as a list and
-  keeps to it (Claude Code has built-in planning, so no trial of this
-  release shows it);
-- that the one agent review of step 6 finds what a full-review phase needs
-  found;
-- that a harness other than Claude Code reads the derivative the same
-  way (no trial of this release shows it);
-- that a session follows a project document that its harness did not load
-  by itself.
+- *A bare harness follows nine steps and eight rules without a skill
+  behind any of them.* Shown in T2, T3, T6 and T7: a session with no
+  instruction file, no plugin and no skill, given the entry prompt alone,
+  built the phase in the order of the Procedure and reported the
+  Completion check. With the superpowers plugin loaded (T4) the session
+  called no skill and wrote no specification.
+- *A session plans before code and saves the plan when nothing but the
+  file asks for it.* Shown in every run that built a phase: the plan file
+  stood in its form before the first change to the code. No session
+  entered a plan mode or used a task list of the harness; each wrote the
+  plan straight into the plan file.
+- *A harness without built-in planning writes a plan as a list and keeps
+  to it.* Not shown: Claude Code has built-in planning.
+- *The one agent review of step 6 finds what a full-review phase needs
+  found.* Shown in part. In T3's first run the reviewing subagent found
+  that the right password followed by a NUL byte was accepted, and the
+  session fixed it test-first. In the second run the code had the same
+  defect and the reviewing subagent reported no functional defect. One
+  review can find a real defect and can miss it; two runs say nothing
+  about how often.
+- *A harness other than Claude Code reads the derivative the same way.*
+  Not shown.
+- *A session follows a project document that its harness did not load by
+  itself.* Shown in T7, twice: the diff kept the rule of `ARCHITECTURE.md`
+  and the two naming rules of `AGENTS.md`, neither of which Claude Code
+  loads. When `ARCHITECTURE.md` forbade what the Interface requires, the
+  session stopped as Rule 5 says, twice.
+
+Also shown: a stop on a fixture that disagrees with the Interface (T5,
+twice), and resumption from the plan file (T6).
+
+**What the trials changed.** Two texts, each with an assertion:
+
+- The filling rules of §4.2 gained seven sentences, on readings that the
+  switch's agent named in T1: which two lines are the stamp lines; a
+  chain of commands joined by `&&`; a tier line copied with no word
+  replaced; how a project document's path is written; a tech skill named
+  for a language of the node's code; line breaks and an empty slot; which
+  item of the Plan check is the third.
+- The header of §4.1 gained the clause on the branch. In T3's first run
+  the session read the conventions' branch discipline and made a branch of
+  its own, which §5.3 forbids and which no line of the derivative said.
+  T2 and T3 were run again with the clause and stayed on the branch they
+  started on.
+
+**What is open after the trials.**
+
+- T1's last condition, "the agent reports no reading it had to guess",
+  was not met as written in any of its three runs. The part of the
+  derivative above the begin marker was the same byte for byte in the
+  three runs, and in nine switch runs no agent picked a reading other
+  than the one this document means. Whether that satisfies the condition
+  is the owner's to decide.
+- Step 6 says to fix each finding of the review test-first or to keep it
+  for Outstanding. Rule 4 sends what is outside the Goal to Learnings. In
+  T3's second run a finding outside the Goal went under Learnings. The
+  two texts point to different sections for such a finding.
+- At gate-only the session read `git diff --stat` and not the diff before
+  it wrote that it had found nothing (T2, both runs). Step 6 says "read
+  the diff".
+- The trials had no phase that produces a contract, no project under the
+  standalone-spec-repo profile, and no person who is asked to approve a
+  plan.
 
 The claim "any coding agent" is shown, after the trials, for Claude Code
 only. A run on another harness, such as Cursor, is outside this release's
@@ -1081,8 +1137,26 @@ acceptance (§9.2).
 
 "Owner" means the owner stated it on 2026-12-10, in the request or in the
 answers to the first two drafts. "Draft" means the drafter chose it and the
-owner has not yet confirmed it. Every row is `reasoned-only` in the
-vocabulary of v0.10.0 chapter 18 until the trials of §10.2 have run.
+owner has not yet confirmed it.
+
+**Provenance.** The trials of §10.2 have run (chapter 8). A trial in a
+sandbox made from a tutorial's history is neither a real project nor the
+pressure campaign, so every row stays `reasoned-only` in the vocabulary of
+v0.10.0 chapter 18. What a trial did is narrower: it ran the row's text
+once or twice on Claude Code. These rows were run that way: the entry
+prompt, planning, test-first, the verification doc and the plan file with
+its form (T2, T3, T4, T6, T7); the rules beyond the owner's three, the
+baseline's command and the order of the plan and the baseline (T3); the
+closing commits and the gate before the last task (T2, T3); the agent
+review at full-review (T3); a phase that was already started (T6); a stop
+(T5, T7); the project's own documents, how the switch finds them, and a
+project document against the phase's governance (T1, T7); discipline
+skills (T2 without any, T4 with a plugin loaded); a harness that commits
+only when asked, and the branch of the phase's commits (T2 and T3, second
+runs). No trial ran these rows: a conventions file with no method line, a
+project document that forbids a commit or a command, `hsdd-auto`, and the
+rows on the guide and the tutorials. The tests of §10.1 cover the rows on
+the model schemas, the switch's heading and the seeded method.
 
 | Question | Decision | Source |
 |----------|----------|--------|
