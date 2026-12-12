@@ -128,3 +128,32 @@ test("check says so when the estimate has no readable stamp", () => {
   writeFileSync(join(root, OUT), "# Effort estimate\n");
   assert.match(run(root, "check").out, /estimate\.md: no readable stamp/);
 });
+
+test("a Decisions subsection inside a phase plan does not block the estimate", () => {
+  const root = project(fileURLToPath(new URL("../docs/tutorial/meeting-rooms/execute", import.meta.url)));
+  const r = run(root, "estimate");
+  assert.equal(r.code, 0, r.error ?? r.out);
+  assert.match(readFileSync(join(root, OUT), "utf8"), /## Sections not read as phases[\s\S]*Decisions/);
+});
+
+test("a child row with no spec file is listed as not counted", () => {
+  const root = project();
+  appendFileSync(join(root, "hsdd/spec/shop.api.md"), "\n## Child nodes\n\n| Node | Kind |\n|---|---|\n| shop.api.ghost | leaf-parent |\n");
+  const r = run(root, "estimate");
+  assert.equal(r.code, 0, r.error ?? r.out);
+  assert.match(readFileSync(join(root, OUT), "utf8"), /## Not counted[\s\S]*`shop\.api\.ghost`/);
+});
+
+test("a phase left in the summary table only is listed as not counted", () => {
+  const root = project();
+  const p = join(root, "hsdd/spec/shop.api.md");
+  const text = readFileSync(p, "utf8");
+  const at = text.indexOf("### shop.api.2");
+  const next = text.indexOf("\n## ", at);
+  writeFileSync(p, text.slice(0, at) + (next === -1 ? "" : text.slice(next + 1)));
+  const r = run(root, "estimate");
+  assert.equal(r.code, 0, r.error ?? r.out);
+  const out = readFileSync(join(root, OUT), "utf8");
+  assert.match(out, /\| 3 \| 0 \| 3 \|/);
+  assert.match(out, /## Not counted[\s\S]*`shop\.api\.2`/);
+});

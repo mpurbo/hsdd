@@ -15,7 +15,7 @@ import { plain } from "./md.mjs";
 import { validate } from "./schema.mjs";
 import { planSlots, planGlossaryKeys, checkpointSlots, emptyStore, seed, proseStatus, stampProse, lintProse, namesId, escapeRe } from "./prose.mjs";
 import { planInputs, checkpointInputs, estimateInputs, hashInputs, diffInputs, readPageStamp } from "./stamp.mjs";
-import { estimate, renderEstimate, readEstimateStamp } from "./estimate.mjs";
+import { estimate, renderEstimate, readEstimateStamp, childRowsWithoutSpec, splitUnparsed } from "./estimate.mjs";
 import { renderPage } from "./html.mjs";
 
 export const KINDS = {
@@ -270,10 +270,12 @@ export function main(argv, root = process.cwd()) {
     const out = resolve(root, a.o ?? "hsdd/summary/estimate.md");
     if (!out.endsWith(".md") || !insideDir(join(root, "hsdd/summary"), out)) throw new Error("estimate: the file must be an .md file under hsdd/summary/");
     const model = extractPlan(root, { specSha: specSha(root) });
-    const se = schemaErrors({ kind: "plan", ...model });
-    const { errors } = crossCheckPlan(model);
-    if (model.unparsed.length || se.length || errors.length) {
-      list("unparsed: fix each at its source, then run estimate again", model.unparsed.map((u) => `${u.path}  ${u.file}:${u.line}  ${u.reason}`), 200);
+    const { ignored, blocking } = splitUnparsed(model.unparsed);
+    const counted = { ...model, unparsed: blocking };
+    const se = schemaErrors(counted);
+    const { errors } = crossCheckPlan(counted);
+    if (blocking.length || se.length || errors.length) {
+      list("unparsed: fix each at its source, then run estimate again", blocking.map((u) => `${u.path}  ${u.file}:${u.line}  ${u.reason}`), 200);
       list("schema errors", se, 200);
       list("errors", errors, 200);
       console.log("estimate: the plan model does not validate; no file written");
@@ -285,7 +287,9 @@ export function main(argv, root = process.cwd()) {
     try {
       branch = execFileSync("git", ["-C", join(root, "hsdd"), "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || "n/a";
     } catch {}
-    const est = estimate(model, { shipped, rate });
+    const nodeIds = new Set(model.nodes.map((n) => n.id));
+    const missingChildren = model.nodes.filter((n) => n.sourceFile && existsSync(join(root, n.sourceFile))).flatMap((n) => childRowsWithoutSpec(readFileSync(join(root, n.sourceFile), "utf8"), nodeIds));
+    const est = estimate(model, { shipped, rate, missingChildren: [...new Set(missingChildren)], ignored });
     const header = { generated: new Date().toISOString().slice(0, 10), specSha: model.project.specSha, branch, inputs: hashInputs(root, estimateInputs(root)) };
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, renderEstimate(est, header));

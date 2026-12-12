@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { extractPlan } from "../skills/hsdd-summary/scripts/extract-plan.mjs";
-import { parseSize, criticalPath, estimate, renderEstimate, readEstimateStamp } from "../skills/hsdd-summary/scripts/estimate.mjs";
+import { parseSize, criticalPath, estimate, renderEstimate, readEstimateStamp, childRowsWithoutSpec, splitUnparsed } from "../skills/hsdd-summary/scripts/estimate.mjs";
 
 const PLANNED = fileURLToPath(new URL("./fixtures/auto/tree/06-planned", import.meta.url));
 const model = () => extractPlan(PLANNED, { specSha: "abc1234" });
@@ -100,13 +100,6 @@ test("a leaf-parent with no phase plan is not counted, never counted as zero", (
   assert.deepEqual(e.notCounted, [{ id: "shop.web.app", reason: "leaf-parent with no phase plan" }]);
 });
 
-test("a child with no spec file is not counted", () => {
-  const m = model();
-  m.nodes[0].kind = "internal";
-  m.nodes[0].children = ["x.y"];
-  assert.deepEqual(estimate(m, none).notCounted, [{ id: "x.y", reason: "listed as a child, no spec file" }]);
-});
-
 test("a retired node is never listed", () => {
   const m = model();
   m.nodes[1].phases = [];
@@ -136,4 +129,53 @@ test("renderEstimate has a Not counted section only when something is not counte
 
 test("readEstimateStamp gives null without a stamp", () => {
   assert.equal(readEstimateStamp("# nothing"), null);
+});
+
+test("a phase in the summary table with no phase section is not counted, and is listed", () => {
+  const m = model();
+  m.nodes[0].tableOnly = [{ id: "shop.api.9", line: 5 }];
+  assert.deepEqual(estimate(m, none).notCounted, [{ id: "shop.api.9", reason: "in the summary table, no phase section" }]);
+});
+
+test("a child in the child-node table with no spec file is not counted", () => {
+  const e = estimate(model(), { ...none, missingChildren: ["shop.ghost"] });
+  assert.deepEqual(e.notCounted, [{ id: "shop.ghost", reason: "in the child-node table, no spec file" }]);
+});
+
+test("childRowsWithoutSpec reads the Node column of the child-node table", () => {
+  const text = "# p\n\n## Child nodes\n\n| Node | Kind |\n|---|---|\n| p.a | leaf-parent |\n| p.b | internal |\n\n## Other\n\n| Node | Kind |\n|---|---|\n| p.z | x |\n";
+  assert.deepEqual(childRowsWithoutSpec(text, new Set(["p.a"])), ["p.b"]);
+  assert.deepEqual(childRowsWithoutSpec("# p\nno table\n", new Set()), []);
+});
+
+test("a node without its own team takes the team of its nearest parent that has one", () => {
+  const m = model();
+  m.nodes[0].team = "platform";
+  m.nodes[1].parent = m.nodes[0].id;
+  m.nodes[1].team = null;
+  assert.deepEqual(estimate(m, none).byTeam, { platform: 4 });
+  assert.equal(estimate(m, none).byNode.find((r) => r.node === "shop.web.app").team, "platform");
+});
+
+test("splitUnparsed lets a heading with no number through and blocks everything else", () => {
+  const dec = { path: "/phases/-", file: "hsdd/spec/a.md", line: 9, reason: 'the phase section "Decisions" could not be read (heading or field form); add the phase from it' };
+  const numbered = { ...dec, reason: 'the phase section "Phase 3 Export" could not be read (heading or field form); add the phase from it' };
+  const other = { path: "/phases/4/tier", file: "hsdd/spec/a.md", line: 3, reason: "review tier is odd" };
+  const r = splitUnparsed([dec, numbered, other]);
+  assert.deepEqual(r.ignored, [{ file: "hsdd/spec/a.md", line: 9, heading: "Decisions" }]);
+  assert.deepEqual(r.blocking, [numbered, other]);
+});
+
+test("the critical path section says what it follows and what it does not", () => {
+  const header = { generated: "2026-12-12", specSha: "x", branch: "main", inputs: {} };
+  const text = renderEstimate(estimate(model(), none), header);
+  assert.match(text, /## Longest chain inside one plan/);
+  assert.match(text, /Waits between nodes are not followed/);
+  assert.doesNotMatch(text, /Critical path/);
+});
+
+test("ignored sections are shown in the file", () => {
+  const header = { generated: "2026-12-12", specSha: "x", branch: "main", inputs: {} };
+  const e = estimate(model(), { ...none, ignored: [{ file: "hsdd/spec/a.md", line: 9, heading: "Decisions" }] });
+  assert.match(renderEstimate(e, header), /## Sections not read as phases[\s\S]*Decisions[\s\S]*hsdd\/spec\/a\.md:9/);
 });

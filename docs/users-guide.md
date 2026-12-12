@@ -2171,14 +2171,21 @@ already written down, and a model does not need to guess them again. Run
 `/hsdd-summary estimate`. A script reads the specs and writes
 `hsdd/summary/estimate.md`. The file counts the Phase Equivalents by
 leaf-parent, review tier and team, adds up the tasks and lines that the
-phase plans state, names the phases that plan the most tasks one Phase
-Equivalent allows, and gives the longest chain of phases that wait for each
-other. It counts a phase as shipped when its verification doc is in your
-working tree.
+phase plans state, and lists the phases that plan eight tasks, the most one
+Phase Equivalent allows, because those are the likeliest to split. It also
+gives the longest chain of phases inside one plan, where each phase waits for
+the one before it. It does not follow a wait between two nodes. A node that
+has no Team line is counted under the team of its nearest parent that has
+one. A phase counts as shipped when its verification doc is in your working
+tree.
 
 The count is exact only for the nodes that have a plan. A leaf-parent
-without a plan, or a child that has no spec file yet, is listed under "Not
-counted" and is never counted as zero. The script cannot see a phase that
+without a plan, a child that the child-node table names but that has no spec
+file, and a phase that the summary table names but that has no phase section
+are listed under "Not counted" and are never counted as zero. A heading
+inside a phase plan that has no number, such as "Decisions", is not a phase.
+The file lists it under "Sections not read as phases" so that you can check
+it. The script cannot see a phase that
 is really bigger than one Phase Equivalent. Mandays appear only when you pass
 `--rate`, the number of Phase Equivalents your team finishes in a day. The
 calibration in your newest progress report replaces this file once you have
