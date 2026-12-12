@@ -1,5 +1,5 @@
 // Input stamps: which files a page was built from, and whether they changed.
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { listMd } from "./extract-plan.mjs";
@@ -28,6 +28,14 @@ export function checkpointInputs(root) {
   for (const p of planInputs(root)) if (!p.startsWith("hsdd/summary/")) out.push(p);
   if (existsSync(join(root, "hsdd/summary/checkpoint-prose.json"))) out.push("hsdd/summary/checkpoint-prose.json");
   return [...new Set(out)].sort();
+}
+
+// Every file the estimate reads: the plan inputs without the summary files,
+// and the verification docs, so a phase that ships makes the estimate stale.
+export function estimateInputs(root) {
+  const verify = join(root, "hsdd/verify");
+  const docs = existsSync(verify) ? readdirSync(verify).filter((f) => f.endsWith(".verification.md")).map((f) => `hsdd/verify/${f}`) : [];
+  return [...planInputs(root).filter((p) => !p.startsWith("hsdd/summary/")), ...docs].sort();
 }
 
 export function hashInputs(root, paths) {
