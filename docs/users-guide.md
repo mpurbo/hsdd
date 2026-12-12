@@ -2163,7 +2163,7 @@ they are: what changes is the prompt, and in one case a section you add to
 own, `hsdd-seal`, because it is clerical work a script does better than a
 model.
 
-### Estimating in PE before the first spec
+### Estimating in PE
 
 **After the tree is planned, ask the tree instead.** When every leaf-parent
 has a phase plan, for example after `hsdd-auto` has finished, the sizes are
