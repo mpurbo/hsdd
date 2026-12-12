@@ -14,7 +14,8 @@ import { crossCheckCheckpoint } from "./checks-checkpoint.mjs";
 import { plain } from "./md.mjs";
 import { validate } from "./schema.mjs";
 import { planSlots, planGlossaryKeys, checkpointSlots, emptyStore, seed, proseStatus, stampProse, lintProse, namesId, escapeRe } from "./prose.mjs";
-import { planInputs, checkpointInputs, hashInputs, diffInputs, readPageStamp } from "./stamp.mjs";
+import { planInputs, checkpointInputs, estimateInputs, hashInputs, diffInputs, readPageStamp } from "./stamp.mjs";
+import { estimate, renderEstimate, readEstimateStamp } from "./estimate.mjs";
 import { renderPage } from "./html.mjs";
 
 export const KINDS = {
@@ -262,6 +263,35 @@ export function main(argv, root = process.cwd()) {
     console.log(`wrote ${relative(root, out)} (${findings.length} findings, ${page.readability.length} readability notes)`);
     return 0;
   }
+  if (cmd === "estimate") {
+    const rate = a.rate === undefined ? null : Number(a.rate);
+    if (rate !== null && !(typeof a.rate === "string" && Number.isFinite(rate) && rate > 0)) throw new Error("estimate: --rate must be a positive number of Phase Equivalents per manday");
+    if (!existsSync(join(root, "hsdd/spec"))) throw new Error("estimate: no hsdd/spec/ under the project root");
+    const out = resolve(root, a.o ?? "hsdd/summary/estimate.md");
+    if (!out.endsWith(".md") || !insideDir(join(root, "hsdd/summary"), out)) throw new Error("estimate: the file must be an .md file under hsdd/summary/");
+    const model = extractPlan(root, { specSha: specSha(root) });
+    const se = schemaErrors({ kind: "plan", ...model });
+    const { errors } = crossCheckPlan(model);
+    if (model.unparsed.length || se.length || errors.length) {
+      list("unparsed: fix each at its source, then run estimate again", model.unparsed.map((u) => `${u.path}  ${u.file}:${u.line}  ${u.reason}`), 200);
+      list("schema errors", se, 200);
+      list("errors", errors, 200);
+      console.log("estimate: the plan model does not validate; no file written");
+      return 1;
+    }
+    const verify = join(root, "hsdd/verify");
+    const shipped = new Set(existsSync(verify) ? readdirSync(verify).filter((f) => f.endsWith(".verification.md")).map((f) => f.slice(0, -".verification.md".length)) : []);
+    let branch = "n/a";
+    try {
+      branch = execFileSync("git", ["-C", join(root, "hsdd"), "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || "n/a";
+    } catch {}
+    const est = estimate(model, { shipped, rate });
+    const header = { generated: new Date().toISOString().slice(0, 10), specSha: model.project.specSha, branch, inputs: hashInputs(root, estimateInputs(root)) };
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, renderEstimate(est, header));
+    console.log(`wrote ${relative(root, out)} (${est.total} PE, ${est.shipped} shipped)`);
+    return 0;
+  }
   if (cmd === "check") {
     const dir = join(root, "hsdd/summary");
     const pages = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith(".html")).map((e) => e.name).sort() : [];
@@ -278,6 +308,16 @@ export function main(argv, root = process.cwd()) {
         for (const [label, xs] of [["changed", d.changed], ["added", d.added], ["removed", d.removed]]) if (xs.length) console.log(`  ${label}: ${xs.join(", ")}`);
       } catch (e) {
         console.log(`${f}: cannot be checked (${e.message}); regenerate it`);
+      }
+    }
+    const estFile = join(dir, "estimate.md");
+    if (existsSync(estFile)) {
+      const stamp = readEstimateStamp(readFileSync(estFile, "utf8"));
+      if (!stamp) console.log("estimate.md: no readable stamp; regenerate it");
+      else {
+        const d = diffInputs(stamp.inputs, hashInputs(root, estimateInputs(root)));
+        console.log(`estimate.md: ${d.fresh ? "fresh" : "stale"}`);
+        for (const [label, xs] of [["changed", d.changed], ["added", d.added], ["removed", d.removed]]) if (xs.length) console.log(`  ${label}: ${xs.join(", ")}`);
       }
     }
     const models = [];
@@ -301,7 +341,7 @@ export function main(argv, root = process.cwd()) {
     }
     return 0;
   }
-  console.log("usage: summary.mjs extract plan|checkpoint | validate | slots | lint | stamp | render [-o hsdd/summary/x.html] | check   [--model path]");
+  console.log("usage: summary.mjs extract plan|checkpoint | validate | slots | lint | stamp | render [-o hsdd/summary/x.html] | estimate [--rate PE/manday] [-o hsdd/summary/estimate.md] | check   [--model path]");
   return cmd ? 2 : 0;
 }
 
