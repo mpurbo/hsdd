@@ -10,7 +10,8 @@ description: >
   "review page", "plan page", "summary.html", "checkpoint page",
   "checkpoint.html", "make the execution plan readable", "a reading aid for
   this MR", "explain the tree to the PM", "show me the plan from the top",
-  "stale summaries", "hsdd/summary". Do NOT use for writing or changing specs,
+  "stale summaries", "hsdd/summary", "estimate the tree", "how many PE",
+  "effort from the specs". Do NOT use for writing or changing specs,
   contracts or ADRs (hsdd-spec, hsdd-contract, hsdd-adr), writing progress
   reports or execution plans (hsdd-checkpoint), or the phase context
   (hsdd-config).
@@ -36,6 +37,7 @@ source.
 |------|------|------------|------------|
 | Plan page | `hsdd/summary/summary.html` | `hsdd/spec/`, `hsdd/contract/`, `hsdd/adr/`, `hsdd/conventions.md`, `glossary.json`, `prose.json` | after each `hsdd-spec` level and each phase plan, so the reviewer opens it in the same merge request |
 | Checkpoint page | `hsdd/summary/checkpoint.html` | the newest progress report and execution plan, the chain behind them, the atlas, `hsdd/spec/`, `hsdd/contract/` and `hsdd/adr/`, `checkpoint-prose.json` | at each checkpoint in a project that has `hsdd/summary/`, as a step of `hsdd-checkpoint` |
+| Estimate | `hsdd/summary/estimate.md` | `hsdd/spec/`, `hsdd/contract/`, `hsdd/adr/`, `hsdd/conventions.md`, `hsdd/verify/` | on request, and after any phase plan or merged phase; counted by script, no prose |
 
 Each page is stamped with a hash of every input it read; `check` reports it
 stale when any input changes. Nothing gates on a page, and nothing outside
@@ -160,6 +162,16 @@ On a merge conflict under `hsdd/summary/`, take either side of a page (it
 carries nothing of its own) and render again after the merge; merge the
 prose stores and the glossary by key, keeping both sides' entries and the
 newer text for a key both sides changed, then stamp and render.
+
+## Estimate mode
+
+Use it when someone asks how many Phase Equivalents (PE) the planned tree holds. A script counts; you add nothing.
+
+1. Run `node hsdd/scripts/summary/summary.mjs estimate`, with `--rate N` (PE per manday) only when the person gives one.
+2. Show `hsdd/summary/estimate.md`. Do not count, round, summarize or comment on the numbers.
+3. On a refusal (exit 1) show the findings it printed. They name the spec line to fix; you fix nothing here.
+
+The total is exact only when every leaf-parent is planned. The file lists each node without a plan under "Not counted". Shipped means a verification doc exists in this working tree. The calibration in the newest `hsdd-checkpoint` progress report supersedes this file. For a PRD with no spec yet, use the guide's PRD recipe instead.
 
 ## Writing the Prose
 

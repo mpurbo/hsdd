@@ -2165,6 +2165,27 @@ model.
 
 ### Estimating in PE before the first spec
 
+**After the tree is planned, ask the tree instead.** When every leaf-parent
+has a phase plan, for example after `hsdd-auto` has finished, the sizes are
+already written down, and a model does not need to guess them again. Run
+`/hsdd-summary estimate`. A script reads the specs and writes
+`hsdd/summary/estimate.md`. The file counts the Phase Equivalents by
+leaf-parent, review tier and team, adds up the tasks and lines that the
+phase plans state, names the phases that plan the most tasks one Phase
+Equivalent allows, and gives the longest chain of phases that wait for each
+other. It counts a phase as shipped when its verification doc is in your
+working tree.
+
+The count is exact only for the nodes that have a plan. A leaf-parent
+without a plan, or a child that has no spec file yet, is listed under "Not
+counted" and is never counted as zero. The script cannot see a phase that
+is really bigger than one Phase Equivalent. Mandays appear only when you pass
+`--rate`, the number of Phase Equivalents your team finishes in a day. The
+calibration in your newest progress report replaces this file once you have
+one. If the tree is not planned yet, use the recipe below.
+
+**Before the first spec, with only a PRD.**
+
 Stakeholders ask for a size before anyone has run `hsdd-spec`, and the only
 input is the PRD. A plain agent that has heard of HSDD will produce a number.
 What it will not do is condition the number on the assumption that moves it
