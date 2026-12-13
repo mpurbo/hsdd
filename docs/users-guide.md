@@ -2163,7 +2163,35 @@ they are: what changes is the prompt, and in one case a section you add to
 own, `hsdd-seal`, because it is clerical work a script does better than a
 model.
 
-### Estimating in PE before the first spec
+### Estimating in PE
+
+**After the tree is planned, ask the tree instead.** When every leaf-parent
+has a phase plan, for example after `hsdd-auto` has finished, the sizes are
+already written down, and a model does not need to guess them again. Run
+`/hsdd-summary estimate`. A script reads the specs and writes
+`hsdd/summary/estimate.md`. The file counts the Phase Equivalents by
+leaf-parent, review tier and team, adds up the tasks and lines that the
+phase plans state, and lists the phases that plan eight tasks, the most one
+Phase Equivalent allows, because those are the likeliest to split. It also
+gives the longest chain of phases inside one plan, where each phase waits for
+the one before it. It does not follow a wait between two nodes. A node that
+has no Team line is counted under the team of its nearest parent that has
+one. A phase counts as shipped when its verification doc is in your working
+tree.
+
+The count is exact only for the nodes that have a plan. A leaf-parent
+without a plan, a child that the child-node table names but that has no spec
+file, and a phase that the summary table names but that has no phase section
+are listed under "Not counted" and are never counted as zero. A heading
+inside a phase plan that has no number, such as "Decisions", is not a phase.
+The file lists it under "Sections not read as phases" so that you can check
+it. The script cannot see a phase that
+is really bigger than one Phase Equivalent. Mandays appear only when you pass
+`--rate`, the number of Phase Equivalents your team finishes in a day. The
+calibration in your newest progress report replaces this file once you have
+one. If the tree is not planned yet, use the recipe below.
+
+**Before the first spec, with only a PRD.**
 
 Stakeholders ask for a size before anyone has run `hsdd-spec`, and the only
 input is the PRD. A plain agent that has heard of HSDD will produce a number.

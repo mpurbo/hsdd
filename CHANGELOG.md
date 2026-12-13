@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-12
+
+`hsdd-summary` gains an `estimate` mode. After `hsdd-auto` has planned the
+tree, or whenever some leaf-parents are planned, one script counts the effort
+from the specs and writes `hsdd/summary/estimate.md`. It spends no model
+tokens on counting, and it does not guess the nodes that have no plan.
+
+### Upgrading from 0.15.2
+
+Reinstall the thirteen skills and recopy `skills/hsdd-summary/scripts/` to
+`hsdd/scripts/summary/`. No existing artifact is rewritten.
+
+### Added
+
+- **`summary.mjs estimate [--rate PE/manday] [-o path]`** counts Phase
+  Equivalents by leaf-parent, review tier and team, sums the tasks and lines
+  of the phase plans, lists the phases at the task cap, finds the longest
+  chain of remaining phases inside one plan (a wait between two nodes is not
+  followed), and counts a phase as shipped when its
+  verification doc is in the working tree. It refuses, and writes nothing,
+  when the plan model has unparsed entries or fails its cross-checks.
+- **"Not counted" list.** A leaf-parent with no plan, a child that the
+  child-node table names but that has no spec file, and a phase that the
+  summary table names but that has no phase section, are listed and never
+  counted as zero.
+- **Sections not read as phases.** A heading in a phase plan with no number,
+  such as "Decisions", no longer blocks the estimate. The file lists it.
+- **Teams** are inherited: a node with no Team line counts under the team of
+  its nearest parent that has one.
+- **`summary.mjs check`** reports `estimate.md` fresh or stale, by the hashes
+  of the specs and the verification docs it was built from.
+- **The user's guide** says when to use the mode and when to use the PRD
+  recipe.
+
 ## [0.15.2] - 2026-12-10
 
 The frame that stands for the parent in the diagram of a parent spec has a
