@@ -7,6 +7,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-14
+
+A new project can start its tree when a little code is already merged. The
+tree is planned from the sources, as for any new project. The code that
+exists is recorded as one retro phase in each leaf-parent that owns some of
+it, and that phase counts as done after one run of its gate. Nothing is
+built a second time, and nothing is adopted. No script changes, and
+`hsdd-auto` is unchanged.
+
+Specification: `spec/hsdd-spec-v0_17.md`.
+
+### Upgrading from 0.16.0
+
+Reinstall the thirteen skills. No existing artifact is rewritten. A project
+that already has a tree sees no change: every rule of this release applies
+only when `hsdd/conventions.md` has a `**Tree start:**` line, and that line
+is written only when a root spec is first written.
+
+### Added
+
+- **The tree start.** When the input says that the repository already holds
+  code that stays, `hsdd-spec` writes `**Tree start:** {repo}@{sha}` and one
+  paragraph under `## Phase design` of the seeded conventions. The skill
+  never infers the case from the files it finds, and it adds no question.
+- **The `Existing code` decision.** A node that owns some of that code has
+  a decision with this title. In a parent it maps each existing path to one
+  child, or to `no node` with a reason. In a leaf-parent it names the
+  paths, the merge requests, what the code does and which command runs its
+  tests. The decomposition itself is unchanged: no child is shaped to fit a
+  path.
+- **A retro phase in a first plan.** `hsdd-phase-plan` opens the first plan
+  of a leaf-parent that has the decision with one retro phase. Its Scope
+  states only what the code does at the tree start, its Produces and
+  Consumes are `none`, its Gate runs on the code as it stands, and its
+  review tier is `gate-only`. The ordering policy, the task limit and the
+  sizing floor do not apply to it. The first phase after it that touches an
+  interface adds the contract replay and produces the contract.
+- **The verification prompt.** `hsdd-phase-plan` states one prompt that
+  writes the retroactive verification doc of every such phase from a run of
+  its gate, with a delegated sign-off. A phase whose gate fails gets no doc
+  and is rewritten as an ordinary phase.
+- **The user's guide** has the section "Starting a tree when some code
+  already exists", with the steps and the prompts, under "Outside the
+  loop".
+
+### Changed
+
+- **`hsdd-checkpoint`** counts a retro phase at the tree start as done and
+  leaves it out of the observed and the calibrated velocity. A path that
+  the root's `Existing code` decision marks `no node` is not code with no
+  phase, and a path that no such decision names is a finding.
+
 ## [0.16.0] - 2026-12-12
 
 `hsdd-summary` gains an `estimate` mode. After `hsdd-auto` has planned the

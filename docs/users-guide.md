@@ -15,6 +15,7 @@ a real repository.
 | are new to HSDD | [How HSDD works](#how-hsdd-works), then [Example 1](#example-1-a-simple-project-single-level) |
 | are planning a system several teams build | [Example 2](#example-2-a-multi-level-system) |
 | are bringing an existing codebase in | [Example 3](#example-3-a-brownfield-system-adopt-intake-promote) |
+| are starting a new project that already has a little code | [Starting a tree when some code already exists](#starting-a-tree-when-some-code-already-exists) |
 | lead the project once implementation starts | [Running the project](#running-the-project) |
 | want the planning chain to run without you | [Unattended runs](#unattended-runs) |
 | have a project that drifted outside the method | [Outside the loop](#outside-the-loop) |
@@ -1517,6 +1518,11 @@ This example adopts a whole repository. The same steps, scoped to named
 modules, adopt the code around an already governed tree; see the end of the
 example.
 
+Adoption is for a system that exists. If your project is almost new and
+only a few merge requests landed before the tree, do not adopt it. Plan it
+as a new project and follow
+[Starting a tree when some code already exists](#starting-a-tree-when-some-code-already-exists).
+
 ### Step 1: Extract the seams
 
 ```text
@@ -2152,16 +2158,18 @@ added. For the strongest memory isolation, start the session with
 
 ## Outside the loop
 
-Four situations recur on real projects, and the loop above does not name
-them: a stakeholder wants a size before any spec exists; the team keeps a
-knowledge base the spec should draw on; a launched system takes small fixes
-faster than phases can be planned; and a released tree has gone stale and
-nobody will verify it phase by phase. Two of them run on the skills as
+Five situations recur on real projects, and the loop above does not name
+them: a stakeholder wants a size before any spec exists; a project starts
+its tree when a little code is already merged; the team keeps a knowledge
+base the spec should draw on; a launched system takes small fixes faster
+than phases can be planned; and a released tree has gone stale and nobody
+will verify it phase by phase. The first and the third run on the skills as
 they are: what changes is the prompt, and in one case a section you add to
-`hsdd/conventions.md`, the file every skill reads first. The third is
-`hsdd-intake`'s `manual` class and sweep mode. The fourth has a skill of its
-own, `hsdd-seal`, because it is clerical work a script does better than a
-model.
+`hsdd/conventions.md`, the file every skill reads first. The second is a
+few sentences in your first prompt, which `hsdd-spec` and `hsdd-phase-plan`
+know how to read. The fourth is `hsdd-intake`'s `manual` class and sweep
+mode. The fifth has a skill of its own, `hsdd-seal`, because it is clerical
+work a script does better than a model.
 
 ### Estimating in PE
 
@@ -2234,6 +2242,263 @@ checkpoint, compare its leaf-parent and phase counts with the progress
 report's, by hand. That comparison is the only thing a dedicated skill
 would add, and after three projects it is also the only thing that makes
 the fourth estimate better than a guess.
+
+### Starting a tree when some code already exists
+
+Sometimes a project is almost new, but a few merge requests landed before
+anybody ran `hsdd-spec`. You have a PRD and other documents that describe
+the whole project, and a small part of it is already built. You want to
+keep that code, and you do not want to build it a second time.
+
+Use this section when all three of these are true:
+
+- The existing code is a small part of the whole project. As a rough
+  guide, less than a tenth of it.
+- The same documents describe the existing code and the work that is still
+  to come.
+- The system does not run in production yet.
+
+If the existing code is a system that runs in production, use
+[Example 3](#example-3-a-brownfield-system-adopt-intake-promote) instead.
+Adoption builds the tree around the code. Here it is the other way around:
+you plan the tree from your documents, as for a new project, and the
+existing code is fitted into that tree afterwards.
+
+#### How it works
+
+You plan the tree in the normal way, with one difference: your first
+prompt says that some code already exists and that you keep it. The skills
+then record three things.
+
+| What is recorded | Where | What it says |
+|------------------|-------|--------------|
+| The tree start | one line in `hsdd/conventions.md` | The commit that the repository was at when you started the tree. Everything in that commit is the existing code. |
+| An `Existing code` decision | the `## Decisions` section of the root, and of every node that owns some of the code | In the root: which node owns which folder. In a leaf-parent: which folders and merge requests belong to the node, and what the code does. |
+| A retro phase | the first phase of each leaf-parent that owns some of the code | What the existing code already does. |
+
+A **retro phase** is a phase that records code that already exists. Its
+name ends with `(retro)`. Nobody builds it, and it has no phase context.
+It is done when its tests have been run once and the result is written in
+a verification doc. The phases after it are normal phases, and they plan
+only the work that is still missing.
+
+Two things do not change:
+
+- **The shape of the tree.** The nodes come from your documents and from
+  who builds what. The existing code does not decide them. If a folder
+  holds code for two nodes, each node takes its own files.
+- **The contracts.** `hsdd-contract` writes them from your documents. A
+  retro phase never produces a contract. The first normal phase after it
+  checks the existing code against the contract, fixes any difference, and
+  produces the contract.
+
+**Why the tests are run once more.** The code is merged, so somebody
+reviewed it. But the tree did not exist then. The retro phase now says, in
+its Verification line, what the code does, and a signed verification doc
+means that somebody checked this sentence. One test run per node is a
+small price for that. A doc that is signed without a run can make the tree
+say something that the code does not do, and every later phase would build
+on it.
+
+#### Step 1: Note the commit and the folders
+
+Before you start, write down two things:
+
+1. The commit that your main branch is at:
+
+   ```bash
+   git rev-parse --short main
+   ```
+
+2. The folders that hold the existing code, and the merge requests that
+   brought them. For example: `services/auth/` from MR !12 and MR !15,
+   `web/src/login/` from MR !18.
+
+You may skip the second item. The skill then finds the folders itself, and
+you check its result in step 3. Naming them yourself is safer, because you
+know which code belongs together.
+
+If some of the existing code will be thrown away, say so. Code that you do
+not keep is not existing code, and it gets no phase.
+
+#### Step 2: Plan the tree
+
+Start the tree as you would for a new project, and add the sentences about
+the existing code to your prompt:
+
+```text
+/hsdd-spec Write the root spec for shop from @docs/prd.md and
+@docs/architecture.md. One team builds the API and the web app.
+The repository already holds code that stays. Treat main at 4f2a9c1 as the
+tree start. Existing code: services/auth/ (MR !12, MR !15) and
+web/src/login/ (MR !18). ci/ and README.md belong to no node.
+```
+
+To plan the whole tree without stopping at each question, use `/hsdd-auto`
+instead (see [Unattended runs](#unattended-runs)). The same sentences go
+into the owner facts that it asks for at the first run:
+
+```yaml
+owner_facts:
+  - "Who builds what: one team builds the API and the web app."
+  - "The repository already holds code that stays. Treat shop@4f2a9c1 as the tree start."
+  - "Existing code: services/auth/ (MR !12, MR !15) and web/src/login/ (MR !18). ci/ and README.md belong to no node."
+  - "Where the PRD is silent about an interface that the existing code already answers, the contract follows the code."
+```
+
+The last fact is optional. Without it, a contract may name a field
+differently from the existing code, and a normal phase then changes the
+code. With it, the contract takes the names that the code already uses.
+In a prompt-by-prompt run, say the same sentence to `/hsdd-contract`.
+
+#### Step 3: Check where the existing code went
+
+Open `hsdd/conventions.md`. Under `## Phase design` you find the tree
+start:
+
+```markdown
+**Tree start:** shop@4f2a9c1
+```
+
+Then open the root spec, `hsdd/spec/shop.md`, and read the decision titled
+`Existing code`:
+
+```markdown
+- **D2: Existing code.** At the tree start (`shop@4f2a9c1`):
+  - `services/auth/`: shop.backend.auth.
+  - `web/src/login/`: shop.web.
+  - `ci/`, `README.md`: no node. They belong to the repository, not to a
+    capability.
+```
+
+Check that every folder is listed once, and that each one is under the
+node that should own it. `no node` is correct for files that belong to the
+repository as a whole. If a folder is under the wrong node, correct it now,
+before the phase plans are written:
+
+```text
+/hsdd-spec touch shop: in the Existing code decision, web/src/login/
+belongs to shop.web.login, not to shop.web.
+```
+
+Each node that owns some of the code has its own `Existing code` decision.
+In a leaf-parent it names the folders and the merge requests, and it says
+what the code does and which command runs its tests.
+
+#### Step 4: Plan the phases
+
+Plan each leaf-parent as usual. `/hsdd-auto` has already done this. In a
+prompt-by-prompt run:
+
+```text
+/hsdd-phase-plan shop.backend.auth
+```
+
+A node that owns existing code gets a retro phase as its first phase:
+
+```markdown
+### shop.backend.auth.1: Login endpoint as merged (retro)
+
+- **Consumes:** none
+- **Produces:** none
+- **Scope:**
+  - Record the `POST /api/login` handler, which answers a session token for a known user and 401 otherwise (MR !12).
+  - Record the in-memory session store and its unit tests (MR !15).
+  - This phase records the code at `shop@4f2a9c1`, the tree start (D1).
+- **Size estimate:** ~9 files (~520 lines)
+- **Gate:** `npm test -w services/auth`
+- **Verification:** A known user receives a session token from `POST /api/login`, and an unknown user receives 401.
+- **Review tier:** gate-only
+- **Dependencies:** none
+```
+
+There is one retro phase per node, even when several merge requests belong
+to the node. It may be larger than a normal phase, because nobody has to
+build or review it again.
+
+The next phase, `shop.backend.auth.2`, is a normal phase. If the PRD asks
+for more than the code does, this is where the missing work starts. If the
+node produces a contract, one of the normal phases adds the test that
+checks the existing endpoint against the contract, and that phase produces
+the contract.
+
+#### Step 5: Review the retro phases
+
+This is the one review that is special to this way of starting. For each
+retro phase, compare its Scope with the merge requests it names:
+
+- Every Scope item describes something that the code really does today.
+- No Scope item describes something that the PRD asks for but the code
+  does not do yet. That work belongs to a normal phase.
+- The Gate is a command that you can run today and that passes.
+
+Then run `/hsdd-reconcile` and merge the plan into your main branch, as
+for any tree. After `/hsdd-auto`, merge the run's branch.
+
+#### Step 6: Write the verification docs
+
+When the plan is on your main branch, give your agent this prompt once. It
+covers all the retro phases. `hsdd-phase-plan` prints the same prompt in
+its report, with your commit filled in:
+
+```text
+For each phase named "(retro)" whose Scope cites the tree start, write
+hsdd/verify/{phase-id}.verification.md from hsdd/templates/verification.md.
+Commands to run: the phase's Gate. Observed: run it now, dated, and open
+with "Retroactive: written for code at shop@4f2a9c1, the tree start".
+Outstanding and Learnings per the template. Sign-off: Claude for Dewi
+Lestari (delegated), tier gate-only. Run the commands; do not invent an
+observation. If a gate fails, write no doc for that phase and report its
+output.
+```
+
+Put your own name in the sign-off. "Delegated" means that the agent signs
+for you. The next `/hsdd-checkpoint` lists these sign-offs in one finding
+and asks you to confirm them. You can also sign the docs yourself.
+
+Commit the docs to your main branch. From now on the retro phases count as
+done.
+
+#### Step 7: If a gate fails
+
+If the tests of a retro phase fail, the agent writes no doc for it. The
+code is then not finished, so the phase is not a record of working code.
+Turn it into a normal phase that fixes the problem:
+
+```text
+/hsdd-phase-plan shop.backend.auth: rewrite the unshipped phase
+shop.backend.auth.1 as a normal phase, without "(retro)" in its name. Its
+gate failed at the tree start (output below). Keep what the code already
+does, and plan only the fix.
+```
+
+Then run `/hsdd-reconcile shop.backend.auth`.
+
+#### Step 8: Continue as for a new project
+
+Run `/hsdd-summary estimate` to see what is left. The retro phases are
+counted as shipped, so the remaining effort does not include them. Then
+start the first normal phase:
+
+```text
+/hsdd-config shop.backend.auth.2
+```
+
+At your first checkpoint, the retro phases are counted as done, but they
+are left out of the velocity. They were built before the tree, so they say
+nothing about how fast your team finishes a phase.
+
+#### Cases you may meet
+
+| Case | What to do |
+|------|------------|
+| One merge request touched two nodes. | Nothing special. Each node's retro phase names the merge request for its own files. |
+| The existing code has no tests and no build command. | The node gets no retro phase. Its `Existing code` decision stays as the record, and its first normal phase starts by putting the code under tests. |
+| The existing code does something that the PRD now describes differently. | The retro phase records the code as it is. A normal phase after it changes the code. |
+| A folder with code appears in no `Existing code` decision. | The first checkpoint reports it. Add it with `/hsdd-spec touch {root}: ...`, as in step 3. |
+| You started the tree some time ago, and it already has phase plans. | This section does not apply. Code written beside an existing tree is found by `/hsdd-checkpoint`, and after launch by `/hsdd-intake sweep`. |
+
+The rules are in the [v0.17 specification](../spec/hsdd-spec-v0_17.md).
 
 ### A knowledge base beside the tree
 
@@ -2850,6 +3115,25 @@ Upgrades are additive: reinstall the skills, and nothing already written is
 rewritten. Each release's entry in the [changelog](../CHANGELOG.md) has the
 full list of changes. The notes below say what changes for a project in
 flight, newest release first.
+
+### From 0.16.0 to 0.17.0
+
+Reinstall the thirteen skills. No existing document is rewritten, and a
+project that already has a tree sees no change. The release is for a new
+project that starts its tree when a little code is already merged. Its
+first prompt says so, and three things follow:
+
+- `hsdd-spec` writes a `**Tree start:**` line into `hsdd/conventions.md`,
+  and an `Existing code` decision into the root and into every node that
+  owns some of that code.
+- `hsdd-phase-plan` opens the first plan of such a leaf-parent with one
+  retro phase that records what the code already does.
+- `hsdd-checkpoint` counts those retro phases as done and leaves them out
+  of the velocity.
+
+[Starting a tree when some code already exists](#starting-a-tree-when-some-code-already-exists)
+has the steps and the prompts. The
+[v0.17 specification](../spec/hsdd-spec-v0_17.md) has the rules.
 
 ### From 0.15.1 to 0.15.2
 
