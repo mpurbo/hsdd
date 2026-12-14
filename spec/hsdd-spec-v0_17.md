@@ -321,7 +321,10 @@ hsdd/verify/{phase-id}.verification.md from hsdd/templates/verification.md.
 If that template is missing, copy it first from the templates/ directory of
 the hsdd-config skill, without changing it.
 Commands to run: the phase's Gate. Observed: run it now, dated, and open
-with "Retroactive: written for code at {repo}@{sha}, the tree start".
+with "Retroactive: written for code at {repo}@{sha}, the tree start". Say
+whether the phase's paths changed since that commit (git diff), and list
+each Scope item that no test of the gate checks as read in the code, not
+tested.
 Outstanding and Learnings per the template. Sign-off: {agent} for {person}
 (delegated), tier gate-only. Run the commands; do not invent an
 observation. If a gate fails, write no doc for that phase and report its
@@ -331,6 +334,11 @@ output.
 `{person}` is the person who asked for the tree. The sign-off is delegated
 (v0.10.2 §10.2), so the next checkpoint lists it for that person to ratify.
 The person may sign instead.
+
+The doc says whether the code changed since the tree start, because the
+gate is run on the main line as it is now. It also lists what the Scope
+records and no test checks: a gate that passes seldom covers every
+sentence of a Scope that was written after the code.
 
 The doc is evidence from a run, never a statement that the code was merged.
 A merge shows that the code was reviewed. It does not show that the code
@@ -493,11 +501,16 @@ Each is open to the owner's review.
 
 The whole suite passes.
 
-### 10.2 Trial
+### 10.2 Trials
 
-One trial with a fresh agent on a synthetic repository: a root run with the
-tree start stated in the prompt, the first plan of a leaf-parent that owns
-existing code, and the prompt of §4.4. The record is under `review/`.
+Three trials on a synthetic repository, each by a fresh agent that was
+given only the prompt an owner would type: a root run with the tree start
+stated in the prompt, followed by the contracts; the first plan of a
+leaf-parent that owns existing code; and the prompt of §4.4. All three
+wrote what chapters 3 and 4 state. Their readings changed thirteen texts
+of this release before it was closed, and those changes were not tried
+again. The record, with what the agents wrote, is
+`review/2026-12-14-v0_17-tree-start/`.
 
 ### 10.3 Live acceptance
 

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "products-api.schema.json",
+  "title": "products-api@v1",
+  "$defs": {
+    "product": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "priceCents"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "priceCents": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "response200": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/product"
+      }
+    },
+    "response401": {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code"
+          ],
+          "properties": {
+            "code": {
+              "const": "invalid_token"
+            }
+          }
+        }
+      }
+    }
+  }
+}

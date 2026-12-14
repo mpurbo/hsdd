@@ -46,6 +46,9 @@ const PROMPT = [
   "Commands to run: the phase's Gate. Observed: run it now, dated, and open",
 ];
 const PROMPT_END = [
+  "whether the phase's paths changed since that commit (git diff), and list",
+  "each Scope item that no test of the gate checks as read in the code, not",
+  "tested.",
   "(delegated), tier gate-only. Run the commands; do not invent an",
   "observation. If a gate fails, write no doc for that phase and report its",
   "output.",

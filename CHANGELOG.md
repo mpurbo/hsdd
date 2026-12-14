@@ -34,20 +34,25 @@ is written only when a root spec is first written.
 - **The `Existing code` decision.** A node that owns some of that code has
   a decision with this title. In a parent it maps each existing path to one
   child, or to `no node` with a reason. In a leaf-parent it names the
-  paths, the merge requests, what the code does and which command runs its
-  tests. The decomposition itself is unchanged: no child is shaped to fit a
-  path.
+  paths, the merge requests, what the code does, what its interfaces answer
+  today and which command runs its tests. The decomposition itself is
+  unchanged: no child is shaped to fit a path.
 - **A retro phase in a first plan.** `hsdd-phase-plan` opens the first plan
   of a leaf-parent that has the decision with one retro phase. Its Scope
   states only what the code does at the tree start, its Produces and
-  Consumes are `none`, its Gate runs on the code as it stands, and its
-  review tier is `gate-only`. The ordering policy, the task limit and the
-  sizing floor do not apply to it. The first phase after it that touches an
-  interface adds the contract replay and produces the contract.
+  Consumes are `none`, its Gate is an exact command that runs on the code
+  as it stands, and its review tier is `gate-only`. The ordering policy,
+  the task limit and the sizing floor do not apply to it. For each
+  contract, the first later phase whose real output the fixtures are
+  replayed against adds the contract replay and produces the contract.
 - **The verification prompt.** `hsdd-phase-plan` states one prompt that
   writes the retroactive verification doc of every such phase from a run of
-  its gate, with a delegated sign-off. A phase whose gate fails gets no doc
-  and is rewritten as an ordinary phase.
+  its gate, with a delegated sign-off. The doc says whether the code changed
+  since the tree start and which Scope items no test checks. A phase whose
+  gate fails gets no doc and is rewritten as an ordinary phase.
+- **Three trials** on a synthetic repository, one per step, are recorded in
+  `review/2026-12-14-v0_17-tree-start/` with what the agents wrote and the
+  readings that changed the texts.
 - **The user's guide** has the section "Starting a tree when some code
   already exists", with the steps and the prompts, under "Outside the
   loop".

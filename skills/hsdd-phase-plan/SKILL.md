@@ -640,7 +640,10 @@ hsdd/verify/{phase-id}.verification.md from hsdd/templates/verification.md.
 If that template is missing, copy it first from the templates/ directory of
 the hsdd-config skill, without changing it.
 Commands to run: the phase's Gate. Observed: run it now, dated, and open
-with "Retroactive: written for code at {repo}@{sha}, the tree start".
+with "Retroactive: written for code at {repo}@{sha}, the tree start". Say
+whether the phase's paths changed since that commit (git diff), and list
+each Scope item that no test of the gate checks as read in the code, not
+tested.
 Outstanding and Learnings per the template. Sign-off: {agent} for {person}
 (delegated), tier gate-only. Run the commands; do not invent an
 observation. If a gate fails, write no doc for that phase and report its

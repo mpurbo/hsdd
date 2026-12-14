@@ -1,0 +1,24 @@
+{
+  "case": "unknown-token",
+  "given": {
+    "session": "none"
+  },
+  "request": {
+    "method": "GET",
+    "path": "/api/products",
+    "headers": {
+      "authorization": "Bearer not-a-token"
+    }
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "invalid_token"
+      }
+    }
+  },
+  "guarantees": [
+    "G2"
+  ]
+}

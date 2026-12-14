@@ -1,0 +1,33 @@
+{
+  "case": "unknown-user",
+  "given": {
+    "users": [
+      {
+        "username": "dewi",
+        "password": "rahasia"
+      }
+    ]
+  },
+  "request": {
+    "method": "POST",
+    "path": "/api/login",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "username": "nobody",
+      "password": "rahasia"
+    }
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "invalid_credentials"
+      }
+    }
+  },
+  "guarantees": [
+    "G2"
+  ]
+}

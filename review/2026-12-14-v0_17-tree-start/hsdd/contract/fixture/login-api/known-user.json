@@ -1,0 +1,31 @@
+{
+  "case": "known-user",
+  "given": {
+    "users": [
+      {
+        "username": "dewi",
+        "password": "rahasia"
+      }
+    ]
+  },
+  "request": {
+    "method": "POST",
+    "path": "/api/login",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "username": "dewi",
+      "password": "rahasia"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "token": "3f6c1a52-8d0e-4c5b-9a57-2f1b6f0c9e11"
+    }
+  },
+  "guarantees": [
+    "G1"
+  ]
+}
