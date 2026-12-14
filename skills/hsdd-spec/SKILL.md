@@ -229,7 +229,85 @@ intermediate internal node (a "feature") rather than forcing a fixed tier.
    tree.) At deeper levels, refresh it
    only for genuinely new conventions (layout, naming, protocol); contracts
    are indexed by the generated `hsdd/contract/INDEX.md`, never listed
-   here.
+   here. When the tree starts with some code, the seeded file also takes
+   the `**Tree start:**` line (next section).
+
+## A Tree That Starts With Some Code
+
+This section applies in one case only: the root spec is being written for
+the first time, and the input says that the repository already holds code
+that stays. The input is the person's prompt, or an owner fact of an
+unattended run. Never infer the case from the files you find, and add no
+question about it. It is meant for a small share of the work. A system that
+runs in production, or one whose shape should decide the tree, is adopted
+with `hsdd-adopt`.
+
+**The decomposition is unchanged.** Run steps 1 to 6 from the sources. The
+existing code does not choose the axis or the nodes. Map it after the
+children are chosen, and never create, merge or split a child so that a
+path fits it.
+
+**The tree start.** When you seed `hsdd/conventions.md` (step 8), write
+this line and this paragraph under `## Phase design`, after the paragraph
+on the ordering policy:
+
+```markdown
+**Tree start:** shop@4f2a9c1
+
+The repository held code at this commit when the tree was first written.
+Each node that owns some of that code names it in a decision titled
+`Existing code`. The first plan of such a leaf-parent opens with one retro
+phase that records it.
+```
+
+`{repo}` is the name of the implementation repository. `{sha}` is the
+commit that the person names. When the person names none, it is the head
+of the repository's main line now: read it with `git rev-parse`, at least
+seven characters, never typed from memory. Under the standalone-spec-repo
+profile the line names one `{repo}@{sha}` for each implementation
+repository that holds existing code, separated by commas. The line is
+written once and never moved.
+
+**The `Existing code` entry.** A node that owns existing code carries one
+entry in `## Decisions`, titled `Existing code`, with the next free number
+of its node. A node that owns none has no entry.
+
+In a parent, the root included, the entry maps each existing path to the
+child that owns it:
+
+```markdown
+- **D2: Existing code.** At the tree start (`shop@4f2a9c1`):
+  - `services/auth/`: shop.backend.auth.
+  - `web/src/login/`: shop.web.
+  - `ci/`, `README.md`: no node. They belong to the repository, not to a
+    capability.
+```
+
+- Every path that holds code at the tree start appears once: with one
+  child, or with `no node` and a reason.
+- A path is as fine as the split needs. When two children share a
+  directory, name its files.
+- A parent further down maps only the paths that its parent's entry gave
+  it.
+
+In a leaf-parent, the entry names the paths, the merge requests or commits
+that brought them, and in one or two sentences what the code does and
+which command runs its tests:
+
+```markdown
+- **D1: Existing code.** At the tree start (`shop@4f2a9c1`),
+  `services/auth/` holds this node's code (MR !12, MR !15). It answers
+  `POST /api/login` with a session token and stores sessions in memory. It
+  has unit tests, run by `npm test -w services/auth`.
+```
+
+The entry states what exists and nothing else. What the sources ask beyond
+it goes in the Overview, as for any node. What an existing interface
+answers today (a status, a field, an error code) is a fact for
+`hsdd-contract`: name it in your report.
+
+`hsdd-phase-plan` reads the leaf-parent's entry and opens the node's first
+plan with one retro phase. This skill plans no phase.
 
 ## Promotion Mode (an as-built node gets its first change)
 
@@ -767,6 +845,10 @@ its words, whatever separator the project's prose rules put between them.
 - [ ] `## Sources` is the last section of the root, and each source names
       the ids it defines.
 - [ ] `conventions.md` exists/updated at the root.
+- [ ] A tree that starts with some code: the conventions carry the
+      `**Tree start:**` line, every path that holds code at that commit is
+      mapped once in the root's `Existing code` entry, to one child or to
+      `no node` with a reason, and no child was shaped to fit a path.
 - [ ] The decomposition axis at each level matches ownership stated by the
       human, not assumed — no node is owned by two teams.
 - [ ] Every child node has its own `hsdd/spec/{child-id}.md` file.
@@ -809,4 +891,5 @@ its words, whatever separator the project's prose rules put between them.
 | "Auth end-to-end is one coherent capability" | Coherent for whom? If backend and frontend are different owners, the node has two owners and no isolation. Split at the ownership boundary; the capability comes back as a node pair joined by a contract. |
 | "The axis is defensible either way, I'll pick a safe default" | Defensible-either-way is the definition of a decomposition-changing unknown. A flag at the bottom of a finished-looking tree does not get read. Ask and stop. |
 | "The spec captures everything important from the RFC" | The spec is a summary; summaries thin at every level. Downstream skills read only the spec's closure — if the RFC is not in Sources, its details are unreachable, not just unmentioned. |
+| "Some code exists, so the tree should follow its folders" | The tree follows the sources and the owners. The existing code is mapped onto the children afterwards, in the `Existing code` entry. A tree that must fit its code is an adoption. |
 | "I'll reference OQ-B3; the reader will know what I mean" | An ID with no definition home is a phantom — ungreppable, unresolvable, unbudgetable. Mint it in the owning spec first, then cite it. |

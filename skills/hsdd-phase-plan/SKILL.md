@@ -70,7 +70,10 @@ ordering policy (below).
    ordering policy (Phase Ordering, below) and the sizing rule. Reference
    contracts by id (`hsdd-contract` owns the bodies).
    Open the `## Phase Plan` section with the phase summary table (one row
-   per phase), then the detailed phase sections.
+   per phase), then the detailed phase sections. When
+   `hsdd/conventions.md` has a line that starts with `**Tree start:**` and
+   the node spec has a decision titled `Existing code`, the plan opens with
+   one retro phase (A Retro Phase in a First Plan, below).
 4. **Draw the phase dependency graph** as a Mermaid flowchart, showing
    parallel lanes and cross-node dependencies, under the heading
    `### Phase dependency graph`, after the last phase section.
@@ -189,6 +192,10 @@ line after the summary table.
 Whatever the policy, a phase that produces a contract comes before any
 phase that consumes it, and the plan's first line after the summary table
 names the policy it followed.
+
+**A retro phase at the tree start stands outside the policy.** The policy
+runs over the phases that are not retro, and its "first phase" is the first
+phase after the retro phase (A Retro Phase in a First Plan, below).
 
 **A plan of one phase.** The policies above describe a plan of two or more
 phases. A plan may have one phase: an integration node often does. That
@@ -511,7 +518,9 @@ to an existing plan. Rules:
   claim it staled: one retro phase per node per record, never one per
   commit, review tier gate-only unless the prompt says otherwise, and the
   limit of one Phase Equivalent does not apply, since it records work
-  already done (spec v0.13 §6.1). Never plan one on an as-built node.
+  already done (spec v0.13 §6.1). Never plan one on an as-built node. A
+  fourth origin, the tree start, belongs to a first plan and not to append
+  mode (next section).
 - A phase appended for a change request follows Change Requests above.
 - Append mode appends summary-table rows, phase sections, graph nodes, a
   pending-governance block and `- **Sources:**` entries. It does not edit
@@ -543,6 +552,93 @@ to an existing plan. Rules:
     that limit may gain a Scope item, and its Size estimate is raised. If
     the phase then needs more tasks than the limit allows, stop and say so;
     the phase is split by an append.
+
+## A Retro Phase in a First Plan
+
+This section applies when both hold: `hsdd/conventions.md` has a line that
+starts with `**Tree start:**`, and the node spec has a decision titled
+`Existing code`. The node then owns code that was written before the tree
+(`hsdd-spec`, "A Tree That Starts With Some Code"). Without the line or
+without the entry, plan the node as any other.
+
+Read the code under the entry's paths as it stands at the tree start
+(`git show {sha}:{path}`, or the working tree when those paths have not
+changed since), and the merge requests or commits that the entry names.
+Plan **one** retro phase for it, however many merge requests there are. It
+is the node's first phase:
+
+```markdown
+### shop.backend.auth.1: Login endpoint as merged (retro)
+
+- **Consumes:** none
+- **Produces:** none
+- **Scope:**
+  - Record the `POST /api/login` handler, which answers a session token for a known user and 401 otherwise (MR !12).
+  - Record the in-memory session store and its unit tests (MR !15).
+  - This phase records the code at `shop@4f2a9c1`, the tree start (D1).
+- **Size estimate:** ~9 files (~520 lines)
+- **Gate:** `npm test -w services/auth`
+- **Verification:** A known user receives a session token from `POST /api/login`, and an unknown user receives 401.
+- **Review tier:** gate-only
+- **Dependencies:** none
+```
+
+- **Name.** It ends with `(retro)`.
+- **Scope.** One item per deliverable that the code already has, with its
+  merge request or its sha at the end. The last item names the tree start
+  and the `Existing code` entry. Plan nothing that the code does not do.
+- **Verification.** The behaviour as the code has it at the tree start.
+- **Produces and Consumes.** Both `none`. No code at the tree start replays
+  fixtures that were written after it. The first phase after the retro
+  phase that touches the interface adds the contract replay, closes any
+  difference between the code and the contract, and names the contract in
+  its Produces.
+- **Gate.** A command that runs on the code as it stands at the tree start:
+  its tests, or a build when it has no tests. `node default` only when the
+  plan's default gate is such a command.
+- **Review tier.** `gate-only`, unless the prompt names another.
+- **Size estimate.** The files and lines that exist, with no task count.
+  The limit of one Phase Equivalent does not apply to a retro phase.
+
+**The phases after it.**
+
+- What the retro phase records is not planned again. A phase that extends
+  or changes the existing code says so in its Scope and names the retro
+  phase in its Dependencies.
+- The ordering policy and the sizing floor run over the phases that are not
+  retro. A retro phase is never a merge partner.
+- Code that a source contradicts is recorded as it is, and a later phase
+  changes it. The retro phase never states the behaviour that the source
+  asks for.
+
+**Code with no command to run.** When no command runs on the existing code
+(no test and no build), plan no retro phase. The `Existing code` entry
+stays as the record, and the first phase of the plan puts that code under
+the node's gate as its first Scope item.
+
+**The verification doc.** Planning writes no file under `hsdd/verify/`,
+and no phase context is ever written for a retro phase: the code exists.
+The phase is done when its verification doc is signed on the main line, as
+every phase is. That doc comes from one run of the gate, never from the
+fact that the code was merged. State this prompt in your report, with
+`{repo}@{sha}` filled in, for the person to run once the plan is
+reconciled and on the main line:
+
+```text
+For each phase named "(retro)" whose Scope cites the tree start, write
+hsdd/verify/{phase-id}.verification.md from hsdd/templates/verification.md.
+Commands to run: the phase's Gate. Observed: run it now, dated, and open
+with "Retroactive: written for code at {repo}@{sha}, the tree start".
+Outstanding and Learnings per the template. Sign-off: {agent} for {person}
+(delegated), tier gate-only. Run the commands; do not invent an
+observation. If a gate fails, write no doc for that phase and report its
+output.
+```
+
+**When the gate fails.** The phase gets no doc. Append mode then rewrites
+it in place as an unshipped phase, without `(retro)` in its name: its Scope
+keeps what the code does and plans the fix, and the rules of an ordinary
+phase apply to it again.
 
 ## Phase Dependency Graph
 
@@ -668,6 +764,12 @@ When your arguments contain `--unattended {step}`, you run as step
       when only the pre-v0.10 `FP ordering:` bullet is present).
 - [ ] Every producing phase's Gate includes the contract replay for each
       contract it produces.
+- [ ] A retro phase at the tree start: one per node, the first phase,
+      named `(retro)`, Produces and Consumes `none`, a Gate that runs on
+      the code as it stands, a Scope that plans nothing the code does not
+      do, and the verification prompt stated in the report. The items above
+      on phase 1, on the phases between the first and the last, and on the
+      sizing floor read the phase after it as the first.
 - [ ] In append mode: no existing id changed, no shipped or dropped phase edited,
       numbering continued from the highest existing id, the node header
       untouched, the floor run over the appended phases only.
@@ -692,4 +794,6 @@ When your arguments contain `--unattended {step}`, you run as step
 | "'Per the request's Screen' is enough; the request is in Sources" | The context carries the Scope, never the source. A pointer arrives as its own words. Write the rows, the copy and the values into the line. |
 | "The new version belongs in the node header; I'll add it while I'm here" | Append mode edits the plan, not the header. The `confirm` entry carries the version, and reconcile writes the header and every copy above it, once. |
 | "I'll write the verification doc now while the phase is fresh" | Planning cannot know the implementation. The doc is written at apply by an OpenSpec task; the plan carries only the one-line intent. |
+| "The code is merged, so the retro phase needs no gate run" | A merge shows that the code was reviewed. It does not show that the code does what the Verification line now says. The doc comes from one run of the gate. |
+| "The existing endpoint already matches the contract; the retro phase can produce it" | Nothing at the tree start replays fixtures that were written later. The phase after it adds the replay and produces the contract. |
 | "The dependency is obvious, no need for an OQ id" | An unnamed contingency can't be tracked, tailed, or resolved. Name the OQ or stop and have the owning spec mint it. |

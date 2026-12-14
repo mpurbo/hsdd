@@ -177,8 +177,13 @@ be standing in produces a progress report that undercounts the project.
      actually completes versus what plans and the prior progress report
      claim; contract-surface drift in both directions (code behavior the
      contract does not promise, contract promises the code abandoned);
-     scope creep (code with no phase). Read every sweep record of
-     each implementation repository. After launch, among the commits
+     scope creep (code with no phase). When `hsdd/conventions.md` has a
+     line that starts with `**Tree start:**`, the tree started with some
+     code (spec v0.17): a path that the root's `Existing code` decision
+     marks `no node` is not code with no phase, and a path that held code
+     at that commit and that no `Existing code` decision names is a
+     finding whose step is a Touch on the root through `hsdd-spec`. Read
+     every sweep record of each implementation repository. After launch, among the commits
      reachable from the head of the repository's own main branch, as the
      record's `**Repository:**` line names it, side branches included, a
      commit that is a merge, is governance-only, names a phase id, is cited
@@ -433,7 +438,11 @@ Required sections, in order:
 - **Velocity** — observed rate per lane, then the calibrated rate with its
   caveats stated (early phases are light; review, not generation, is the
   bottleneck; no scaling assumptions beyond current staffing). Calibration
-  here supersedes any earlier estimation document.
+  here supersedes any earlier estimation document. A retro phase whose
+  Scope cites the tree start (spec v0.17) counts as done once its doc is on
+  the main line, and it is counted among the phases planned and done, but
+  it is left out of the observed and the calibrated rate: its work was done
+  before the tree. Say how many phases were left out.
 - **Blockers** — ranked by urgency: what each blocks, and its repair.
 - **Findings register** — every defect found, with severity
   (High/Medium/Low) and area. Consumed by the loop rule above.
@@ -619,6 +628,9 @@ writes live under `hsdd/management/`, plus `hsdd/summary/` through
       without the key are routed to `hsdd-contract`; a grandfathered
       contract whose artifact now exists is a discharge finding routed to
       reconcile; the remaining count reported with the previous count.
+- [ ] Under a `**Tree start:**` line: retro phases that cite the tree
+      start are counted done and left out of the velocity, with their
+      number stated; a path marked `no node` raised no finding.
 - [ ] Post-launch code with no phase and no sweep row is one backfill
       finding per repository whose plan step is a sweep over the unswept
       range; a backfill carried two reports escalates.
