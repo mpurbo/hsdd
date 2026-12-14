@@ -41,6 +41,8 @@ const UPGRADE = between(GUIDE, "\n### From 0.16.0 to 0.17.0\n", "\n### From 0.15
 const PROMPT = [
   'For each phase named "(retro)" whose Scope cites the tree start, write',
   "hsdd/verify/{phase-id}.verification.md from hsdd/templates/verification.md.",
+  "If that template is missing, copy it first from the templates/ directory of",
+  "the hsdd-config skill, without changing it.",
   "Commands to run: the phase's Gate. Observed: run it now, dated, and open",
 ];
 const PROMPT_END = [
@@ -79,12 +81,16 @@ test("hsdd-spec keeps the decomposition and maps the code afterwards (3.3, 3.4)"
     "The existing code does not choose the axis or the nodes.",
     "never create, merge or split a child so that a path fits it",
     "- **D2: Existing code.** At the tree start (`shop@4f2a9c1`):",
-    "Every path that holds code at the tree start appears once: with one child, or with `no node` and a reason.",
+    "Every path that the tree start commit tracks appears once: with one child, or with `no node` and a reason.",
+    "A path maps to the child whose responsibility covers it, whatever the folder is called.",
+    "A `no node` path (a workspace list, a CI script) may be edited by a phase of any node whose work needs it.",
     "- **D1: Existing code.** At the tree start (`shop@4f2a9c1`),",
-    "The entry states what exists and nothing else.",
+    "- **Answers today:** the login handler answers 200 with `{ token }`, and 401 with `{ message }`.",
+    "The entry states what exists today and nothing else.",
+    "the last path segment of its `origin` remote, or the name of its directory when it has no remote",
     "This skill plans no phase.",
   ]) has(START, s);
-  has(between(SPEC_SKILL, "\n## Quality Gates\n", "\n## Anti-Rationalization\n"), "every path that holds code at that commit is mapped once in the root's `Existing code` entry");
+  has(between(SPEC_SKILL, "\n## Quality Gates\n", "\n## Anti-Rationalization\n"), "every path that the commit tracks is mapped once in the root's `Existing code` entry");
   has(between(SPEC_SKILL, "\n## Anti-Rationalization\n", null), "A tree that must fit its code is an adoption.");
 });
 
@@ -98,7 +104,10 @@ test("hsdd-phase-plan opens the first plan with one retro phase (4.1, 4.2)", () 
     "- **Produces:** none",
     "Plan nothing that the code does not do.",
     "**Produces and Consumes.** Both `none`.",
-    "A command that runs on the code as it stands at the tree start",
+    "The plan's `confirm` entry names the producer, which replaces the provisional phase id of the contract.",
+    "The exact command that runs on the code as it stands at the tree start",
+    "Never `node default`: the default gate grows as the plan is built, and the retro phase is checked against what existed.",
+    "A phase that only declares a route or a type is not that phase.",
     "The limit of one Phase Equivalent does not apply to a retro phase.",
   ]) has(RETRO, s);
   has(between(PLAN_SKILL, "\n## Process\n", "\n## Governance Freeze"), "the plan opens with one retro phase (A Retro Phase in a First Plan, below)");
@@ -116,7 +125,7 @@ test("the phases after the retro phase follow the policy, and it does not (4.3)"
   has(between(PLAN_SKILL, "\n## Phase Ordering (a named policy)\n", "\n## Writing for the Reader\n"), "**A retro phase at the tree start stands outside the policy.**");
   const checklist = between(PLAN_SKILL, "\n## Phase Design Checklist\n", "\n## Anti-Rationalization\n");
   has(checklist, "The items above on phase 1, on the phases between the first and the last, and on the sizing floor read the phase after it as the first.");
-  has(checklist, "A retro phase at the tree start: one per node, the first phase, named `(retro)`, Produces and Consumes `none`");
+  has(checklist, "A retro phase at the tree start: one per node, the first phase, named `(retro)`, Produces and Consumes `none`, a Gate that is an exact command");
 });
 
 test("the verification prompt is one text in the specification, the skill and the guide (4.4, 4.5)", () => {

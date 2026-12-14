@@ -180,9 +180,10 @@ be standing in produces a progress report that undercounts the project.
      scope creep (code with no phase). When `hsdd/conventions.md` has a
      line that starts with `**Tree start:**`, the tree started with some
      code (spec v0.17): a path that the root's `Existing code` decision
-     marks `no node` is not code with no phase, and a path that held code
-     at that commit and that no `Existing code` decision names is a
-     finding whose step is a Touch on the root through `hsdd-spec`. Read
+     marks `no node` is not code with no phase, and a path that the
+     commit tracks, outside the source documents, and that no `Existing
+     code` decision names is a finding whose step is a Touch on the root
+     through `hsdd-spec`. Read
      every sweep record of each implementation repository. After launch, among the commits
      reachable from the head of the repository's own main branch, as the
      record's `**Repository:**` line names it, side branches included, a

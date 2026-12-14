@@ -2273,7 +2273,7 @@ then record three things.
 | What is recorded | Where | What it says |
 |------------------|-------|--------------|
 | The tree start | one line in `hsdd/conventions.md` | The commit that the repository was at when you started the tree. Everything in that commit is the existing code. |
-| An `Existing code` decision | the `## Decisions` section of the root, and of every node that owns some of the code | In the root: which node owns which folder. In a leaf-parent: which folders and merge requests belong to the node, and what the code does. |
+| An `Existing code` decision | the `## Decisions` section of the root, and of every node that owns some of the code | In the root: which node owns which folder. In a leaf-parent: which folders and merge requests belong to the node, what the code does, and what its interfaces answer today. |
 | A retro phase | the first phase of each leaf-parent that owns some of the code | What the existing code already does. |
 
 A **retro phase** is a phase that records code that already exists. Its
@@ -2365,7 +2365,7 @@ Then open the root spec, `hsdd/spec/shop.md`, and read the decision titled
 
 ```markdown
 - **D2: Existing code.** At the tree start (`shop@4f2a9c1`):
-  - `services/auth/`: shop.backend.auth.
+  - `services/auth/`: shop.backend.
   - `web/src/login/`: shop.web.
   - `ci/`, `README.md`: no node. They belong to the repository, not to a
     capability.
@@ -2373,17 +2373,38 @@ Then open the root spec, `hsdd/spec/shop.md`, and read the decision titled
 
 Check that every folder is listed once, and that each one is under the
 node that should own it. `no node` is correct for files that belong to the
-repository as a whole. If a folder is under the wrong node, correct it now,
-before the phase plans are written:
-
-```text
-/hsdd-spec touch shop: in the Existing code decision, web/src/login/
-belongs to shop.web.login, not to shop.web.
-```
+repository as a whole. Any phase may still change such a file when its work
+needs it, for example to add a package to a workspace list.
 
 Each node that owns some of the code has its own `Existing code` decision.
-In a leaf-parent it names the folders and the merge requests, and it says
-what the code does and which command runs its tests.
+A node that has children says which child owns which folder: here
+`shop.backend` gives `services/auth/` to `shop.backend.auth`. A leaf-parent
+names its folders and merge requests. It says what the code does, what its
+interfaces answer today, and which command runs its tests:
+
+```markdown
+- **D1: Existing code.** At the tree start (`shop@4f2a9c1`),
+  `services/auth/` holds this node's code (MR !12, MR !15). It checks a
+  username and a password and stores sessions in memory, with no expiry.
+  - **Answers today:** the login handler answers 200 with `{ token }`, and
+    401 with `{ message }`.
+  - **Tests:** `npm test -w services/auth`.
+```
+
+Read the "Answers today" line with care. The contract is written from your
+PRD, and it may ask for something else: here the PRD wants an error code in
+the 401 answer. That is not a mistake in the tree. A normal phase changes
+the code to match the contract.
+
+If a folder is under the wrong node, correct it now, before the phase plans
+are written. The folder is named in the parent and in the node itself, so
+correct both. This example moves `ci/` from `no node` to the backend:
+
+```text
+/hsdd-spec touch shop: in the Existing code decision, ci/ belongs to
+shop.backend. It holds the backend's test script.
+/hsdd-spec touch shop.backend: add ci/ to its Existing code decision.
+```
 
 #### Step 4: Plan the phases
 
@@ -2444,6 +2465,8 @@ its report, with your commit filled in:
 ```text
 For each phase named "(retro)" whose Scope cites the tree start, write
 hsdd/verify/{phase-id}.verification.md from hsdd/templates/verification.md.
+If that template is missing, copy it first from the templates/ directory of
+the hsdd-config skill, without changing it.
 Commands to run: the phase's Gate. Observed: run it now, dated, and open
 with "Retroactive: written for code at shop@4f2a9c1, the tree start".
 Outstanding and Learnings per the template. Sign-off: Claude for Dewi

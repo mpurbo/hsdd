@@ -563,7 +563,8 @@ without the entry, plan the node as any other.
 
 Read the code under the entry's paths as it stands at the tree start
 (`git show {sha}:{path}`, or the working tree when those paths have not
-changed since), and the merge requests or commits that the entry names.
+changed since), the merge requests or commits that the entry names, and
+what the entry says the code answers today.
 Plan **one** retro phase for it, however many merge requests there are. It
 is the node's first phase:
 
@@ -589,24 +590,33 @@ is the node's first phase:
   and the `Existing code` entry. Plan nothing that the code does not do.
 - **Verification.** The behaviour as the code has it at the tree start.
 - **Produces and Consumes.** Both `none`. No code at the tree start replays
-  fixtures that were written after it. The first phase after the retro
-  phase that touches the interface adds the contract replay, closes any
-  difference between the code and the contract, and names the contract in
-  its Produces.
-- **Gate.** A command that runs on the code as it stands at the tree start:
-  its tests, or a build when it has no tests. `node default` only when the
-  plan's default gate is such a command.
+  fixtures that were written after it. For each contract that the node
+  produces, a later phase is the producer: the first phase whose real
+  output the fixtures of that contract are replayed against. It adds the
+  contract replay, closes any difference between the code and the
+  contract, and names the contract in its Produces. A phase that only
+  declares a route or a type is not that phase. The plan's `confirm` entry
+  names the producer, which replaces the provisional phase id of the
+  contract.
+- **Gate.** The exact command that runs on the code as it stands at the
+  tree start: its tests, or a build when it has no tests. Never
+  `node default`: the default gate grows as the plan is built, and the
+  retro phase is checked against what existed.
 - **Review tier.** `gate-only`, unless the prompt names another.
 - **Size estimate.** The files and lines that exist, with no task count.
-  The limit of one Phase Equivalent does not apply to a retro phase.
+  The limit of one Phase Equivalent does not apply to a retro phase. Its
+  Size cell in the summary table reads `~{n} loc`.
 
 **The phases after it.**
 
 - What the retro phase records is not planned again. A phase that extends
   or changes the existing code says so in its Scope and names the retro
-  phase in its Dependencies.
+  phase in its Dependencies. A phase that only follows a form that the
+  existing code set does not depend on it.
 - The ordering policy and the sizing floor run over the phases that are not
-  retro. A retro phase is never a merge partner.
+  retro. A retro phase is never a merge partner. The line that names the
+  ordering policy says which phase is outside it: "Ordering policy:
+  interfaces-first, over the phases after shop.backend.auth.1."
 - Code that a source contradicts is recorded as it is, and a later phase
   changes it. The retro phase never states the behaviour that the source
   asks for.
@@ -627,6 +637,8 @@ reconciled and on the main line:
 ```text
 For each phase named "(retro)" whose Scope cites the tree start, write
 hsdd/verify/{phase-id}.verification.md from hsdd/templates/verification.md.
+If that template is missing, copy it first from the templates/ directory of
+the hsdd-config skill, without changing it.
 Commands to run: the phase's Gate. Observed: run it now, dated, and open
 with "Retroactive: written for code at {repo}@{sha}, the tree start".
 Outstanding and Learnings per the template. Sign-off: {agent} for {person}
@@ -765,8 +777,8 @@ When your arguments contain `--unattended {step}`, you run as step
 - [ ] Every producing phase's Gate includes the contract replay for each
       contract it produces.
 - [ ] A retro phase at the tree start: one per node, the first phase,
-      named `(retro)`, Produces and Consumes `none`, a Gate that runs on
-      the code as it stands, a Scope that plans nothing the code does not
+      named `(retro)`, Produces and Consumes `none`, a Gate that is an exact
+      command and runs on the code as it stands, a Scope that plans nothing the code does not
       do, and the verification prompt stated in the report. The items above
       on phase 1, on the phases between the first and the last, and on the
       sizing floor read the phase after it as the first.

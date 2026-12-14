@@ -260,8 +260,9 @@ Each node that owns some of that code names it in a decision titled
 phase that records it.
 ```
 
-`{repo}` is the name of the implementation repository. `{sha}` is the
-commit that the person names. When the person names none, it is the head
+`{repo}` is the name of the implementation repository: the last path
+segment of its `origin` remote, or the name of its directory when it has no
+remote. `{sha}` is the commit that the person names. When the person names none, it is the head
 of the repository's main line now: read it with `git rev-parse`, at least
 seven characters, never typed from memory. Under the standalone-spec-repo
 profile the line names one `{repo}@{sha}` for each implementation
@@ -277,34 +278,43 @@ child that owns it:
 
 ```markdown
 - **D2: Existing code.** At the tree start (`shop@4f2a9c1`):
-  - `services/auth/`: shop.backend.auth.
+  - `services/auth/`: shop.backend.
   - `web/src/login/`: shop.web.
   - `ci/`, `README.md`: no node. They belong to the repository, not to a
     capability.
 ```
 
-- Every path that holds code at the tree start appears once: with one
-  child, or with `no node` and a reason.
+- Every path that the tree start commit tracks appears once: with one
+  child, or with `no node` and a reason. The source documents that
+  `## Sources` lists need no row.
+- A path maps to the child whose responsibility covers it, whatever the
+  folder is called. The names in these examples are examples.
 - A path is as fine as the split needs. When two children share a
   directory, name its files.
-- A parent further down maps only the paths that its parent's entry gave
-  it.
+- A `no node` path (a workspace list, a CI script) may be edited by a phase
+  of any node whose work needs it. The phase names the path in its Scope.
+- The child is a direct child. A parent further down maps only the paths
+  that its parent's entry gave it, to its own children.
 
-In a leaf-parent, the entry names the paths, the merge requests or commits
-that brought them, and in one or two sentences what the code does and
-which command runs its tests:
+In a leaf-parent, the entry names the paths and the merge requests or
+commits that brought them. It says in one or two sentences what the code
+does, then what each existing interface answers today, then which command
+runs its tests, or "It has no tests.":
 
 ```markdown
 - **D1: Existing code.** At the tree start (`shop@4f2a9c1`),
-  `services/auth/` holds this node's code (MR !12, MR !15). It answers
-  `POST /api/login` with a session token and stores sessions in memory. It
-  has unit tests, run by `npm test -w services/auth`.
+  `services/auth/` holds this node's code (MR !12, MR !15). It checks a
+  username and a password and stores sessions in memory, with no expiry.
+  - **Answers today:** the login handler answers 200 with `{ token }`, and
+    401 with `{ message }`.
+  - **Tests:** `npm test -w services/auth`.
 ```
 
-The entry states what exists and nothing else. What the sources ask beyond
-it goes in the Overview, as for any node. What an existing interface
-answers today (a status, a field, an error code) is a fact for
-`hsdd-contract`: name it in your report.
+The entry states what exists today and nothing else. It is the one place
+where the tree says what the existing code answers, so `hsdd-contract` and
+`hsdd-phase-plan` read it. It is not a contract: the contract states what
+the interface must answer, from the sources, and a phase closes the
+difference. What the sources ask goes in the Overview, as for any node.
 
 `hsdd-phase-plan` reads the leaf-parent's entry and opens the node's first
 plan with one retro phase. This skill plans no phase.
@@ -846,8 +856,8 @@ its words, whatever separator the project's prose rules put between them.
       the ids it defines.
 - [ ] `conventions.md` exists/updated at the root.
 - [ ] A tree that starts with some code: the conventions carry the
-      `**Tree start:**` line, every path that holds code at that commit is
-      mapped once in the root's `Existing code` entry, to one child or to
+      `**Tree start:**` line, every path that the commit tracks is mapped
+      once in the root's `Existing code` entry, to one child or to
       `no node` with a reason, and no child was shaped to fit a path.
 - [ ] The decomposition axis at each level matches ownership stated by the
       human, not assumed — no node is owned by two teams.

@@ -151,8 +151,9 @@ file (v0.10.0 §14.2). The bundled template is unchanged and holds neither:
 a seeded file that carried the words would read as a tree that has a start.
 A skill finds the case by a line that starts with `**Tree start:**`.
 
-- `{repo}` is the name of the implementation repository, as a sweep record's
-  `**Repository:**` line names it.
+- `{repo}` is the name of the implementation repository: the last path
+  segment of its `origin` remote, or the name of its directory when it has
+  no remote.
 - `{sha}` is the commit that the person names. When the person names none,
   it is the head of the repository's main line when the root is written,
   read with `git rev-parse` and never typed from memory. At least seven
@@ -175,34 +176,46 @@ the child that owns it:
 
 ```markdown
 - **D2: Existing code.** At the tree start (`shop@4f2a9c1`):
-  - `services/auth/`: shop.backend.auth.
+  - `services/auth/`: shop.backend.
   - `web/src/login/`: shop.web.
   - `ci/`, `README.md`: no node. They belong to the repository, not to a
     capability.
 ```
 
-- Every path that holds code at the tree start appears once: with one
-  child, or with `no node` and a reason.
+- Every path that the tree start commit tracks appears once: with one
+  child, or with `no node` and a reason. The source documents that
+  `## Sources` lists need no row.
+- A path maps to the child whose responsibility covers it, whatever the
+  folder is called.
 - A path is as fine as the split needs. When two children share a
   directory, the entry names its files.
-- A parent further down maps only the paths that its own entry or its
-  parent's entry gave it.
+- A `no node` path (a workspace list, a CI script) may be edited by a phase
+  of any node whose work needs it. The phase names the path in its Scope.
+- The child is a direct child. A parent further down maps only the paths
+  that its parent's entry gave it, to its own children.
 
-**In a leaf-parent,** the entry names the paths, the merge requests or
-commits that brought them, and in one or two sentences what the code does:
+**In a leaf-parent,** the entry names the paths and the merge requests or
+commits that brought them. It says in one or two sentences what the code
+does, then what each existing interface answers today, then which command
+runs its tests, or "It has no tests.":
 
 ```markdown
 - **D1: Existing code.** At the tree start (`shop@4f2a9c1`),
-  `services/auth/` holds this node's code (MR !12, MR !15). It answers
-  `POST /api/login` with a session token and stores sessions in memory. It
-  has unit tests, run by `npm test -w services/auth`.
+  `services/auth/` holds this node's code (MR !12, MR !15). It checks a
+  username and a password and stores sessions in memory, with no expiry.
+  - **Answers today:** the login handler answers 200 with `{ token }`, and
+    401 with `{ message }`.
+  - **Tests:** `npm test -w services/auth`.
 ```
 
-The entry states what exists and nothing else. What the sources ask beyond
-it is in the Overview and the phases, as for any node. What an existing
-interface answers today (a status, a field, an error code) is a fact for
-`hsdd-contract`, named in the skill's report as v0.14.0 §4.4 has it for any such
-fact.
+The entry states what exists today and nothing else. It is the one place
+where the tree says what the existing code answers, so `hsdd-contract` and
+`hsdd-phase-plan` read it. This limits v0.14.0 §4.4, which keeps what an
+interface answers out of a node decision: that rule is about what the
+interface must answer, which the contract states from the sources. What the
+code answers today is an observation, and a phase closes the difference
+(§4.2). What the sources ask is in the Overview and the phases, as for any
+node.
 
 A node that owns no existing code has no entry.
 
@@ -256,16 +269,21 @@ names. It is the node's first phase.
 - **Produces and Consumes.** Both `none`. A contract is produced by the
   phase whose real output its fixtures are replayed against (v0.14.0
   §6.5), and no code at the tree start replays fixtures that were written
-  after it. The first phase after the retro phase that touches the
-  interface adds the replay, closes any difference between the code and the
-  contract, and produces the contract.
-- **Gate.** A command that runs on the code as it stands at the tree start:
-  its tests, or a build when it has no tests. `node default` when the
-  plan's default gate is such a command.
+  after it. For each contract that the node produces, a later phase is the
+  producer: the first phase whose real output the fixtures of that contract
+  are replayed against. It adds the replay, closes any difference between
+  the code and the contract, and produces the contract. A phase that only
+  declares a route or a type is not that phase. The plan's `confirm` entry
+  names the producer, which replaces the provisional phase id that
+  `hsdd-contract` wrote (v0.10.0 §3.1 and §8.2).
+- **Gate.** The exact command that runs on the code as it stands at the
+  tree start: its tests, or a build when it has no tests. Never
+  `node default`: the default gate grows as the plan is built, and the
+  retro phase is checked against what existed.
 - **Review tier.** `gate-only`, unless the prompt names another.
 - **Size estimate.** The files and lines that exist. It names no task
   count: the ceiling of v0.10.0 §7.2 does not apply to a retro phase
-  (v0.13.1 §6.1).
+  (v0.13.1 §6.1). Its Size cell in the summary table reads `~{n} loc`.
 
 No phase context is written for the phase, and `hsdd-config` is never
 switched to it: the code exists.
@@ -278,10 +296,12 @@ the node's gate as its first Scope item.
 ### 4.3 The phases after it
 
 - The ordering policy (v0.10.0 §7.4) runs over the phases that are not
-  retro. Its "first phase" is the first phase after the retro phase.
+  retro. Its "first phase" is the first phase after the retro phase, and
+  the line that names the policy says which phase is outside it.
 - What the retro phase records is not planned again. A phase that extends
   or changes the existing code says so in its Scope and names the retro
-  phase in its Dependencies.
+  phase in its Dependencies. A phase that only follows a form that the
+  existing code set does not depend on it.
 - A retro phase is never a merge partner under the sizing floor.
 - Code that a source contradicts is recorded as it is, and a later phase
   changes it. The retro phase never states the behaviour that the source
@@ -298,6 +318,8 @@ in its report:
 ```text
 For each phase named "(retro)" whose Scope cites the tree start, write
 hsdd/verify/{phase-id}.verification.md from hsdd/templates/verification.md.
+If that template is missing, copy it first from the templates/ directory of
+the hsdd-config skill, without changing it.
 Commands to run: the phase's Gate. Observed: run it now, dated, and open
 with "Retroactive: written for code at {repo}@{sha}, the tree start".
 Outstanding and Learnings per the template. Sign-off: {agent} for {person}
@@ -335,9 +357,9 @@ apply to it again.
   the work was done before the tree and no agent run or review sitting is
   behind it. The Velocity section says how many phases were left out.
 - **Code vs plan.** A path that the root's `Existing code` entry marks
-  `no node` is not code with no phase. A path at the tree start that no
-  entry names is a finding, and its step is a Touch on the root through
-  `hsdd-spec`.
+  `no node` is not code with no phase. A path that the tree start commit
+  tracks, outside the source documents, and that no entry names is a
+  finding, and its step is a Touch on the root through `hsdd-spec`.
 
 The delegated sign-offs of the retro docs join the one finding of v0.10.2
 §10.2, like any other.
@@ -434,7 +456,7 @@ Each is open to the owner's review.
 
 | Item | Why not now |
 |------|-------------|
-| A rule of `hsdd-contract` that takes the shape of a contract from existing code where the sources are silent. | The owner fact or the prompt can say it today, and the phase after the retro phase closes any difference. One project should show how often it matters. |
+| A rule of `hsdd-contract` that takes the shape of a contract from existing code where the sources are silent. | The owner fact or the prompt can say it today, the leaf-parent's entry says what the code answers, and the phase after the retro phase closes any difference. In the trial of §10.2 the agent took the field names from the code unprompted. One project should show how often it matters. |
 | Adding a tree start to a tree that already has plans. | That is code written beside a tree, which the checkpoint, the sweep and adoption already answer. |
 | A script that classifies planned phases against the code and writes the docs. | It is the new skill that the owner declined. |
 | The reading aids marking a retro phase. | `hsdd-summary` reads the phase as any phase, and counts it as shipped when its doc exists. |
