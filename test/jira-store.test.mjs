@@ -1,0 +1,164 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, chmodSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  CONFIG_PATH, DEFAULTS, readConfig, writeConfig, emptySidecar, readSidecar, writeSidecar,
+  credentialsPath, readCredentials, writeCredentials, normalizeBaseUrl, resolveConnection,
+} from "../skills/hsdd-jira/scripts/lib/store.mjs";
+
+const tmp = () => mkdtempSync(join(tmpdir(), "jira-store-"));
+const cfg = { baseUrl: "https://a.atlassian.net", project: "PAY" };
+const creds = { baseUrl: "https://a.atlassian.net", email: "f@x.com", token: "ftok" };
+
+test("env beats config beats credentials for the base URL", () => {
+  const c = { project: "PAY", baseUrl: "https://cfg.example.com" };
+  const k = { ...creds, baseUrl: "https://file.example.com" };
+  const withEnv = resolveConnection(c, { ...k, token: "t" }, { JIRA_BASE_URL: "https://env.example.com", JIRA_API_TOKEN: "e" });
+  assert.equal(withEnv.conn.baseUrl, "https://env.example.com");
+  const noEnv = resolveConnection(c, { ...k, baseUrl: "https://cfg.example.com" }, {});
+  assert.equal(noEnv.conn.baseUrl, "https://cfg.example.com");
+  const fromFile = resolveConnection({ project: "PAY" }, creds, {});
+  assert.equal(fromFile.conn.baseUrl, "https://a.atlassian.net");
+});
+
+test("env email and token beat the credentials file", () => {
+  const r = resolveConnection(cfg, creds, { JIRA_EMAIL: "e@x.com", JIRA_API_TOKEN: "etok" });
+  assert.deepEqual(r.conn, { baseUrl: cfg.baseUrl, project: "PAY", email: "e@x.com", token: "etok", tokenFrom: "env" });
+  const f = resolveConnection(cfg, creds, {});
+  assert.equal(f.conn.tokenFrom, "file");
+  assert.equal(f.conn.token, "ftok");
+});
+
+test("an empty env value counts as unset", () => {
+  const r = resolveConnection(cfg, creds, { JIRA_BASE_URL: "", JIRA_EMAIL: "", JIRA_API_TOKEN: "" });
+  assert.equal(r.conn.email, "f@x.com");
+  assert.equal(r.conn.tokenFrom, "file");
+});
+
+test("missing lists exactly what is absent, in order", () => {
+  assert.deepEqual(resolveConnection({}, null, {}), { missing: ["baseUrl", "project", "email", "token"] });
+  assert.deepEqual(resolveConnection(cfg, null, {}), { missing: ["email", "token"] });
+  assert.deepEqual(resolveConnection({ baseUrl: cfg.baseUrl }, null, { JIRA_EMAIL: "e", JIRA_API_TOKEN: "t" }), { missing: ["project"] });
+});
+
+test("http on a non-loopback host is base-url-invalid", () => {
+  const r = resolveConnection({ project: "P", baseUrl: "http://example.com" }, null, { JIRA_EMAIL: "e", JIRA_API_TOKEN: "t" });
+  assert.equal(r.error.code, "base-url-invalid");
+});
+
+test("normalizeBaseUrl", () => {
+  assert.equal(normalizeBaseUrl("http://127.0.0.1:8080/"), "http://127.0.0.1:8080");
+  assert.equal(normalizeBaseUrl("  https://a.atlassian.net//  "), "https://a.atlassian.net");
+  assert.equal(normalizeBaseUrl("http://[::1]:9/"), "http://[::1]:9");
+  assert.equal(normalizeBaseUrl("http://localhost"), "http://localhost");
+  assert.equal(normalizeBaseUrl("http://example.com"), null);
+  assert.equal(normalizeBaseUrl("ftp://localhost"), null);
+  assert.equal(normalizeBaseUrl("not a url"), null);
+});
+
+test("a stored token does not go to another host", () => {
+  const r = resolveConnection({ project: "PAY", baseUrl: "https://evil.example.com" }, creds, {});
+  assert.equal(r.error.code, "credentials-host-mismatch");
+  assert.match(r.error.message, /a\.atlassian\.net/);
+  assert.match(r.error.message, /evil\.example\.com/);
+});
+
+test("a token from the environment is exempt from the host rule", () => {
+  const r = resolveConnection({ project: "PAY", baseUrl: "https://other.example.com" }, creds, { JIRA_API_TOKEN: "etok" });
+  assert.equal(r.conn.tokenFrom, "env");
+  assert.equal(r.conn.baseUrl, "https://other.example.com");
+});
+
+test("a trailing slash does not change the host", () => {
+  const r = resolveConnection({ project: "PAY", baseUrl: "https://a.atlassian.net/" }, creds, {});
+  assert.equal(r.conn.baseUrl, "https://a.atlassian.net");
+});
+
+test("readConfig: missing file gives the defaults", () => {
+  const { config } = readConfig(tmp());
+  assert.deepEqual(config, DEFAULTS);
+  config.labels.push("x");
+  assert.deepEqual(readConfig(tmp()).config.labels, []);
+});
+
+test("readConfig: unknown key, non-object and bad JSON are config-invalid", () => {
+  const root = tmp();
+  mkdirSync(join(root, "hsdd/jira"), { recursive: true });
+  const put = (s) => writeFileSync(join(root, CONFIG_PATH), s);
+  put('{"foo": 1}');
+  const r = readConfig(root);
+  assert.equal(r.error.code, "config-invalid");
+  assert.match(r.error.message, /foo/);
+  put("[]");
+  assert.equal(readConfig(root).error.code, "config-invalid");
+  put("{nope");
+  assert.equal(readConfig(root).error.code, "config-invalid");
+  put('{"extraFields": {"epic": {}, "task": {}}}');
+  assert.match(readConfig(root).error.message, /task/);
+});
+
+test("readConfig merges the file over the defaults", () => {
+  const root = tmp();
+  mkdirSync(join(root, "hsdd/jira"), { recursive: true });
+  writeFileSync(join(root, CONFIG_PATH), '{"project":"PAY","storyType":"Task","extraFields":{"story":{"a":1}}}');
+  const { config } = readConfig(root);
+  assert.equal(config.project, "PAY");
+  assert.equal(config.storyType, "Task");
+  assert.equal(config.epicType, "Epic");
+  assert.deepEqual(config.extraFields, { epic: {}, story: { a: 1 } });
+});
+
+test("writeConfig keeps labels and extraFields and reports changed keys", () => {
+  const root = tmp();
+  mkdirSync(join(root, "hsdd/jira"), { recursive: true });
+  const body = { baseUrl: "https://old.example.com", project: "PAY", labels: ["x"], extraFields: { epic: { f: 1 } } };
+  writeFileSync(join(root, CONFIG_PATH), JSON.stringify(body));
+  assert.deepEqual(writeConfig(root, { baseUrl: "https://new.example.com", project: "PAY" }), ["baseUrl"]);
+  const after = JSON.parse(readFileSync(join(root, CONFIG_PATH), "utf8"));
+  assert.deepEqual(after.labels, ["x"]);
+  assert.deepEqual(after.extraFields, { epic: { f: 1 } });
+  assert.equal(after.baseUrl, "https://new.example.com");
+  const before = readFileSync(join(root, CONFIG_PATH), "utf8");
+  assert.deepEqual(writeConfig(root, { baseUrl: "https://new.example.com", project: "PAY" }), []);
+  assert.equal(readFileSync(join(root, CONFIG_PATH), "utf8"), before);
+});
+
+test("writeConfig creates the file when missing", () => {
+  const root = tmp();
+  assert.deepEqual(writeConfig(root, cfg), ["baseUrl", "project"]);
+  assert.equal(readConfig(root).config.project, "PAY");
+});
+
+test("sidecar: missing is empty; write round-trips and leaves no temp file", () => {
+  const root = tmp();
+  assert.deepEqual(readSidecar(root), emptySidecar());
+  const s = { ...emptySidecar(), baseUrl: "https://a.atlassian.net", project: "PAY", links: [{ from: "a.1", to: "a.2" }] };
+  writeSidecar(root, s);
+  assert.deepEqual(readSidecar(root), s);
+  assert.deepEqual(readdirSync(join(root, "hsdd/jira")), ["tickets.json"]);
+  const text = readFileSync(join(root, "hsdd/jira/tickets.json"), "utf8");
+  assert.ok(text.endsWith("}\n"));
+  assert.ok(text.includes('\n  "version": 1'));
+});
+
+test("credentialsPath honours XDG_CONFIG_HOME, else HOME/.config", () => {
+  assert.equal(credentialsPath({ HOME: "/h" }), "/h/.config/hsdd/jira-credentials.json");
+  assert.equal(credentialsPath({ HOME: "/h", XDG_CONFIG_HOME: "/x" }), "/x/hsdd/jira-credentials.json");
+});
+
+test("credentials: absent is null; write sets modes 600 and 700, also over an existing file", () => {
+  const home = tmp();
+  const env = { HOME: home };
+  assert.equal(readCredentials(env), null);
+  writeCredentials(env, creds);
+  assert.deepEqual(readCredentials(env), creds);
+  const path = credentialsPath(env);
+  assert.equal(statSync(path).mode & 0o777, 0o600);
+  assert.equal(statSync(join(home, ".config/hsdd")).mode & 0o777, 0o700);
+  chmodSync(path, 0o644);
+  writeCredentials(env, { ...creds, token: "new" });
+  assert.equal(statSync(path).mode & 0o777, 0o600);
+  assert.equal(readCredentials(env).token, "new");
+});
