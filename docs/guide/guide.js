@@ -241,7 +241,7 @@ const SKILLS = [
     ["hsdd-checkpoint", "Run the weekly evidence pass across the spec repo and every implementation repo.", "/hsdd-checkpoint full checkpoint before Monday's sync. Repos: ~/git/acme-be, ~/git/acme-fe."],
     ["hsdd-milestone", "Generate the stakeholder milestone document once a campaign is phase-planned; re-baseline it when dates move.", "/hsdd-milestone generate the milestone document."],
     ["hsdd-summary", "Render the offline reading aids: the plan page and the checkpoint page.", "/hsdd-summary render the plan page."],
-    ["hsdd-jira", "Publish the open phases to JIRA Cloud by script: one Epic, one Story per phase, a Blocks link for each dependency and the phase's context file as an attachment. You see the plan first, and nothing is written before your yes.", "/hsdd-jira publish the open phases to JIRA."],
+    ["hsdd-jira", "Publish the open phases to JIRA Cloud by script: one Epic, one Story per phase, a Blocks link for each dependency, and the phase's context file as an attachment when the file exists. You see the plan first, and nothing is written before your yes.", "/hsdd-jira publish the open phases to JIRA."],
   ]],
   ["Automate", [
     ["hsdd-auto", "Run the planning chain unattended: one fresh subagent per skill invocation, every step gated and committed, every decision recorded for one review sitting.", "/hsdd-auto plan the whole tree without asking me, and record the decisions."],

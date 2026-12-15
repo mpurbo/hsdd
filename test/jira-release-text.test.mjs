@@ -8,6 +8,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { main, parseArgs } from "../skills/hsdd-jira/scripts/jira.mjs";
+import { credentialsPath } from "../skills/hsdd-jira/scripts/lib/store.mjs";
+import { createApi } from "../skills/hsdd-jira/scripts/lib/api.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => (existsSync(join(ROOT, p)) ? readFileSync(join(ROOT, p), "utf8") : "");
@@ -90,7 +92,7 @@ test("the guide's chapter explains how it works, then the four cases, then the p
   assert.deepEqual([...CHAPTER.matchAll(/^### (.+)$/gm)].map((m) => m[1]), [
     "How it works",
     "The first publish",
-    "Publishing again after the plan changed",
+    "Publishing again after the phase plan changed",
     "A second Epic",
     "When the script stops",
     "Behind a proxy",
@@ -103,7 +105,7 @@ test("the guide's chapter explains how it works, then the four cases, then the p
 });
 
 test("the guide says where the token goes, and that it never goes into the chat", () => {
-  const first = between(CHAPTER, "\n### The first publish\n", "\n### Publishing again after the plan changed\n");
+  const first = between(CHAPTER, "\n### The first publish\n", "\n### Publishing again after the phase plan changed\n");
   for (const s of [
     "Never paste the token into the chat.",
     "https://id.atlassian.com/manage-profile/security/api-tokens",
@@ -112,6 +114,56 @@ test("the guide says where the token goes, and that it never goes into the chat"
     "nothing was written; run apply with the same flags",
     "hsdd/jira/config.json",
   ]) has(first, s);
+});
+
+// What the guide says about the credentials file, the dialog, the terminal login and the link
+// direction, each against the code as it is.
+test("the guide says where the credentials file is, by the rule of the code", () => {
+  const first = between(CHAPTER, "\n### The first publish\n", "\n### Publishing again after the phase plan changed\n");
+  for (const s of [
+    "in the `.config/hsdd` directory of your home directory",
+    "under your user profile",
+    "`XDG_CONFIG_HOME`",
+    "it stops with `credentials-path` and writes nothing",
+    "On macOS and Linux, the file has mode 600",
+    "On Windows, the file relies on the protection of your user profile.",
+  ]) has(first, s);
+  assert.equal(credentialsPath({ HOME: "/home/dewi" }), "/home/dewi/.config/hsdd/jira-credentials.json");
+  assert.equal(credentialsPath({ USERPROFILE: "/profile/dewi" }, () => ""), "/profile/dewi/.config/hsdd/jira-credentials.json");
+  assert.equal(credentialsPath({ HOME: "/home/dewi", XDG_CONFIG_HOME: "/xdg" }), "/xdg/hsdd/jira-credentials.json");
+  assert.throws(() => credentialsPath({}, () => ""), (e) => e.code === "credentials-path");
+  assert.throws(() => credentialsPath({ XDG_CONFIG_HOME: "relative" }, () => "/home/dewi"), (e) => e.code === "credentials-path");
+  for (const text of [UPGRADE, ENTRY, specChapter(4, "The CLI")]) has(text, "`XDG_CONFIG_HOME`");
+  has(specChapter(4, "The CLI"), "`USERPROFILE`");
+});
+
+test("the guide's dialog, terminal login and links say what holds on every system", () => {
+  const first = between(CHAPTER, "\n### The first publish\n", "\n### Publishing again after the phase plan changed\n");
+  has(first, "On macOS, a small window opens");
+  has(first, "On Linux, the window shows only a field for the token");
+  has(first, "from the root of the repository that holds `hsdd/`");
+  has(between(CHAPTER, "\n### How it works\n", "\n### The first publish\n"), "The direction of the link has not yet been checked on a live site.");
+  has(between(CHAPTER, "## Publishing", "\n### How it works\n"), "In this chapter, a ticket is an Epic or a Story in JIRA.");
+  has(CHAPTER, "a second Story for the same phase");
+  assert.ok(!CHAPTER.includes("except when a stop tells you to"), "the sidecar's hand edits are named");
+  for (const line of CHAPTER.split("\n").filter((l) => l.includes("JIRA_API_TOKEN"))) {
+    assert.ok(line.includes("own terminal") && line.includes("never"), `JIRA_API_TOKEN is set in your own terminal: ${line}`);
+  }
+});
+
+test("the guide's --title and {summary} rules are the code's", async () => {
+  const second = between(CHAPTER, "\n### A second Epic\n", "\n### When the script stops\n");
+  has(second, "`--title` without `--epic new` is a usage error when a current Epic exists");
+  const stops = between(CHAPTER, "\n### When the script stops\n", "\n### Behind a proxy\n");
+  has(stops, 'A value that is exactly `"{summary}"` becomes the summary of the ticket.');
+  has(stops, "`{summary}` inside a longer text is sent as written.");
+  has(specChapter(4, "The CLI"), 'A value that is exactly the string `"{summary}"` becomes the issue\'s summary; `{summary}` inside a longer string is sent as written.');
+  let sent;
+  const client = { post: async (_path, body) => { sent = body.fields; return { key: "SHOP-1", id: "1" }; } };
+  await createApi(client, { project: "SHOP", linkType: "Blocks" })
+    .createIssue({ typeId: "1", summary: "Shop", description: {}, labels: [], extra: { a: "{summary}", b: "Epic {summary}" } });
+  assert.equal(sent.a, "Shop");
+  assert.equal(sent.b, "Epic {summary}");
 });
 
 test("the guide's other cases name the flags and the proxy setting", () => {
@@ -131,11 +183,18 @@ test("every code the guide's stop table names is a code of the script", () => {
   for (const c of [...between(skill, "## When the script stops", "## Never").matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1])) {
     assert.ok(named.includes(c), `the guide names ${c}, as the skill does`);
   }
+  for (const c of ["usage", "token", "missing-value", "write-failed", "http", "internal", "credentials-path"]) assert.ok(named.includes(c), c);
+  const row = (code) => table.split("\n").find((l) => l.startsWith(`| \`${code}\` |`)) ?? "";
+  for (const s of ["from every other Story", "a closed Story"]) has(row("duplicate-tickets"), s);
+  for (const s of ["done", "dropped", "retired", "retro"]) has(row("closed-phase-ticket"), s);
+  for (const s of ["a user name, a password, a query or a fragment", "loopback"]) has(row("base-url-invalid"), s);
+  has(row("config-invalid"), "the wrong type");
+  has(row("forbidden"), "JIRA's own text");
 });
 
 // ---------- the interactive guide ----------
 test("the interactive guide lists hsdd-jira and counts fourteen skills", () => {
-  for (const s of ["JIRA Cloud", "Epic", "Story"]) assert.ok(SKILL_MAP_ROW.includes(s), s);
+  for (const s of ["JIRA Cloud", "Epic", "Story", "when the file exists"]) assert.ok(SKILL_MAP_ROW.includes(s), s);
   assert.ok(between(GUIDE_JS, '  ["Run", [', "\n  ]],").includes('["hsdd-jira", '), "in the Run group");
   assert.ok(!/thirteen/i.test(GUIDE_JS), "no present count of thirteen is left");
   for (const s of ["The fourteen skills are enough for the vanilla method", "All fourteen skills, for Claude Code", 'title: "Fourteen skills, two ways in."']) {
@@ -149,6 +208,16 @@ test("the specification is v0.18.0, has its ten chapters and names the fourteent
   assert.deepEqual([...SPEC.matchAll(/^## (\d+)\. /gm)].map((m) => m[1]), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
   has(SPEC, "`hsdd-jira` is the fourteenth skill.");
   has(specChapter(6, "Edits to Existing Skills"), "No existing skill, command or script changes.");
+});
+
+test("the specification names every code an operator can meet, and the --title rule", () => {
+  const cli = specChapter(4, "The CLI");
+  for (const c of ["token", "missing-value", "credentials-path", "write-failed", "internal", "http", "usage"]) assert.ok(cli.includes(`\`${c}\``), c);
+  const reconcile = between(cli, "\n### 4.7 Reconcile\n", "\n### 4.8 ");
+  for (const s of ["retired", "retro", "`closed-phase-ticket`"]) has(reconcile.split("\n").find((l) => l.includes("closed-phase-ticket")) ?? "", s);
+  const title = specChapter(3, "What Is Published").split("\n").find((l) => l.startsWith("| `--title TEXT` |")) ?? "";
+  has(title, "a current Epic");
+  assert.ok(!/one line each/.test(SPEC), "the output of exit code 3 has several lines");
 });
 
 test("the specification's CLI table gives each command its flags, and the script agrees", async () => {
@@ -203,5 +272,7 @@ test("no added text holds an em dash or the banned phrase", () => {
     assert.ok(text.length > 0, `${name} is present`);
     assert.ok(!text.includes(EM_DASH), name);
     assert.ok(!/load-bearing/i.test(text), name);
+    for (const phrase of ["is set back", "catches up"]) assert.ok(!text.includes(phrase), `${name}: ${phrase}`);
   }
+  assert.ok(!/--epic KEY`[^.]*never edits it/.test(ENTRY), "the changelog does not say that --epic KEY never edits the Epic");
 });

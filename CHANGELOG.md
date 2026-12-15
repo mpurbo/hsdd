@@ -27,11 +27,16 @@ Specification: `spec/hsdd-spec-v0_18.md`. Design record:
 ### Upgrading from 0.17.0
 
 Reinstall the fourteen skills. No existing artifact is rewritten, and a
-project that never runs `hsdd-jira` sees no change. The first run copies
-the skill's scripts to `hsdd/scripts/jira/`. `login` writes the site and
-the project to `hsdd/jira/config.json`, and the first `apply` writes the
-sidecar `hsdd/jira/tickets.json`; commit both. The token is stored outside
-the repository, in `~/.config/hsdd/jira-credentials.json` with mode 600.
+project that never runs `hsdd-jira` sees no change. The first run copies the
+skill's scripts to `hsdd/scripts/jira/`. `login` writes the site and the
+project to `hsdd/jira/config.json`, and the first `apply` writes the sidecar
+`hsdd/jira/tickets.json`; commit both. The token is stored outside the
+repository, in the credentials file: `~/.config/hsdd/jira-credentials.json`
+on macOS and Linux, under the user profile on Windows, or under
+`XDG_CONFIG_HOME` when that variable is set. On macOS and Linux the file has
+mode 600; on Windows it relies on the protection of the user profile. When
+no home directory can be found, the script stops with `credentials-path` and
+writes nothing.
 
 ### Added
 
@@ -39,8 +44,9 @@ the repository, in `~/.config/hsdd/jira-credentials.json` with mode 600.
   skill maps the request to flags, runs `plan`, shows the plan as printed,
   and runs `apply` with the same flags only after the operator said yes in
   the same session. On exit code 3 it asks for the missing values and runs
-  the login. It never asks for the token, never edits the sidecar, and
-  never changes a spec to make a run pass.
+  the login. After any other stop or error it shows the message and waits,
+  and it runs no command again on its own. It never asks for the token,
+  never edits the sidecar, and never changes a spec to make a run pass.
 - **`jira.mjs login`** stores the connection. The token comes from a native
   dialog (`--dialog`, the route an agent uses), a hidden prompt on a
   terminal, or `JIRA_API_TOKEN`, and never from a flag. The token is
@@ -56,9 +62,11 @@ the repository, in `~/.config/hsdd/jira-credentials.json` with mode 600.
   find what an earlier run created, and the run stops with
   `create-unconfirmed` rather than create a ticket twice.
 - **One Epic per run.** With no flag, the current Epic; `--epic new` with a
-  `--title` starts a later campaign in its own Epic; `--epic KEY` uses an
-  existing Epic and never edits it; `--only` restricts the run to some
-  phases or nodes.
+  `--title` starts a later campaign in its own Epic; `--epic KEY` puts the
+  run's Stories under an existing Epic, and that run does not edit it;
+  `--only` restricts the run to some phases or nodes. `--title` names a new
+  Epic only, and it is a usage error when the run would use an existing
+  Epic. The script never edits an Epic that it did not create.
 - **Only open phases get a Story.** A done phase, a dropped phase, a phase
   of a retired node and a retro phase get none, and the plan says why.
 - **Tests**: the pure modules with data, the CLI against the fake, the

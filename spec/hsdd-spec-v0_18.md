@@ -128,9 +128,9 @@ state of a phase is read in this order:
 
 Done and dropped mean exactly what `hsdd-seal`'s scanner means by them, and
 a test holds the two readers to the same answers on the same fixtures. A
-done or dropped phase that has a ticket is the warning
-`closed-phase-ticket` and is left alone: closing a ticket is the
-operator's act in JIRA.
+phase in any of the first four states (retired, dropped, done, retro) that
+has a ticket in the sidecar is the warning `closed-phase-ticket` and is
+left alone: closing a ticket is the operator's act in JIRA.
 
 A retro phase records code that already exists (v0.10.0 §11.8, v0.17.0
 chapter 4), and `hsdd-phase-plan` writes no phase context for it. Its one
@@ -147,7 +147,8 @@ An item of a phase record that the extractor could not parse never stops a
 run. Each one is the warning `unparsed`, which names the file, the line and
 the effect: a field left out of the description, a review tier left out,
 the dependencies not linked, or the phase not published. The fix belongs to
-`hsdd-phase-plan`, and the next run catches up.
+`hsdd-phase-plan`, and the next run after the fix publishes what it can
+then read.
 
 ### 3.3 The Epic
 
@@ -159,7 +160,7 @@ ticket goes under it.
 | none | the current Epic of the sidecar; when the sidecar has none, a new one |
 | `--epic new` | a new one, which becomes the current Epic |
 | `--epic KEY` | the existing Epic `KEY`, which becomes the current Epic and is never edited by this run |
-| `--title TEXT` | the summary of a new Epic; the default is the root node's name. A usage error with `--epic KEY`. |
+| `--title TEXT` | the summary of a new Epic; the default is the root node's name. It names a new Epic only, so it is a usage error whenever the run would use an existing Epic: with `--epic KEY`, and with no `--epic` when the sidecar has a current Epic. |
 | `--only ID,ID` | restricts the run to these phases; a node id stands for every phase under it. An id that is neither a phase nor a node is a usage error. |
 
 A new Epic is created only when the run creates at least one Story.
@@ -295,8 +296,9 @@ passes `apply` exactly what it passed `plan`.
 | 3 | The connection is not configured. The output names each missing value. |
 
 The plan, the result of `apply` and the result of `login` go to stdout.
-Every diagnostic goes to stderr, one line each, as `error[code]: message`
-and `warning[code]: message`; a plan's warnings come before its text. With
+Every diagnostic goes to stderr, as `error[code]: message` or
+`warning[code]: message`; the output of exit code 3 adds one line for each
+missing value, and a plan's warnings come before its text. With
 `--json`, stdout carries exactly one JSON object, also on failure. On
 failure the object has `ok: false` and the code under `error`, with the
 `message`, or with the `missing` values for exit code 3; a run stopped by
@@ -309,13 +311,22 @@ output.
 hsdd/jira/config.json                    the repository's JIRA site and project; committed
 hsdd/jira/tickets.json                   the sidecar, written by apply; committed
 hsdd/scripts/jira/                       the copied scripts
-~/.config/hsdd/jira-credentials.json     base URL, email, token; mode 600
+{config}/hsdd/jira-credentials.json      base URL, email, token; mode 600
 ```
 
-The credentials file lies under `$XDG_CONFIG_HOME/hsdd/` when that
-variable is set. Its directory has mode 700, and the file is written with
-mode 600 and renamed into place, so the token is never in a file another
-user can read.
+`{config}` is `XDG_CONFIG_HOME` when that variable is set and not empty.
+Otherwise it is `.config` under the home directory, which is `HOME`, else
+`USERPROFILE`, else the home directory the operating system reports. So the
+file is `~/.config/hsdd/jira-credentials.json` on macOS and Linux, and under
+the user profile on Windows. A location that is not an absolute path,
+because no home directory is found, or the home directory or
+`XDG_CONFIG_HOME` is relative, is the error `credentials-path`: the CLI then
+reads no credentials file and writes none, since a relative path would put
+the token in whatever directory the command runs from. The directory has
+mode 700, and the file is written with mode 600 and renamed into place, so
+on macOS and Linux the token is never in a file another user can read. On
+Windows these modes do not restrict access, and the file relies on the
+protection of the user profile.
 
 `config.json` keys: `baseUrl`, `project`, and optionally `epicType`
 (default `Epic`), `storyType` (default `Story`), `linkType` (default
@@ -323,7 +334,8 @@ user can read.
 `extraFields`. An unknown key, or a value of the wrong type, is the error
 `config-invalid`. `extraFields` has the keys `epic` and `story`, each a map
 of field id to JSON value merged into the create call of that kind of
-issue. A string value equal to `{summary}` becomes the issue's summary. A
+issue. A value that is exactly the string `"{summary}"` becomes the
+issue's summary; `{summary}` inside a longer string is sent as written. A
 field the CLI sets itself keeps the CLI's value.
 
 The sidecar holds `version: 1`, the base URL and the project, the Epics
@@ -337,10 +349,12 @@ ticket it found (§4.7); a run with nothing to do writes no file.
 ### 4.4 The connection
 
 The connection is configured when the base URL, the project, the email and
-the token are all known. The base URL comes from `JIRA_BASE_URL`, then
-`config.json`, then the credentials file. The email and the token come
-from `JIRA_EMAIL` and `JIRA_API_TOKEN`, then the credentials file. The
-project comes from `config.json` only.
+the token are all known. The path of the credentials file is resolved
+before the file is read (§4.3), so `credentials-path` comes before any
+other finding about the connection. The base URL comes from
+`JIRA_BASE_URL`, then `config.json`, then the credentials file. The email
+and the token come from `JIRA_EMAIL` and `JIRA_API_TOKEN`, then the
+credentials file. The project comes from `config.json` only.
 
 Two rules keep a committed `config.json` from sending the token elsewhere:
 
@@ -358,29 +372,35 @@ Two rules keep a committed `config.json` from sending the token elsewhere:
 
 `login` writes `baseUrl` and `project` to `hsdd/jira/config.json`, keeping
 every other key, and the base URL, the email and the token to the
-credentials file. Each of the first three values is its flag when one is
-given, otherwise the known value (the email only when it was stored for the
-same host). On a terminal without `--dialog`, an unknown value is asked
-for. With `--dialog`, or without a terminal, an unknown value is the error
-`missing-value`, which names its flag. A project key with a dash is refused
-as a ticket key.
+credentials file, which holds one site at a time. Before it asks for
+anything, `login` resolves the path of the credentials file and stops with
+`credentials-path` when it has none (§4.3). Each of the first three values
+is its flag when one is given, otherwise the known value (the email only
+when it was stored for the same host). On a terminal without `--dialog`, an
+unknown value is asked for. With `--dialog`, or without a terminal, an
+unknown value is the error `missing-value`, which names its flag. A project
+key with a dash is refused as a ticket key.
 
 The token is never a flag. It comes from one of three places:
 
 1. `--dialog`: a native dialog, `osascript` on macOS and `zenity` on Linux
    when `DISPLAY` or `WAYLAND_DISPLAY` is set; there is none on Windows. An
-   agent uses this route, so the CLI never prompts on a terminal. A closed
-   or empty dialog writes nothing and says so. When no dialog can open, the
-   error names the route through the operator's own terminal.
+   agent uses this route, so the CLI never prompts on a terminal. On
+   macOS the dialog shows the text "Paste the JIRA API token. It is stored
+   in your home directory, mode 600."; on Linux it shows a password field
+   only. A closed or empty dialog is the error `token`, writes nothing and
+   says so. When no dialog can open, the error `token` names the route
+   through the operator's own terminal.
 2. A terminal: a prompt whose input is not echoed.
-3. `JIRA_API_TOKEN`, when there is neither a dialog nor a terminal.
+3. `JIRA_API_TOKEN`, when there is neither a dialog nor a terminal. Without
+   it, the error is `token`.
 
-The token is trimmed, and a token that is empty after trimming counts as an
-empty dialog. Before writing anything, `login` reads `/myself` with the new
-values. A rejected token writes nothing and says that JIRA rejected the
-credentials. On success the output names the account's display name and
-each file it wrote. The token appears only in the `Authorization` header
-and in the credentials file.
+The token is trimmed, and a token that is empty after trimming is the error
+`token`, as for an empty dialog. Before writing anything, `login` reads
+`/myself` with the new values. A rejected token writes nothing and says that
+JIRA rejected the credentials. On success the output names the account's
+display name and each file it wrote. The token appears only in the
+`Authorization` header and in the credentials file.
 
 ### 4.6 `plan` and `apply`
 
@@ -391,7 +411,9 @@ Both run the same steps up to the first write:
    the error `no-tree`, and a sidecar that cannot be read is
    `sidecar-invalid`, both before any network call. A usage error of the
    flags (§3.3) also comes here.
-2. **Resolve the connection** (§4.4), or exit 3.
+2. **Resolve the connection** (§4.4): the path of the credentials file
+   first, which is `credentials-path` when there is none, then the four
+   values, or exit 3.
 3. **Preflight.** Read `/myself`, the project, the issue types by name and
    the link type by name. A project the account cannot see is the error
    `preflight`. So is a type or link name the project does not offer, and
@@ -424,10 +446,10 @@ Both run the same steps up to the first write:
 | A file on a phase's issue, named as §3.6 names it, that the sidecar lacks | recorded; it becomes the current attachment when it is the newest of the phase's files on the issue |
 | A Blocks link JIRA shows that the tree derives and the sidecar lacks | recorded |
 | A pending entry that neither the sidecar's keys nor the label search accounts for | stop `create-unconfirmed`, naming the summary |
-| Two tickets for one phase | stop `duplicate-tickets`, naming both |
+| Two or more Stories for one phase; the label search also finds a closed one | stop `duplicate-tickets`, naming each |
 | A sidecar key JIRA no longer has | stop `ticket-missing`. The operator restores the ticket or removes the entry. Nothing is recreated on the CLI's own judgment. |
 | A sidecar phase that is no longer in the tree | warning `orphan-ticket`, left alone |
-| A done or dropped phase with a ticket | warning `closed-phase-ticket`, left alone |
+| A phase that gets no Story (retired, dropped, done or retro) with a ticket in the sidecar | warning `closed-phase-ticket`, left alone |
 | `--epic KEY` that JIRA does not have, or that is not of the Epic type | stop `epic-invalid` |
 
 ### 4.8 The pending entry
@@ -462,6 +484,14 @@ supports it, since Node's built-in `fetch` may ignore `HTTPS_PROXY`. A
 failure of a write during `apply` ends the run with
 `error[apply-failed]`, exit 1, the phase and the call named, and the
 sidecar holding every key created so far.
+
+The other errors, each with exit 1, are `write-failed`, when `login`
+cannot write `config.json` or the credentials file, or `apply` cannot
+write the sidecar before its first call; `credentials-path` (§4.3);
+`missing-value` and `token` (§4.5); and `internal`, a fault of the CLI
+itself, with the message of the fault. A usage error is `usage`, with exit
+2, apart from a project key with a dash that `login` reads from its prompt
+or from `config.json`, which is `usage` with exit 1.
 
 ### 4.10 The output of `plan`
 
@@ -508,17 +538,23 @@ The slash command is `/hsdd-jira`. The skill:
    address up to and including `.atlassian.net`, the project is the key
    before the dash of a ticket, the email is the one of the operator's
    Atlassian account. It tells the operator to create an API token at
-   `https://id.atlassian.com/manage-profile/security/api-tokens`, then runs
-   the login with the longest timeout the client allows, since the
-   operator types the token into a dialog:
+   `https://id.atlassian.com/manage-profile/security/api-tokens`, says
+   that a dialog will ask for it and that it must not be pasted into the
+   chat, and waits until the operator says the token is created. Then it
+   runs the login with the longest timeout the client allows, since the
+   operator types the token into a dialog. It passes as flags only the
+   values the operator gave; `login` keeps the stored or configured value
+   of a flag that is left out:
 
    ```text
-   node hsdd/scripts/jira/jira.mjs login --dialog --base-url URL --project KEY --email ADDRESS
+   node hsdd/scripts/jira/jira.mjs login --dialog [--base-url URL] [--project KEY] [--email ADDRESS]
    ```
 
    When no dialog can open, the operator runs
    `node hsdd/scripts/jira/jira.mjs login` in their own terminal and says
-   when it is done. Then the skill runs `plan` again.
+   when it is done. Then the skill runs `plan` again. When the operator
+   asks to set up the connection again, for example after a rejected
+   token, the skill runs the same login and stops: no `plan`, no `apply`.
 3. **Shows the plan as printed** and asks for a go-ahead. This is a hard
    gate: `apply` runs only after the operator has seen this plan and said
    yes in this session.
@@ -535,8 +571,9 @@ passes one to a command, never writes one to a file, never reads the
 credentials file, never edits `tickets.json`, and never changes a spec to
 make a run pass. When a token appears in the chat anyway, it is not used
 and not repeated: the operator is told to revoke it and create a new one.
-Every stop the CLI reports is shown with the CLI's own message, and the
-skill waits; it never retries, fixes or explains away a stop.
+After any stop or error, the skill shows the CLI's message as printed and
+waits. It runs no command again on its own, and it never fixes or
+explains away a stop. Exit code 3 is the only output it acts on.
 
 ### 5.3 Files
 
@@ -546,7 +583,7 @@ skill waits; it never retries, fixes or explains away a stop.
 | `hsdd/scripts/jira/` | the first run, by copy | the scripts |
 | `hsdd/jira/config.json` | `login`; the operator may add the optional keys | the site, the project and the options of §4.3 |
 | `hsdd/jira/tickets.json` | `apply` | the sidecar |
-| `~/.config/hsdd/jira-credentials.json` | `login` | the base URL, the email and the token, outside the repository |
+| `{config}/hsdd/jira-credentials.json` (§4.3) | `login` | the base URL, the email and the token, outside the repository |
 
 ---
 
@@ -571,7 +608,7 @@ rewritten. v0.10.0 §15.1's table gains these rows:
 |--------|-------------------------------|---------------------------|
 | `hsdd-jira` and `hsdd/scripts/jira/` (chapters 4, 5) | Opt-in. A project that never runs it is unaffected. | `hsdd-jira` |
 | `hsdd/jira/config.json` and `hsdd/jira/tickets.json` (§4.3) | New files, written only by `login` and `apply`, read by no other skill. | `hsdd-jira` |
-| The credentials file (§4.3) | Outside the repository, in the operator's home directory. | `hsdd-jira` |
+| The credentials file (§4.3) | Outside the repository, under the operator's home directory or `XDG_CONFIG_HOME`. | `hsdd-jira` |
 
 ### 7.2 Artifact stability
 
@@ -629,9 +666,11 @@ read the work of each task.
   unless `HSDD_TEST_JIRA_PROJECT` is set. Its scenario also runs against
   the fake on every test run, so its own code is exercised.
 
-At commit `e254dc0`, the fifteen files `test/jira-*.test.mjs` held 247
-tests: 246 passed, and one, the live suite, was skipped. Without
-`HSDD_TEST_JIRA_PROJECT`, no test reaches beyond the loopback address.
+At commit `1dda1eb`, the fifteen files `test/jira-*.test.mjs` that test
+the code (all but `jira-release-text`, which tests this release's
+documents) held 255 tests: 254 passed, and one, the live suite, was
+skipped. Without `HSDD_TEST_JIRA_PROJECT`, no test reaches beyond the
+loopback address.
 
 The build and its reviews found these defects and unsafe rules, and each
 became a rule of this document:
@@ -646,6 +685,8 @@ became a rule of this document:
 | A credentials file that named no host let its token go to any host. | Such a file stops with `credentials-host-mismatch` (§4.4). |
 | `login` overwrote a `config.json` that did not parse, losing its keys. | `login` refuses with `config-invalid` and writes nothing. |
 | The Epic's description left out the root's name. | The About heading holds the name and the purpose (§3.3). |
+| With no home directory in the environment, the credentials file went to a relative path, inside the directory the command ran from. | The path is always absolute, or the run stops with `credentials-path` and writes nothing (§4.3). |
+| A `--title` given with no `--epic` while a current Epic existed was ignored. | It is a usage error (§3.3). |
 
 ### 8.2 What no test has shown yet
 
@@ -692,10 +733,10 @@ The owner has not commented on them; each is open to his correction.
 | The token is never a flag. | A flag lands in the shell history and in the agent's transcript. |
 | The Epic flags and the current-Epic rule (§3.3). | One Epic by default, as ruled; a later campaign is one flag away. |
 | `--only` selects phases, and a node id stands for its phases. | The ruling leaves other groupings to the prompt; this is the one the prompt needs. |
-| An unparsed item warns and never stops a run. | The fix belongs to `hsdd-phase-plan`, and the next run catches up. |
+| An unparsed item warns and never stops a run. | The fix belongs to `hsdd-phase-plan`, and the next run after the fix publishes what it can then read. |
 | The generic phase context is the fallback attachment. | A project on the `openspec` method has no derivative. |
 | A recorded attachment is never withdrawn. | A run from another branch or repository would otherwise turn the description back. |
-| The files live under `hsdd/jira/` and `~/.config/hsdd/`. | The site and the sidecar belong to the repository; the token does not. |
+| The files live under `hsdd/jira/` and under `.config/hsdd/` in the home directory. | The site and the sidecar belong to the repository; the token does not. |
 | Exit code 3 for a connection that is not configured. | It is the one output the skill acts on. |
 | JIRA Cloud only. | REST v3 with an email and an API token; Data Center and Server authenticate differently. |
 | A retro phase gets no ticket. | Its one remaining act is a gate run and a sign-off, which is not a ticket. |
@@ -706,6 +747,8 @@ The owner has not commented on them; each is open to his correction.
 | The pending entry is kept unless JIRA refused the create with a 4xx answer (build). | The same reason. |
 | Each command accepts only its own flags, and every diagnostic goes to stderr (build). | A flag that is silently ignored makes the operator believe it took effect. |
 | Only an issue of the Story type is adopted for a phase (build). | A Bug or a Task that happens to carry the label is not the phase's ticket. |
+| The credentials file is never read or written at a relative path; with no home directory the CLI stops with `credentials-path` (build). | A relative path would put the token inside whatever directory the command runs from, which may be a repository. |
+| `--title` with no `--epic` is a usage error when a current Epic exists (build). | The run would use the current Epic and ignore the title, and a flag that is silently ignored makes the operator believe it took effect. |
 
 ### 9.3 Deferred
 
@@ -750,8 +793,11 @@ directory) and the fake `test/helpers/jira-fake.mjs`:
   its CLI table against the script, every command line of the release
   text against the flags of its command, the README's count of fourteen
   skills, its table row, its workflow line and its documents list, the
-  changelog entry, the user's guide chapter and upgrade note, the
-  interactive guide's skill map and count, and the absence of an em dash;
+  changelog entry, the user's guide chapter and upgrade note, the guide's
+  table of codes against the skill's and the scripts', the guide's
+  statements about the credentials file, `--title` and `{summary}` against
+  the code, the interactive guide's skill map and count, and the absence of
+  an em dash;
 - `jira-live` is skipped without `HSDD_TEST_JIRA_PROJECT` and runs its
   scenario against the fake.
 
@@ -759,7 +805,7 @@ The whole suite passes.
 
 ### 10.2 Documentation
 
-`SKILL.md` has a body of at most 120 lines, with its triggers and its
+`SKILL.md` has a body of at most 135 lines, with its triggers and its
 do-not-use cases. The README's install line and table count fourteen
 skills, its workflow block has the line of §7.3, and its documents list
 names this document. The user's guide has the chapter "Publishing the
