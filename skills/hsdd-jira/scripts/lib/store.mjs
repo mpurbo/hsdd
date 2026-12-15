@@ -129,15 +129,20 @@ export function writeSidecar(root, sidecar) {
 
 // ---------- credentials ----------
 
-const present0 = (v) => (typeof v === "string" && v !== "" ? v : null);
+const nonEmpty = (v) => (typeof v === "string" && v !== "" ? v : null);
 
 // Always an absolute path, or an error with code "credentials-path": a relative
 // path would put the token inside whatever directory the operator runs from.
 // `homedir` is the operating system's home directory, injected by tests.
 export function credentialsPath(env, homedir = osHomedir) {
-  const home = present0(env.HOME) ?? present0(env.USERPROFILE) ?? present0(homedir());
-  const xdg = present0(env.XDG_CONFIG_HOME);
-  const base = xdg ?? (home === null ? null : join(home, ".config"));
+  const xdg = nonEmpty(env.XDG_CONFIG_HOME);
+  let base = xdg;
+  if (base === null) {
+    // A throwing os.homedir() is the same as no home.
+    const osHome = () => { try { return nonEmpty(homedir()); } catch { return null; } };
+    const home = nonEmpty(env.HOME) ?? nonEmpty(env.USERPROFILE) ?? osHome();
+    base = home === null ? null : join(home, ".config");
+  }
   if (base === null || !isAbsolute(base)) {
     throw Object.assign(
       new Error(

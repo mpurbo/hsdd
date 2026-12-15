@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { inTempHome } from "./helpers/jira-sandbox.mjs";
 import { join } from "node:path";
 import { main, parseArgs, USAGE } from "../skills/hsdd-jira/scripts/jira.mjs";
 import { readCredentials, credentialsPath } from "../skills/hsdd-jira/scripts/lib/store.mjs";
@@ -288,7 +289,7 @@ test("a write that throws is error[write-failed], exit 1, and does not escape ma
   assert.match(errors.join("\n"), /error\[write-failed\]/);
 });
 
-test("login with an unresolvable home is error[credentials-path], exit 1, and writes no file", async () => {
+test("login with an unresolvable home is error[credentials-path], exit 1, and writes no file", () => inTempHome(async ({ stray }) => {
   for (const extra of [[], ["--json"]]) {
     const { root, out, lines, errors } = rig();
     const code = await main([...baseFlags, "--dialog", ...extra], {
@@ -297,7 +298,18 @@ test("login with an unresolvable home is error[credentials-path], exit 1, and wr
     assert.equal(code, 1);
     assert.match(errors.join("\n"), /error\[credentials-path\]: .*HOME/);
     if (extra.length > 0) assert.equal(JSON.parse(lines.join("\n")).error, "credentials-path");
+    assert.deepEqual(stray(), []);
     assert.equal(existsSync(join(root, ".config")), false);
     assert.equal(existsSync(cfgPath(root)), false);
   }
-});
+}));
+
+test("login reports a credentials read that fails for another reason as internal, never error[undefined]", () => inTempHome(async ({ stray }) => {
+  const { root, out, errors } = rig();
+  const code = await main([...baseFlags, "--dialog"], {
+    root, env: {}, homedir: () => { throw new Error("boom"); }, out, fetch: myselfOk("D"), dialog: () => ({ token: "t" }),
+  });
+  assert.equal(code, 1);
+  assert.doesNotMatch(errors.join("\n"), /undefined/);
+  assert.deepEqual(stray(), []);
+}));

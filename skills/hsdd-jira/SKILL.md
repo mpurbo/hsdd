@@ -69,9 +69,9 @@ keeps the stored or configured value for a flag that is left out.
 Give the command the longest timeout the client allows, since the operator
 types into a dialog. When no dialog can open, the operator runs
 `node hsdd/scripts/jira/jira.mjs login` in their own terminal, where the
-token prompt is hidden, and says when it is done. After a login that began from exit code 3 during a
-publish, run `plan` again. After a setup the operator asked for by itself,
-stop.
+token prompt is hidden, and says when it is done. After a login that began
+from exit code 3 during a publish, run `plan` again. After a setup the
+operator asked for by itself, stop.
 
 ## Which Epic
 
@@ -82,7 +82,7 @@ One run uses one Epic. The first campaign of a tree needs no flag.
 | none | the current Epic of the sidecar; with none, a new one |
 | `--epic new` | a new one, which becomes the current Epic |
 | `--epic KEY` | the existing Epic `KEY`, which becomes current and is never edited |
-| `--title TEXT` | the summary of a new Epic; the default is the root node's name |
+| `--title TEXT` | the summary of a new Epic; the default is the root node's name. With a current Epic it needs `--epic new` |
 | `--only ID,ID` | only these phases; a node id stands for every phase under it |
 
 Two Epics are two runs, each with its own plan, go-ahead and apply. The
@@ -108,7 +108,7 @@ After any stop or error, show the message as printed and wait; run no command ag
 | `unreachable` | Checks the network; behind a proxy, sets `NODE_USE_ENV_PROXY=1`. |
 | `forbidden` | Gets the permission in the project that the account lacks; the message names it when JIRA does. |
 | `http` | Reads the status in the message; a 5xx is on JIRA's side and may pass, so they ask again later; a 4xx names what to correct. |
-| `usage` | Exit code 2: fixes the flag, `--only` id, `--title` with `--epic KEY`, or project key the message names. |
+| `usage` | Exit code 2: fixes the flag, `--only` id, `--title` with `--epic KEY`, `--title` without `--epic new` when a current Epic exists, or project key the message names. |
 | `missing-value` | Gives the base URL, project or email that `login` names. |
 | `token` | The dialog was cancelled, left empty or could not open: runs `login` in their own terminal, or sets `JIRA_API_TOKEN` in their own shell before starting the agent, never through the chat. |
 | `credentials-path` | Sets `HOME` or `XDG_CONFIG_HOME` to an absolute directory, then asks for the run again. |

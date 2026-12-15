@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { inTempHome } from "./helpers/jira-sandbox.mjs";
 import { main } from "../skills/hsdd-jira/scripts/jira.mjs";
 import { writeCredentials } from "../skills/hsdd-jira/scripts/lib/store.mjs";
 import { startFake } from "./helpers/jira-fake.mjs";
@@ -271,6 +272,23 @@ test("plan --title with a current Epic is a usage error and writes nothing", wit
   assert.equal(writesOf(r.fake), writes);
   assert.equal(r.lines.length, before);
 }));
+
+test("plan and apply under an unresolvable home are error[credentials-path] with no call and no write", withRig({}, (r) => inTempHome(async ({ stray }) => {
+  const deps = { ...r.deps, env: {}, homedir: () => "" };
+  for (const cmd of ["plan", "apply"]) {
+    r.errors.length = 0;
+    r.lines.length = 0;
+    assert.equal(await main([cmd], deps), 1);
+    assert.match(r.errors.join("\n"), /^error\[credentials-path\]: .*HOME/);
+    assert.equal(await main([cmd, "--json"], deps), 1);
+    const failure = JSON.parse(r.lines.join("\n"));
+    assert.equal(failure.ok, false);
+    assert.equal(failure.error, "credentials-path");
+  }
+  assert.equal(r.fake.calls.length, 0);
+  assert.equal(existsSync(join(r.root, "hsdd/jira/tickets.json")), false);
+  assert.deepEqual(stray(), []);
+})));
 
 test("any other exception is an internal error, one JSON object under --json", withRig({}, async (r) => {
   write(r.root, "hsdd/jira/tickets.json", JSON.stringify({ phases: { "shop.api.1": null } }));

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, chmodSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { inTempHome } from "./helpers/jira-sandbox.mjs";
 import { join } from "node:path";
 import {
   CONFIG_PATH, DEFAULTS, readConfig, writeConfig, emptySidecar, readSidecar, writeSidecar,
@@ -155,31 +156,46 @@ test("credentialsPath falls back from HOME to USERPROFILE to the injected operat
   assert.equal(credentialsPath({}, () => "/os"), `/os${suffix}`);
 });
 
+test("credentialsPath: an empty XDG_CONFIG_HOME falls back to the home, and the home is not asked when XDG_CONFIG_HOME is set", () => {
+  assert.equal(credentialsPath({ XDG_CONFIG_HOME: "", HOME: "/h" }, () => "/os"), "/h/.config/hsdd/jira-credentials.json");
+  assert.equal(credentialsPath({ XDG_CONFIG_HOME: "/x" }, () => { throw new Error("asked"); }), "/x/hsdd/jira-credentials.json");
+});
+
+test("credentialsPath: a throwing os.homedir() counts as no home", () => {
+  assert.throws(() => credentialsPath({}, () => { throw new Error("no passwd entry"); }), (e) => e.code === "credentials-path");
+});
+
 test("credentialsPath throws credentials-path when no absolute path can be built", () => {
   const refused = (e) => e.code === "credentials-path" && /HOME/.test(e.message) && /XDG_CONFIG_HOME/.test(e.message);
   assert.throws(() => credentialsPath({}, () => ""), refused);
   assert.throws(() => credentialsPath({ HOME: "rel" }, () => ""), refused);
   assert.throws(() => credentialsPath({ HOME: "/h", XDG_CONFIG_HOME: "rel/cfg" }, () => "/os"), refused);
-  assert.throws(() => readCredentials({}, () => ""), refused);
-  assert.throws(() => writeCredentials({}, creds, () => ""), refused);
-  assert.throws(() => resolveConnection(cfg, readCredentials({}, () => ""), {}), refused);
+  assert.throws(() => credentialsPath({ HOME: "/h", XDG_CONFIG_HOME: "." }, () => "/os"), refused);
 });
 
-test("with HOME unset, writeCredentials creates no .config directory in the working directory", () => {
-  const cwd = tmp();
-  const home = tmp();
-  const before = process.cwd();
-  process.chdir(cwd);
-  try {
-    assert.throws(() => writeCredentials({}, creds, () => ""), (e) => e.code === "credentials-path");
-    assert.equal(existsSync(join(cwd, ".config")), false);
-    writeCredentials({}, creds, () => home);
-    assert.equal(existsSync(join(cwd, ".config")), false);
-    assert.deepEqual(readCredentials({}, () => home), creds);
-  } finally {
-    process.chdir(before);
+test("read and write refuse an unresolvable home or a relative XDG_CONFIG_HOME, and create nothing", () => inTempHome(({ stray }) => {
+  const refused = (e) => e.code === "credentials-path";
+  for (const [env, homedir] of [[{}, () => ""], [{ XDG_CONFIG_HOME: "rel" }, () => "/os"], [{ XDG_CONFIG_HOME: "." }, () => "/os"]]) {
+    assert.throws(() => readCredentials(env, homedir), refused);
+    assert.throws(() => writeCredentials(env, creds, homedir), refused);
   }
-});
+  assert.deepEqual(stray(), []);
+}));
+
+test("resolveConnection is never reached with credentials read from a relative path", () => inTempHome(({ stray }) => {
+  const read = () => readCredentials({}, () => "");
+  assert.throws(() => resolveConnection(cfg, read(), {}), (e) => e.code === "credentials-path");
+  assert.deepEqual(stray(), []);
+}));
+
+test("with HOME unset, writeCredentials creates no .config directory in the working directory", () => inTempHome(({ cwd, stray }) => {
+  const home = tmp();
+  assert.throws(() => writeCredentials({}, creds, () => ""), (e) => e.code === "credentials-path");
+  assert.equal(existsSync(join(cwd, ".config")), false);
+  writeCredentials({}, creds, () => home);
+  assert.deepEqual(stray(), []);
+  assert.deepEqual(readCredentials({}, () => home), creds);
+}));
 
 test("credentials: absent is null; write sets modes 600 and 700, also over an existing file", () => {
   const home = tmp();

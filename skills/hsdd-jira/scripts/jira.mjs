@@ -126,7 +126,7 @@ async function cmdLogin(opts, deps) {
   try {
     stored = readCredentials(env, deps.homedir);
   } catch (e) {
-    return fail(e.code, e.message);
+    return e.code === "credentials-path" ? fail(e.code, e.message) : fail("internal", e?.message ?? String(e));
   }
 
   const ask = async (flag, question, known) => {
