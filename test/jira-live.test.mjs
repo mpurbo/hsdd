@@ -3,13 +3,14 @@
 // Run it with:   HSDD_TEST_JIRA_PROJECT=ABC node --test test/jira-live.test.mjs
 // Optional: HSDD_TEST_JIRA_EPIC_TYPE, HSDD_TEST_JIRA_STORY_TYPE, HSDD_TEST_JIRA_LINK_TYPE name the issue types
 // and the link type when the project does not use Epic, Story and Blocks.
-// Before it runs, `login` must have stored the site and a token (or JIRA_API_TOKEN and JIRA_EMAIL are set).
+// It needs the credentials file that `login` stored in your home directory (the site, the email and a token for
+// that site). JIRA_API_TOKEN may replace the stored token. Without stored credentials the live test fails.
 // The account needs permission to create and delete issues in the project.
 //
 // This is the one test of the repository that reads the real home directory and the real network, and the one
 // place that sends DELETE. It is safe to run on a real project: it creates one Epic and its Stories under a label
-// that is unique to the run (hsdd-live{seconds}), and it deletes only issues that carry that label or that its own
-// sidecar names. Without HSDD_TEST_JIRA_PROJECT the live test is skipped.
+// that is unique to the run (hsdd-live{seconds}{four hex characters}), and it deletes only issues that carry that label or that its own
+// run created (the keys it saw in its own output and sidecars). Without HSDD_TEST_JIRA_PROJECT the live test is skipped.
 //
 // The same scenario also runs on every test run against the in-process fake, so the code of this suite is exercised
 // without a site.
@@ -31,7 +32,9 @@ const FAKE_TOKEN = "live-suite-fake-token-7b3d";
 // ---------- the connection ----------
 
 const authHeader = (conn) => "Basic " + Buffer.from(`${conn.email}:${conn.token}`).toString("base64");
+const sleepReal = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Only the status is reported on a failure: never a snippet of a body.
 async function jiraFetch(conn, method, path, body) {
   const res = await fetch(conn.baseUrl + path, {
     method,
@@ -41,14 +44,18 @@ async function jiraFetch(conn, method, path, body) {
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(30000),
   });
   const text = await res.text();
-  return { status: res.status, body: text === "" ? null : JSON.parse(text) };
+  let parsed = null;
+  try { parsed = text === "" ? null : JSON.parse(text); } catch { /* the status alone is reported */ }
+  return { status: res.status, body: parsed };
 }
 
 const getJson = async (conn, path) => {
   const { status, body } = await jiraFetch(conn, "GET", path);
-  assert.equal(status, 200, `GET ${path} answered ${status}`);
+  assert.equal(status, 200, `GET ${path.split("?")[0]} answered ${status}`);
+  assert.ok(body !== null, `GET ${path.split("?")[0]} answered a body that is not JSON`);
   return body;
 };
 
@@ -62,43 +69,40 @@ async function blockedKeysOf(conn, linkType, blockerKey) {
     .map((l) => l.outwardIssue.key);
 }
 
+// Every issue the label search returns, as { key, type }. Throws when the search fails.
+async function searchLabel(conn, label) {
+  const found = [];
+  let token;
+  do {
+    const { status, body } = await jiraFetch(conn, "POST", "/rest/api/3/search/jql", {
+      jql: `project = "${conn.project}" AND labels = "${label}"`,
+      fields: ["issuetype"],
+      maxResults: 100,
+      ...(token ? { nextPageToken: token } : {}),
+    });
+    if (status !== 200 || body === null) throw new Error(`the label search answered ${status}`);
+    for (const i of body.issues) found.push({ key: i.key, type: i.fields.issuetype?.name });
+    token = body.nextPageToken;
+  } while (token);
+  return found;
+}
+
 // ---------- cleanup ----------
 
-// Every issue the sidecar names and every issue the label search finds, Stories before the Epic.
-// The failure to delete never fails the test: the key is printed.
-async function cleanUp(t, { conn, root, label, epicType }) {
-  const keys = new Set();
-  try {
-    if (existsSync(join(root, SIDECAR_PATH))) {
-      const sidecar = readSidecar(root);
-      Object.keys(sidecar.epics).forEach((k) => keys.add(k));
-      Object.values(sidecar.phases).forEach((p) => keys.add(p.key));
-    }
-  } catch (e) {
-    t.diagnostic(`cleanup could not read the sidecar: ${e.message}`);
-  }
+// Every issue the run created (its own set of keys) and every issue the label search finds, Stories before Epics.
+// The failure to delete never fails the test: the key is printed. A last search names what is still there.
+async function cleanUp(t, { conn, label, epicType, created, epicKeys }) {
   const types = new Map();
   try {
-    let token;
-    do {
-      const { status, body } = await jiraFetch(conn, "POST", "/rest/api/3/search/jql", {
-        jql: `project = "${conn.project}" AND labels = "${label}"`,
-        fields: ["issuetype"],
-        maxResults: 100,
-        ...(token ? { nextPageToken: token } : {}),
-      });
-      if (status !== 200) throw new Error(`the label search answered ${status}`);
-      for (const i of body.issues) {
-        keys.add(i.key);
-        types.set(i.key, i.fields.issuetype?.name);
-      }
-      token = body.nextPageToken;
-    } while (token);
+    for (const { key, type } of await searchLabel(conn, label)) {
+      created.add(key);
+      types.set(key, type);
+    }
   } catch (e) {
     t.diagnostic(`cleanup could not search the label ${label}: ${e.message}`);
   }
-  const isEpic = (k) => types.get(k) === epicType;
-  const ordered = [...keys].sort((a, b) => Number(isEpic(a)) - Number(isEpic(b)));
+  const isEpic = (k) => epicKeys.has(k) || types.get(k) === epicType;
+  const ordered = [...created].sort((a, b) => Number(isEpic(a)) - Number(isEpic(b)));
   for (const key of ordered) {
     try {
       const { status } = await jiraFetch(conn, "DELETE", `/rest/api/3/issue/${key}`);
@@ -107,49 +111,74 @@ async function cleanUp(t, { conn, root, label, epicType }) {
       t.diagnostic(`could not delete ${key}: ${e.message}`);
     }
   }
+  try {
+    for (const { key } of await searchLabel(conn, label)) t.diagnostic(`still carries the label ${label}: ${key}`);
+  } catch (e) {
+    t.diagnostic(`cleanup could not search the label ${label} after deleting: ${e.message}`);
+  }
 }
 
 // ---------- the scenario ----------
 
 // env: where the CLI finds the credentials. site: { baseUrl, project }. names: the optional type names.
+// sleep: the wait the CLI uses between retries; undefined means the CLI's own.
 // writeCount: () => number of writes JIRA has seen, or null where no request log exists.
-async function scenario(t, { env, site, names, writeCount }) {
-  const rootId = "live" + Math.floor(Date.now() / 1000);
+async function scenario(t, { env, site, names, sleep, writeCount }) {
+  const rootId = "live" + Math.floor(Date.now() / 1000) + Math.floor(Math.random() * 0x10000).toString(16).padStart(4, "0");
   const label = `hsdd-${rootId}`;
   const phases = [`${rootId}.api.1`, `${rootId}.api.2`, `${rootId}.web.2`];
   const [apiOne, apiTwo] = phases;
-  const root = jiraTree({ rootId });
-  const config = { baseUrl: site.baseUrl, project: site.project, ...names };
-  write(root, "hsdd/jira/config.json", JSON.stringify(config));
-  const resolved = resolveConnection({ ...readConfig(root).config }, readCredentials(env), env);
-  assert.ok(resolved.conn, `the connection is not configured: missing ${resolved.missing?.join(", ")}`);
-  const conn = resolved.conn;
   const linkType = names.linkType ?? "Blocks";
   const epicType = names.epicType ?? "Epic";
-
-  const run = async (...argv) => {
-    const lines = [];
-    const errors = [];
-    const out = { log: (s) => lines.push(String(s)), error: (s) => errors.push(String(s)) };
-    const code = await main(argv, { root, env, out, sleep: async () => {}, isTTY: false });
-    assert.ok(!`${lines.join("\n")}\n${errors.join("\n")}`.includes(conn.token), "the output of a command contains the token");
-    return { code, lines, errors };
-  };
-  const json = async (...argv) => {
-    const r = await run(...argv, "--json");
-    assert.equal(r.lines.length, 1, "stdout is one JSON object");
-    return { ...r, json: JSON.parse(r.lines[0]) };
-  };
+  const created = new Set();
+  const epicKeys = new Set();
+  let conn;
+  const root = jiraTree({ rootId });
   const sidecarPath = join(root, SIDECAR_PATH);
-  const tolerate = (f) => { try { return f(); } catch { return undefined; } };
+  const recordSidecar = () => {
+    if (!existsSync(sidecarPath)) return;
+    const sidecar = readSidecar(root);
+    for (const k of Object.keys(sidecar.epics)) { created.add(k); epicKeys.add(k); }
+    for (const p of Object.values(sidecar.phases)) created.add(p.key);
+  };
+  const recordJson = (json) => {
+    if (json.command !== "apply") return; // the plan object describes intended work, not keys
+    if (json.epic) { created.add(json.epic); epicKeys.add(json.epic); }
+    for (const k of Object.values(json.phases ?? {})) created.add(k);
+  };
 
   try {
+    write(root, "hsdd/jira/config.json", JSON.stringify({ baseUrl: site.baseUrl, project: site.project, ...names }));
+    const resolved = resolveConnection(readConfig(root).config, readCredentials(env), env);
+    if (!resolved.conn) {
+      assert.fail(resolved.error ? resolved.error.message : `the connection is not configured: missing ${resolved.missing.join(", ")}`);
+    }
+    conn = resolved.conn;
+
+    const run = async (...argv) => {
+      const lines = [];
+      const errors = [];
+      const out = { log: (s) => lines.push(String(s)), error: (s) => errors.push(String(s)) };
+      const code = await main(argv, { root, env, out, isTTY: false, ...(sleep ? { sleep } : {}) });
+      assert.ok(!`${lines.join("\n")}\n${errors.join("\n")}`.includes(conn.token), "the output of a command contains the token");
+      return { code, lines, errors };
+    };
+    const json = async (...argv) => {
+      const r = await run(...argv, "--json");
+      assert.equal(r.lines.length, 1, "stdout is one JSON object");
+      const parsed = JSON.parse(r.lines[0]);
+      recordJson(parsed);
+      recordSidecar();
+      return { ...r, json: parsed };
+    };
+
     // plan exits 0 and writes nothing
     const writesBeforePlan = writeCount?.();
     const planned = await json("plan");
     assert.equal(planned.code, 0, planned.errors.join("\n"));
     assert.equal(existsSync(sidecarPath), false, "plan wrote the sidecar");
     if (writeCount) assert.equal(writeCount(), writesBeforePlan, "plan wrote to JIRA");
+    assert.deepEqual(await searchLabel(conn, label), [], "the label search found issues after plan");
 
     // apply exits 0
     const applied = await json("apply");
@@ -182,6 +211,16 @@ async function scenario(t, { env, site, names, writeCount }) {
     if (writeCount) assert.equal(writeCount(), writesBeforeSecond, "the second apply wrote to JIRA");
     assert.ok(readFileSync(sidecarPath).equals(sidecarBytes), "the second apply changed the sidecar");
 
+    // The label search can lag on a real site. Wait until it returns every created key, or the rebuild would duplicate.
+    let indexed = false;
+    for (let waited = 0; ; waited += 2000) {
+      const keys = new Set((await searchLabel(conn, label)).map((i) => i.key));
+      indexed = [...created].every((k) => keys.has(k));
+      if (indexed || waited >= 60000) break;
+      await sleepReal(2000);
+    }
+    assert.ok(indexed, `the label search did not return every created key within 60 seconds (${[...created].join(", ")})`);
+
     // after deleting tickets.json, apply rebuilds it with the same keys and issues no write
     rmSync(sidecarPath);
     const writesBeforeRebuild = writeCount?.();
@@ -191,11 +230,19 @@ async function scenario(t, { env, site, names, writeCount }) {
     if (writeCount) assert.equal(writeCount(), writesBeforeRebuild, "the rebuild wrote to JIRA");
     // apply --json lists only the phases it acted on, so the keys are compared in the rebuilt sidecar.
     assert.equal(readSidecar(root).currentEpic, epicKey);
-    const keysOf = (s) => Object.fromEntries(phases.map((p) => [p, s.phases[p]?.key]));
+    const keysOf = (sc) => Object.fromEntries(phases.map((p) => [p, sc.phases[p]?.key]));
     assert.deepEqual(keysOf(readSidecar(root)), applied.json.phases);
   } finally {
-    await cleanUp(t, { conn, root, label, epicType });
-    tolerate(() => rmSync(root, { recursive: true, force: true }));
+    try {
+      recordSidecar();
+    } catch (e) {
+      t.diagnostic(`cleanup could not read the sidecar: ${e.message}`);
+    }
+    try {
+      if (conn) await cleanUp(t, { conn, label, epicType, created, epicKeys });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   }
 }
 
@@ -225,6 +272,7 @@ test("the scenario of the live suite against the fake", async (t) => {
       env,
       site: { baseUrl: fake.url, project: "ABC" },
       names: {},
+      sleep: async () => {},
       writeCount: () => fake.calls.filter((c) => !isRead(c)).length,
     });
     assert.deepEqual(Object.keys(fake.state.issues), [], "cleanup left issues in the fake");
