@@ -15,14 +15,24 @@ const frontMatter = SKILL.slice(0, SKILL.indexOf("\n---\n", 4));
 const body = SKILL.slice(SKILL.indexOf("\n---\n", 4) + 5);
 const norm = (t) => t.replace(/\s+/g, " ").trim();
 
-// Every code a stop or a warning of reconcile and execute can carry.
+const src = (f) => read(`skills/hsdd-jira/scripts/${f}`);
+const all = (text, re) => [...text.matchAll(re)].map((m) => m[1]);
+
+// Every code the operator can meet, collected from the sources.
 const codes = () => {
   const found = new Set();
-  for (const f of ["reconcile", "execute"]) {
-    const src = read(`skills/hsdd-jira/scripts/lib/${f}.mjs`);
-    for (const m of src.matchAll(/code: "([a-z-]+)"/g)) found.add(m[1]);
-    for (const m of src.matchAll(/warning\("([a-z-]+)"/g)) found.add(m[1]);
+  for (const f of ["lib/reconcile.mjs", "lib/execute.mjs"]) {
+    for (const c of all(src(f), /code: "([a-z-]+)"/g)) found.add(c);
+    for (const c of all(src(f), /warning\("([a-z-]+)"/g)) found.add(c);
   }
+  for (const c of all(src("jira.mjs"), /fail\("([a-z-]+)"/g)) found.add(c);
+  for (const c of all(src("lib/client.mjs"), /JiraError\(\s*"([a-z-]+)"/g)) found.add(c);
+  for (const c of all(src("lib/client.mjs"), /=== \d+ \? "([a-z-]+)"/g)) found.add(c);
+  for (const c of all(src("lib/tree.mjs"), /code: "([a-z-]+)"/g)) found.add(c);
+  for (const f of ["jira.mjs", "lib/render.mjs"]) for (const c of all(src(f), /error\[([a-z-]+)\]/g)) if (c !== "code") found.add(c);
+  // Not collectable by an expression: store.mjs passes these as bare literals, and jira.mjs passes
+  // the code of an error object (fail(e.code, ...)).
+  for (const c of ["config-invalid", "base-url-invalid", "credentials-host-mismatch", "credentials-rejected", "forbidden"]) found.add(c);
   return [...found];
 };
 
@@ -35,19 +45,14 @@ test("the frontmatter names the skill and its triggers", () => {
   }
 });
 
-test("the body is at most 120 lines", () => {
+test("the body is at most 135 lines", () => {
   assert.ok(body.trim().length > 0);
-  assert.ok(body.trim().split("\n").length <= 120);
+  assert.ok(body.trim().split("\n").length <= 135);
 });
 
 test("the sections come in order", () => {
   const heads = ["Core principle", "Setup", "Procedure", "Setting up the connection", "Which Epic", "When the script stops", "Never"];
-  let at = -1;
-  for (const h of heads) {
-    const i = SKILL.indexOf(h, at + 1);
-    assert.ok(i > at, h);
-    at = i;
-  }
+  assert.deepEqual(all(SKILL, /^## (.+)$/gm), heads);
 });
 
 test("the fixed strings are present", () => {
@@ -65,11 +70,18 @@ test("the hard gate sentence is present word for word", () => {
 
 test("the table names every stop and warning code of reconcile and execute", () => {
   const found = codes();
-  assert.ok(found.length >= 12, `collected only ${found.join(", ")}`);
-  const table = body.slice(body.indexOf("When the script stops"));
-  for (const c of [...found, "credentials-rejected", "unreachable", "forbidden", "credentials-host-mismatch", "config-invalid", "not-configured"]) {
-    assert.ok(table.includes(`\`${c}\``), c);
-  }
+  assert.ok(found.length >= 30, `collected ${found.length}: ${found.join(", ")}`);
+  const table = body.slice(body.indexOf("## When the script stops"), body.indexOf("## Never"));
+  const rows = table.split("\n").filter((l) => l.startsWith("| `")).map((l) => l.split("`")[1]);
+  for (const c of [...found, "not-configured"]) assert.ok(rows.includes(c), c);
+});
+
+test("every flag in the text is a flag of some command", () => {
+  const set = src("jira.mjs").match(/const FLAGS_OF = \{([\s\S]*?)\n\};/)[1];
+  const known = new Set(all(set, /"([a-z-]+)"/g));
+  assert.ok(known.size >= 8);
+  const used = new Set(all(SKILL, /--([a-z][a-z-]*)/g));
+  for (const f of used) assert.ok(known.has(f), `--${f}`);
 });
 
 test("neither file has an em-dash or the banned phrase", () => {

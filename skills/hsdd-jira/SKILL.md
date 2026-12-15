@@ -22,7 +22,8 @@ it do more, and then it only helps the operator to set the connection up.
 
 Copy this skill's `scripts/` directory verbatim to `hsdd/scripts/jira/`
 when that directory is missing or its `VERSION` differs from this skill's.
-Node 20 or later. Run every command from the project root.
+This skill's base directory is printed when the skill loads. Never retype a
+file; copy it. Node 20 or later. Run every command from the project root.
 
 ## Procedure
 
@@ -33,7 +34,9 @@ Node 20 or later. Run every command from the project root.
 
 2. **Not configured.** On exit code 3, do the section "Setting up the
    connection", then run `plan` again. No other output changes what the
-   skill does.
+   skill does. The same section applies when the operator asks to set up the
+   JIRA connection, and when the stored token is rejected. For that request
+   run `login --dialog` with the values given and stop: no `plan`, no `apply`.
 3. **Show the plan** exactly as printed, and ask for a go-ahead. This is a
    hard gate. Run apply only after the operator has seen this plan and said yes in this session.
 4. **Apply** with the same flags as the plan, print the output as it is,
@@ -44,23 +47,23 @@ Node 20 or later. Run every command from the project root.
 
 ## Setting up the connection
 
-The output of exit code 3 names each missing value. Ask for each one and say
-what it is:
+The output of exit code 3 names each missing value. Ask only for those that
+are missing among these three, and say what each is:
 
 - **Base URL**: the site address, up to and including `.atlassian.net`,
   such as `https://yourcompany.atlassian.net`.
 - **Project**: the key before the dash of a ticket, so `PAY` for `PAY-123`.
   A key with a dash is refused.
 - **Email**: the email address of the operator's Atlassian account.
-- **Token**: an API token, created at
-  `https://id.atlassian.com/manage-profile/security/api-tokens`. The skill never sees it.
 
-Run the login with the three values as flags. The token goes into the
-dialog that this command opens:
+The token is not asked for. Say where to create one,
+`https://id.atlassian.com/manage-profile/security/api-tokens`, that a dialog
+will ask for it, and that it must not be pasted into the chat. Say this
+before the login, and wait until the operator says the token is created.
+Then run the login. Pass as flags only the values the operator gave; `login`
+keeps the stored or configured value for a flag that is left out.
 
-```bash
-node hsdd/scripts/jira/jira.mjs login --dialog --base-url URL --project KEY --email ADDRESS
-```
+`node hsdd/scripts/jira/jira.mjs login --dialog [--base-url URL] [--project KEY] [--email ADDRESS]`
 
 Give the command the longest timeout the client allows, since the operator
 types into a dialog. When no dialog can open, the operator runs
@@ -70,6 +73,7 @@ token prompt is hidden, and says when it is done. Then run `plan`.
 ## Which Epic
 
 One run uses one Epic. The first campaign of a tree needs no flag.
+
 | Flag | The Epic of this run |
 |------|----------------------|
 | none | the current Epic of the sidecar; with none, a new one |
@@ -94,25 +98,31 @@ Show the message as printed and wait. A warning never stops a run.
 | Code | What the operator does |
 |------|------------------------|
 | `not-configured` | Sets up the connection (exit code 3). |
-| `credentials-rejected` | Creates a new token and runs `login --dialog` again. |
+| `credentials-rejected` | Creates a new token; the skill runs `login --dialog`, or they run `login` in their own terminal. |
 | `credentials-host-mismatch` | Runs `login` for this site, or sets `JIRA_API_TOKEN` for it. |
 | `config-invalid` | Fixes `hsdd/jira/config.json`; an unknown key is an error. |
 | `base-url-invalid` | Uses an `https` address (`http` only for localhost). |
 | `unreachable` | Checks the network; behind a proxy, sets `NODE_USE_ENV_PROXY=1`. |
-| `forbidden` | Asks for the permission the message names, or a better project. |
+| `forbidden` | Gets the permission in the project that the account lacks; the message names it when JIRA does. |
+| `http` | Reads the status in the message; a 5xx may pass, so the skill runs `plan` again. |
+| `usage` | Exit code 2: fixes the flag, `--only` id, `--title` with `--epic KEY`, or project key the message names. |
+| `missing-value` | Gives the base URL, project or email that `login` names. |
+| `token` | The dialog was cancelled, left empty or could not open: runs `login` in their own terminal. |
+| `write-failed` | Fixes the file or directory permission the message names, then reruns. |
+| `internal` | A fault of the script: shows the message to the owner of the skill. |
 | `no-tree` | Runs from the root of the repository that holds `hsdd/spec`. |
 | `sidecar-invalid` | Repairs `hsdd/jira/tickets.json` by hand or restores it from git. |
 | `sidecar-site-mismatch` | Uses the site and project of the sidecar, or restores the sidecar. |
-| `preflight` | Fixes the type, link type or required field the message names. |
+| `preflight` | Fixes the project, type, link type or field named; often the account cannot see the project. |
 | `preflight-fields-unknown` | Warning: required fields could not be checked; a create may fail. |
 | `epic-invalid` | Gives an `--epic` key that exists and is an Epic. |
 | `ticket-missing` | Restores the ticket in JIRA, or removes its entry from the sidecar. |
-| `duplicate-tickets` | Closes or relabels one of the two tickets named. |
+| `duplicate-tickets` | Removes the label `hsdd-{root id}` from all but one ticket, and makes the sidecar name that one. |
 | `create-unconfirmed` | Checks JIRA, then reruns after a moment or removes the pending entry. |
-| `apply-failed` | Reads the call named, fixes the cause, and runs `apply` again. |
+| `apply-failed` | Reads the message; the skill runs `plan` again, and `apply` follows a new go-ahead. |
 | `adopted` | Warning: an existing ticket was bound to its phase; read it. |
 | `orphan-ticket` | Warning: a ticket matches no phase; it is left alone. |
-| `closed-phase-ticket` | Warning: a done or dropped phase has a ticket; close it in JIRA. |
+| `closed-phase-ticket` | Warning: a done, dropped, retired or retro phase has a ticket; close it in JIRA if due. |
 | `link-stale` | Warning: a Blocks link the plan does not derive; it is never deleted. |
 | `attachment-too-large` | Warning: a context file over 10 MB is not uploaded; upload by hand. |
 | `no-attachments` | Warning: `--no-attachments` was given; nothing is uploaded. |
@@ -121,9 +131,9 @@ Show the message as printed and wait. A warning never stops a run.
 ## Never
 
 Never ask for a token, read one from the chat, pass one as an argument, or
-write one to a file. If a token appears in the chat anyway, do not use it,
-and tell the operator to revoke it and create a new one. Never
-read the credentials file, edit `hsdd/jira/tickets.json`, or change a spec
-to make a run pass. Never run apply without a go-ahead for the plan just
-shown, and never apply flags that differ from the plan's. Never retry, fix
-or explain away a stop: show it and wait.
+write one to a file. If a token appears in the chat anyway, do not use it
+and do not repeat or quote it back; tell the operator to revoke it and make
+a new one. Never read the credentials file, edit `hsdd/jira/tickets.json`,
+or change a spec to make a run pass. Never run apply without a go-ahead for
+the plan just shown, and never apply flags that differ from the plan's.
+Never retry a stop or work around it: show it and wait.
