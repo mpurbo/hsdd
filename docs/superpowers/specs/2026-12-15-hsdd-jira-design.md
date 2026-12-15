@@ -324,7 +324,7 @@ Reconcile rules:
 
 | Finding | Result |
 |---------|--------|
-| A labelled Story not in the sidecar whose summary starts with a known `{phase-id}:` | bound to that phase, warning `adopted` naming phase and key. This is how a lost sidecar, or a crash between JIRA's answer and the sidecar write, is repaired. |
+| A labelled issue of the Story type, not in the sidecar, whose summary starts with a known `{phase-id}:` | bound to that phase, warning `adopted` naming phase and key. This is how a lost sidecar, or a crash between JIRA's answer and the sidecar write, is repaired. |
 | A labelled issue of the Epic type not in the sidecar | bound as an Epic the CLI created, warning `adopted` |
 | An adopted Story whose parent is not in the sidecar and carries no label | the parent is recorded as an Epic the CLI did not create, and is never edited |
 | The sidecar names no current Epic after adoption | the current Epic is the parent of the adopted Story with the highest issue id, or, with no Story, the adopted Epic with the highest issue id. The `adopted` warning names it. |
@@ -344,11 +344,15 @@ sidecar with the kind and the summary, and replaces it with the key when
 JIRA answers. A run that finds a pending entry looks for an issue with that
 summary and the label. Found, it is bound like any adopted ticket. Not
 found, the run stops with `create-unconfirmed`: the operator checks JIRA,
-then reruns after a moment or removes the entry. A create whose call
-failed with an answer from JIRA leaves no pending entry.
+then reruns after a moment or removes the entry. A create that JIRA
+refused with a 4xx answer leaves no pending entry. Any other failure keeps
+it, because a 5xx answer or a lost connection may follow a create that
+JIRA did apply.
 
 HTTP 429 and 503 are retried up to three times, honoring `Retry-After`,
-each wait capped at 30 seconds. Any other failure of a write ends the run
+each wait capped at 30 seconds. A call that creates something (an issue, a
+link, an attachment) is retried on 429 only: a 503 may follow a create
+that JIRA did apply, and a blind retry would make a second one. Any other failure of a write ends the run
 with exit 1, the phase and the call named, and the sidecar holding every
 key created so far.
 
