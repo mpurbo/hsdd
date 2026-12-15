@@ -121,7 +121,7 @@ export function createApi(client, { project, linkType }) {
     },
 
     async attach(key, filename, bytes) {
-      const answer = await client.upload(`/rest/api/3/issue/${enc(key)}/attachments`, filename, bytes);
+      const answer = await client.upload(`/rest/api/3/issue/${enc(key)}/attachments`, filename, bytes, { retry503: false });
       return { id: answer[0].id };
     },
   };

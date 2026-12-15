@@ -116,6 +116,21 @@ test("post with retry503: false does not retry a 503 but still retries a 429", a
   assert.deepEqual(await c.client.post("/rest/api/3/search/jql", {}), { id: "2" });
 });
 
+test("upload with retry503: false does not retry a 503 but still retries a 429", async () => {
+  const path = "/rest/api/3/issue/PAY-1/attachments";
+  const bytes = new TextEncoder().encode("hello");
+  const a = rig([json(503, {}), json(200, [{ id: "9" }])]);
+  const e = await failure(a.client.upload(path, "ctx.md", bytes, { retry503: false }));
+  assert.equal(e.status, 503);
+  assert.equal(a.calls.length, 1);
+  assert.deepEqual(a.sleeps, []);
+  const b = rig([json(429, {}, { "retry-after": "1" }), json(200, [{ id: "9" }])]);
+  assert.deepEqual(await b.client.upload(path, "ctx.md", bytes, { retry503: false }), [{ id: "9" }]);
+  assert.deepEqual(b.sleeps, [1000]);
+  assert.equal(b.calls.length, 2);
+  assert.equal(await b.calls[1].init.body.get("file").text(), "hello");
+});
+
 test("401 throws credentials-rejected and 403 throws forbidden, without retry", async () => {
   const a = rig([json(401, {}), json(200, {})]);
   const e1 = await failure(a.client.get("/rest/api/3/myself"));

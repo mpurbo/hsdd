@@ -232,6 +232,14 @@ test("failNext(503) on createIssue is not retried and the issue is not created",
   assert.deepEqual(Object.keys(fake.state.issues), []);
 }));
 
+test("failNext(503) on attach is not retried and no attachment is stored", withRig({}, async ({ api, fake }) => {
+  const { key } = await api.createIssue({ typeId: await typeId(api, "Story"), summary: "a", description: adf("a"), labels: [] });
+  fake.failNext(503);
+  await assert.rejects(api.attach(key, "context.md", Buffer.from("hello")), (e) => e.status === 503);
+  assert.equal(fake.calls.filter((c) => c.method === "POST" && c.path.endsWith("/attachments")).length, 1);
+  assert.deepEqual(fake.state.issues[key].attachments, []);
+}));
+
 test("dropAfter(n) applies the write and then destroys the socket, from the n+1-th write on", withRig({}, async ({ api, fake }) => {
   const story = await typeId(api, "Story");
   const mk = (s) => api.createIssue({ typeId: story, summary: s, description: adf(s), labels: [] });

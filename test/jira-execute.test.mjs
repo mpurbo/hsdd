@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { createClient } from "../skills/hsdd-jira/scripts/lib/client.mjs";
+import { createClient, JiraError } from "../skills/hsdd-jira/scripts/lib/client.mjs";
 import { createApi } from "../skills/hsdd-jira/scripts/lib/api.mjs";
 import { readTree } from "../skills/hsdd-jira/scripts/lib/tree.mjs";
 import { DEFAULTS, emptySidecar, readSidecar, writeSidecar } from "../skills/hsdd-jira/scripts/lib/store.mjs";
@@ -28,6 +28,20 @@ function deepFreeze(value) {
   }
   return value;
 }
+
+// Every object and array inside a value, the value itself included.
+function objectsIn(value, found = new Set()) {
+  if (value && typeof value === "object" && !found.has(value)) {
+    found.add(value);
+    Object.values(value).forEach((v) => objectsIn(v, found));
+  }
+  return found;
+}
+// The objects and arrays of `output` that are also objects or arrays of `input`.
+const shared = (output, input) => {
+  const inside = objectsIn(input);
+  return [...objectsIn(output)].filter((o) => inside.has(o));
+};
 
 // A fake JIRA, the API over it, the fixture tree in a temp directory, and a save that
 // records every sidecar it writes and how many requests the fake had seen at that moment.
@@ -71,8 +85,28 @@ async function apply(r, { sidecar, tree, flags, before = () => {} } = {}) {
     actions: result.actions, sidecar: deepFreeze(result.sidecar), epic: result.epic, api: r.api, types,
     config: r.config, root: r.root, save: r.save, readFile: readFileSync,
   });
+  assert.deepEqual(shared(executed.sidecar, result.sidecar), [], "the returned sidecar shares nothing with the input");
   return { result, executed };
 }
+
+// execute over a stub API, with a save that throws on the given calls (counted from 1).
+async function stubbed({ actions, sidecar = emptySidecar(), api, failSaves = [] }) {
+  const saved = [];
+  let n = 0;
+  const save = (s) => {
+    n += 1;
+    if (failSaves.includes(n)) throw new Error("ENOSPC: no space left on device");
+    saved.push(structuredClone(s));
+  };
+  const executed = await execute({
+    actions, sidecar: deepFreeze(sidecar), epic: null, api, types: { epic: "1", story: "2" },
+    config: { ...DEFAULTS }, root: "/nowhere", save, readFile: readFileSync,
+  });
+  return { executed, saved };
+}
+
+const epicAction = { kind: "create-epic", summary: "Shop", description: doc([]), labels: LABELS };
+const storyRecord = (key) => ({ key, id: `1000${key.split("-")[1]}`, epic: "ABC-1", descriptionDigest: "old", attachments: [] });
 
 const createsBy = (r, n) => r.fake.calls.slice(0, n).filter((c) => c.method === "POST" && c.path === CREATE).length;
 
@@ -194,20 +228,110 @@ test("a create that fails with a 5xx keeps the pending entry, so the rerun stops
 }));
 
 test("a create that throws without an answer from JIRA, or answers without a key, keeps the pending entry", async () => {
-  const action = { kind: "create-epic", summary: "Shop", description: doc([]), labels: LABELS };
   for (const createIssue of [async () => { throw new TypeError("socket hang up"); }, async () => ({ key: undefined, id: undefined })]) {
-    const saved = [];
-    const executed = await execute({
-      actions: [action], sidecar: deepFreeze(emptySidecar()), epic: null, api: { createIssue },
-      types: { epic: "1", story: "2" }, config: { ...DEFAULTS }, root: "/nowhere", save: (s) => saved.push(s), readFile: readFileSync,
-    });
-    assert.equal(executed.error.action, action);
+    const { executed, saved } = await stubbed({ actions: [epicAction], api: { createIssue } });
+    assert.equal(executed.error.action, epicAction);
     names(executed.error.message, "the Epic", "pending");
     assert.deepEqual(executed.sidecar.pending, { kind: "epic", summary: "Shop", phase: null });
     assert.deepEqual(saved.map((s) => s.pending?.kind ?? null), ["epic"]);
     assert.deepEqual(executed.sidecar.epics, {});
   }
 });
+
+test("a dropped create, then a rerun while the search lags, stops create-unconfirmed; once the lag clears, the rerun binds the issue", withRig(
+  { fake: { searchLag: 20 } },
+  async (r) => {
+    r.fake.dropAfter(2);
+    const first = await apply(r);
+    assert.equal(first.executed.error.action.phase, "shop.api.2");
+    assert.equal(Object.keys(r.fake.state.issues).length, 3, "JIRA applied the create whose answer was lost");
+    r.fake.dropAfter(Infinity);
+
+    const lagging = await planOf(r, { sidecar: readSidecar(r.root) });
+    assert.deepEqual(codes(lagging.stops), ["create-unconfirmed"]);
+    names(lagging.stops[0].message, "shop.api.2: Order endpoints");
+    assert.deepEqual(lagging.actions, []);
+    assert.equal(Object.keys(r.fake.state.issues).length, 3);
+
+    for (let i = 0; i < 20; i++) await r.api.myself(); // requests that let the search catch up
+    const second = await apply(r, { sidecar: readSidecar(r.root) });
+    assert.deepEqual(second.result.stops, []);
+    assert.equal(second.executed.error, null);
+    assert.equal(second.executed.sidecar.phases["shop.api.2"].key, "ABC-3");
+    assert.deepEqual(Object.keys(r.fake.state.issues), ["ABC-1", "ABC-2", "ABC-3", "ABC-4"]);
+  },
+));
+
+test("a save that fails before a create sends nothing to JIRA, and says so", async () => {
+  let creates = 0;
+  const createIssue = async () => { creates += 1; return { key: "ABC-1", id: "10001" }; };
+  const { executed, saved } = await stubbed({ actions: [epicAction], api: { createIssue }, failSaves: [1] });
+  assert.equal(creates, 0);
+  names(executed.error.message, "the Epic", "could not be saved", "nothing was sent to JIRA", "ENOSPC");
+  assert.ok(!executed.error.message.includes("call failed"), executed.error.message);
+  assert.deepEqual(executed.done, []);
+  assert.equal(executed.sidecar.pending, null);
+  assert.deepEqual(saved, []);
+});
+
+test("a save that fails after a JIRA write is told apart from a failed call, and after a create it names the issue", async () => {
+  const created = await stubbed({ actions: [epicAction], api: { createIssue: async () => ({ key: "ABC-7", id: "10007" }) }, failSaves: [2] });
+  const { message } = created.executed.error;
+  names(message, "the Epic", "JIRA created ABC-7", "could not be saved", "ENOSPC", "does not hold ABC-7", "pending entry");
+  assert.ok(!message.includes("call failed"), message);
+  assert.deepEqual(created.executed.done, []);
+  // The returned sidecar is the one in the file: the pending entry, and no Epic.
+  assert.deepEqual(created.executed.sidecar, created.saved.at(-1));
+  assert.deepEqual(created.executed.sidecar.pending, { kind: "epic", summary: "Shop", phase: null });
+  assert.deepEqual(created.executed.sidecar.epics, {});
+
+  const sidecar = { ...emptySidecar(), phases: { "shop.api.1": storyRecord("ABC-2") } };
+  const edit = { kind: "edit-story", phase: "shop.api.1", key: "ABC-2", summary: "shop.api.1: Order types", description: doc([]) };
+  const edited = await stubbed({ actions: [edit], sidecar, api: { editIssue: async () => {} }, failSaves: [1] });
+  names(edited.executed.error.message, "shop.api.1", "the edit call on ABC-2", "could not be saved");
+  assert.ok(!edited.executed.error.message.includes("call failed"), edited.executed.error.message);
+  assert.equal(edited.executed.sidecar.phases["shop.api.1"].descriptionDigest, "old");
+});
+
+test("a refused create whose clearing save fails still returns JIRA's error, and says the pending entry is still in the file", async () => {
+  const createIssue = async () => { throw new JiraError("http", "JIRA answered 400: summary: You must specify a summary of the issue.", { status: 400 }); };
+  const { executed, saved } = await stubbed({ actions: [epicAction], api: { createIssue }, failSaves: [2] });
+  names(executed.error.message, "the Epic", "the create call failed", "JIRA answered 400", "could not be saved", "pending entry is still in hsdd/jira/tickets.json");
+  assert.deepEqual(executed.sidecar.pending, { kind: "epic", summary: "Shop", phase: null });
+  assert.deepEqual(executed.sidecar, saved.at(-1));
+});
+
+test("a link already in links keeps one entry", async () => {
+  const sidecar = {
+    ...emptySidecar(),
+    phases: { "shop.api.1": storyRecord("ABC-2"), "shop.api.2": storyRecord("ABC-3") },
+    links: [{ from: "shop.api.1", to: "shop.api.2" }],
+  };
+  const linked = [];
+  const { executed } = await stubbed({
+    actions: [{ kind: "link", from: "shop.api.1", to: "shop.api.2" }], sidecar, api: { link: async (a, b) => { linked.push([a, b]); } },
+  });
+  assert.equal(executed.error, null);
+  assert.deepEqual(linked, [["ABC-2", "ABC-3"]]);
+  assert.deepEqual(executed.sidecar.links, [{ from: "shop.api.1", to: "shop.api.2" }]);
+});
+
+test("the sidecar execute returns shares no object or array with its input, with actions and without", withRig({}, async (r) => {
+  await apply(r);
+  const tree = { ...r.tree, phases: r.tree.phases.map((p) => (p.id === "shop.api.1" ? { ...p, scope: "order types, a store and a seed" } : p)) };
+  const result = await planOf(r, { sidecar: readSidecar(r.root), tree });
+  assert.deepEqual(result.actions.map((a) => a.kind), ["edit-story"]);
+  const { types } = await preflight(r.api, r.config);
+  const run = (actions) => execute({
+    actions, sidecar: result.sidecar, epic: result.epic, api: r.api, types, config: r.config, root: r.root, save: r.save, readFile: readFileSync,
+  });
+  const edited = await run(result.actions);
+  assert.equal(edited.error, null);
+  assert.deepEqual(shared(edited.sidecar, result.sidecar), []);
+  const idle = await run([]);
+  assert.deepEqual(idle.sidecar, result.sidecar);
+  assert.deepEqual(shared(idle.sidecar, result.sidecar), []);
+}));
 
 test("edits rewrite the summary and description and record the new digests", withRig({}, async (r) => {
   await apply(r);

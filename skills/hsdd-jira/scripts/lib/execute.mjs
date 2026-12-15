@@ -115,79 +115,24 @@ const refused = (e) => e instanceof JiraError && e.status >= 400 && e.status < 5
 
 const PENDING_KEPT = `JIRA may have created the issue anyway: ${SIDECAR_PATH} keeps a pending entry, and the next run looks for the issue before it creates anything.`;
 
-function failure(action, e, pendingKept) {
-  const what = {
-    "create-epic": () => `the Epic "${action.summary}": the create call`,
-    "create-story": () => `${action.phase}: the create call for its Story`,
-    "edit-story": () => `${action.phase}: the edit call on ${action.key}`,
-    "edit-epic": () => `the Epic ${action.key}: the edit call`,
-    link: () => `${action.from} blocks ${action.to}: the link call`,
-    attach: () => `${action.phase}: the upload of ${action.filename}`,
-  }[action.kind]?.() ?? `the action ${action.kind}`;
-  return { action, message: `${what} failed: ${e.message}${pendingKept ? ` ${PENDING_KEPT}` : ""}` };
+// What failed, in two parts: the subject (a phase, the Epic, a link) and the JIRA call.
+function describe(action) {
+  const parts = {
+    "create-epic": () => [`the Epic "${action.summary}"`, "the create call"],
+    "create-story": () => [action.phase, "the create call for its Story"],
+    "edit-story": () => [action.phase, `the edit call on ${action.key}`],
+    "edit-epic": () => [`the Epic ${action.key}`, "the edit call"],
+    link: () => [`${action.from} blocks ${action.to}`, "the link call"],
+    attach: () => [action.phase, `the upload of ${action.filename}`],
+  };
+  const [subject, call] = Object.hasOwn(parts, action.kind) ? parts[action.kind]() : [`the action ${action.kind}`, "its call"];
+  return { subject, call };
 }
 
 const keyOfPhase = (sidecar, phase) => {
   const key = sidecar.phases[phase]?.key;
   if (!key) throw new Error(`${phase} has no ticket in ${SIDECAR_PATH}`);
   return key;
-};
-
-// Each step returns the sidecar after its action. `pend` saves the pending entry before a create.
-const steps = {
-  async "create-epic"(a, s, { api, types, config, pend }) {
-    await pend({ kind: "epic", summary: a.summary, phase: null });
-    const { key, id } = await created(api.createIssue({
-      typeId: types.epic, summary: a.summary, description: a.description, labels: a.labels, extra: config.extraFields?.epic,
-    }));
-    return {
-      ...s,
-      epics: { ...s.epics, [key]: { id, summary: a.summary, created: true, descriptionDigest: digest(a.description) } },
-      currentEpic: key,
-      pending: null,
-    };
-  },
-
-  async "create-story"(a, s, { api, types, config, pend, epicKey }) {
-    if (!epicKey) throw new Error("the run has no Epic to put the Story under");
-    await pend({ kind: "story", summary: a.summary, phase: a.phase });
-    const { key, id } = await created(api.createIssue({
-      typeId: types.story, summary: a.summary, description: a.description, labels: a.labels, parent: epicKey, extra: config.extraFields?.story,
-    }));
-    return {
-      ...s,
-      phases: { ...s.phases, [a.phase]: { key, id, epic: epicKey, descriptionDigest: digest(a.description), attachments: [] } },
-      pending: null,
-    };
-  },
-
-  async "edit-story"(a, s, { api }) {
-    await api.editIssue(a.key, { summary: a.summary, description: a.description });
-    return { ...s, phases: { ...s.phases, [a.phase]: { ...s.phases[a.phase], descriptionDigest: digest(a.description) } } };
-  },
-
-  async "edit-epic"(a, s, { api }) {
-    await api.editIssue(a.key, { summary: a.summary, description: a.description });
-    return { ...s, epics: { ...s.epics, [a.key]: { ...s.epics[a.key], summary: a.summary, descriptionDigest: digest(a.description) } } };
-  },
-
-  async link(a, s, { api }) {
-    await api.link(keyOfPhase(s, a.from), keyOfPhase(s, a.to));
-    const known = s.links.some((l) => l.from === a.from && l.to === a.to);
-    return known ? s : { ...s, links: [...s.links, { from: a.from, to: a.to }] };
-  },
-
-  async attach(a, s, { api, root, readFile }) {
-    const key = keyOfPhase(s, a.phase);
-    const bytes = await readFile(join(root, a.path));
-    const { id } = await api.attach(key, a.filename, bytes);
-    const record = s.phases[a.phase];
-    const attachments = [
-      ...(record.attachments ?? []).map((x) => ({ ...x, current: false })),
-      { filename: a.filename, id, digest: a.digest, current: true },
-    ];
-    return { ...s, phases: { ...s.phases, [a.phase]: { ...record, attachments } } };
-  },
 };
 
 // A create answer without a key cannot be recorded; it counts as a create that may have been applied.
@@ -197,25 +142,122 @@ async function created(call) {
   return answer;
 }
 
+// Each kind of action as three parts: the pending entry a create saves first, the JIRA call,
+// and the sidecar after the call (pure, from the sidecar before it and JIRA's answer).
+const STEPS = {
+  "create-epic": {
+    pending: (a) => ({ kind: "epic", summary: a.summary, phase: null }),
+    call: (a, s, { api, types, config }) => created(api.createIssue({
+      typeId: types.epic, summary: a.summary, description: a.description, labels: a.labels, extra: config.extraFields?.epic,
+    })),
+    record: (a, s, { key, id }) => ({
+      ...s,
+      epics: { ...s.epics, [key]: { id, summary: a.summary, created: true, descriptionDigest: digest(a.description) } },
+      currentEpic: key,
+      pending: null,
+    }),
+  },
+
+  "create-story": {
+    needsEpic: true,
+    pending: (a) => ({ kind: "story", summary: a.summary, phase: a.phase }),
+    call: (a, s, { api, types, config, epicKey }) => created(api.createIssue({
+      typeId: types.story, summary: a.summary, description: a.description, labels: a.labels, parent: epicKey, extra: config.extraFields?.story,
+    })),
+    record: (a, s, { key, id }, { epicKey }) => ({
+      ...s,
+      phases: { ...s.phases, [a.phase]: { key, id, epic: epicKey, descriptionDigest: digest(a.description), attachments: [] } },
+      pending: null,
+    }),
+  },
+
+  "edit-story": {
+    call: (a, s, { api }) => api.editIssue(a.key, { summary: a.summary, description: a.description }),
+    record: (a, s) => ({ ...s, phases: { ...s.phases, [a.phase]: { ...s.phases[a.phase], descriptionDigest: digest(a.description) } } }),
+  },
+
+  "edit-epic": {
+    call: (a, s, { api }) => api.editIssue(a.key, { summary: a.summary, description: a.description }),
+    record: (a, s) => ({
+      ...s, epics: { ...s.epics, [a.key]: { ...s.epics[a.key], summary: a.summary, descriptionDigest: digest(a.description) } },
+    }),
+  },
+
+  link: {
+    call: (a, s, { api }) => api.link(keyOfPhase(s, a.from), keyOfPhase(s, a.to)),
+    record: (a, s) => (s.links.some((l) => l.from === a.from && l.to === a.to)
+      ? s
+      : { ...s, links: [...s.links, { from: a.from, to: a.to }] }),
+  },
+
+  attach: {
+    call: async (a, s, { api, root, readFile }) => {
+      const key = keyOfPhase(s, a.phase);
+      return api.attach(key, a.filename, await readFile(join(root, a.path)));
+    },
+    record: (a, s, { id }) => {
+      const record = s.phases[a.phase];
+      const attachments = [
+        ...(record.attachments ?? []).map((x) => ({ ...x, current: false })),
+        { filename: a.filename, id, digest: a.digest, current: true },
+      ];
+      return { ...s, phases: { ...s.phases, [a.phase]: { ...record, attachments } } };
+    },
+  },
+};
+
+// The returned sidecar is always the last one saved, so it is what the file holds; it starts as a
+// deep copy of the input and shares no object with it. A failed save is reported as such, apart
+// from a failed JIRA call.
 export async function execute({ actions, sidecar, epic, api, types, config, root, save, readFile }) {
-  let current = sidecar;
+  let current = structuredClone(sidecar);
   let epicKey = epic?.key ?? null;
   const done = [];
-  const commit = async (next) => {
-    await save(next);
-    current = next;
-  };
-  const pend = (pending) => commit({ ...current, pending });
+  const stopped = (action, message) => ({ sidecar: current, done, error: { action, message } });
 
   for (const action of actions) {
-    try {
-      if (!Object.hasOwn(steps, action.kind)) throw new Error(`unknown action kind "${action.kind}"`);
-      await commit(await steps[action.kind](action, current, { api, types, config, root, readFile, pend, epicKey }));
-    } catch (e) {
-      const pendingKept = Boolean(current.pending) && !refused(e);
-      if (current.pending && !pendingKept) await commit({ ...current, pending: null });
-      return { sidecar: current, done, error: failure(action, e, pendingKept) };
+    const { subject, call } = describe(action);
+    if (!Object.hasOwn(STEPS, action.kind)) return stopped(action, `${subject}: unknown action kind, so nothing was sent to JIRA.`);
+    const step = STEPS[action.kind];
+    if (step.needsEpic && !epicKey) return stopped(action, `${subject}: the run has no Epic to put the Story under, so nothing was sent to JIRA.`);
+    const ctx = { api, types, config, root, readFile, epicKey };
+
+    if (step.pending) {
+      const pended = { ...current, pending: step.pending(action) };
+      try {
+        await save(pended);
+      } catch (e) {
+        return stopped(action, `${subject}: the sidecar could not be saved before ${call}, so nothing was sent to JIRA: ${e.message}`);
+      }
+      current = pended;
     }
+
+    let answer;
+    try {
+      answer = await step.call(action, current, ctx);
+    } catch (e) {
+      const failed = `${subject}: ${call} failed: ${e.message}`;
+      if (!current.pending) return stopped(action, failed);
+      if (!refused(e)) return stopped(action, `${failed} ${PENDING_KEPT}`);
+      const cleared = { ...current, pending: null };
+      try {
+        await save(cleared);
+      } catch (se) {
+        return stopped(action, `${failed} JIRA created nothing, but the sidecar could not be saved (${se.message}), so the pending entry is still in ${SIDECAR_PATH}. Remove it before the next run, which otherwise stops with create-unconfirmed.`);
+      }
+      current = cleared;
+      return stopped(action, failed);
+    }
+
+    const next = step.record(action, current, answer, ctx);
+    try {
+      await save(next);
+    } catch (e) {
+      return stopped(action, step.pending
+        ? `${subject}: JIRA created ${answer.key}, but the sidecar could not be saved: ${e.message}. ${SIDECAR_PATH} does not hold ${answer.key}; its pending entry makes the next run look for the issue before it creates anything.`
+        : `${subject}: ${call} went through, but the sidecar could not be saved: ${e.message}. ${SIDECAR_PATH} does not record that call.`);
+    }
+    current = next;
     if (action.kind === "create-epic") epicKey = current.currentEpic;
     done.push(action);
   }

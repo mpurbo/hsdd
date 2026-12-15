@@ -97,7 +97,7 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
     get: (path, opts = {}) => request(path, { method: "GET", headers: jsonHeaders }, opts),
     post: withBody("POST"),
     put: withBody("PUT"),
-    upload: (path, filename, bytes) => {
+    upload: (path, filename, bytes, opts = {}) => {
       const form = new FormData();
       form.append("file", new Blob([bytes]), filename);
       // No Content-Type: fetch sets multipart/form-data with its boundary.
@@ -105,7 +105,7 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
         method: "POST",
         headers: { Authorization: auth, Accept: "application/json", "X-Atlassian-Token": "no-check" },
         body: form,
-      });
+      }, opts);
     },
   };
 }
