@@ -74,6 +74,7 @@ test("the table names every stop and warning code of reconcile and execute", () 
   const table = body.slice(body.indexOf("## When the script stops"), body.indexOf("## Never"));
   const rows = table.split("\n").filter((l) => l.startsWith("| `")).map((l) => l.split("`")[1]);
   for (const c of [...found, "not-configured"]) assert.ok(rows.includes(c), c);
+  for (const l of table.split("\n").filter((x) => x.startsWith("| `"))) assert.ok(!l.includes("the skill runs"), l);
 });
 
 test("every flag in the text is a flag of some command", () => {

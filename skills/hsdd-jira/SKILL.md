@@ -93,21 +93,21 @@ node hsdd/scripts/jira/jira.mjs plan --epic new
 
 ## When the script stops
 
-Show the message as printed and wait. A warning never stops a run.
+After any stop or error, show the message as printed and wait; run no command again on your own. The only output you react to is exit code 3. A warning never stops a run.
 
 | Code | What the operator does |
 |------|------------------------|
 | `not-configured` | Sets up the connection (exit code 3). |
-| `credentials-rejected` | Creates a new token; the skill runs `login --dialog`, or they run `login` in their own terminal. |
+| `credentials-rejected` | Creates a new token, then asks for the login again (the dialog) or runs `login` in their own terminal. |
 | `credentials-host-mismatch` | Runs `login` for this site, or sets `JIRA_API_TOKEN` for it. |
 | `config-invalid` | Fixes `hsdd/jira/config.json`; an unknown key is an error. |
 | `base-url-invalid` | Uses an `https` address (`http` only for localhost). |
 | `unreachable` | Checks the network; behind a proxy, sets `NODE_USE_ENV_PROXY=1`. |
 | `forbidden` | Gets the permission in the project that the account lacks; the message names it when JIRA does. |
-| `http` | Reads the status in the message; a 5xx may pass, so the skill runs `plan` again. |
+| `http` | Reads the status in the message; a 5xx is on JIRA's side and may pass, so they ask again later; a 4xx names what to correct. |
 | `usage` | Exit code 2: fixes the flag, `--only` id, `--title` with `--epic KEY`, or project key the message names. |
 | `missing-value` | Gives the base URL, project or email that `login` names. |
-| `token` | The dialog was cancelled, left empty or could not open: runs `login` in their own terminal. |
+| `token` | The dialog was cancelled, left empty or could not open: runs `login` in their own terminal, or sets `JIRA_API_TOKEN` in their own shell. |
 | `write-failed` | Fixes the file or directory permission the message names, then reruns. |
 | `internal` | A fault of the script: shows the message to the owner of the skill. |
 | `no-tree` | Runs from the root of the repository that holds `hsdd/spec`. |
@@ -119,7 +119,7 @@ Show the message as printed and wait. A warning never stops a run.
 | `ticket-missing` | Restores the ticket in JIRA, or removes its entry from the sidecar. |
 | `duplicate-tickets` | Removes the label `hsdd-{root id}` from all but one ticket, and makes the sidecar name that one. |
 | `create-unconfirmed` | Checks JIRA, then reruns after a moment or removes the pending entry. |
-| `apply-failed` | Reads the message; the skill runs `plan` again, and `apply` follows a new go-ahead. |
+| `apply-failed` | Reads the message and corrects its cause, then asks for the publish again; that starts at `plan`, and `apply` follows a new go-ahead. |
 | `adopted` | Warning: an existing ticket was bound to its phase; read it. |
 | `orphan-ticket` | Warning: a ticket matches no phase; it is left alone. |
 | `closed-phase-ticket` | Warning: a done, dropped, retired or retro phase has a ticket; close it in JIRA if due. |
