@@ -114,7 +114,7 @@ const GLOSSARY = [
 ];
 
 const FAQ = [
-  ["Does HSDD replace OpenSpec or superpowers?", "No. HSDD wraps a decomposition front-end and a contract layer around a coding cycle. It decides what each cycle sees and in what order cycles run. Each phase is one coding session that follows the vanilla derivative, one ordinary OpenSpec change, or one superpowers plan. The thirteen skills are enough for the vanilla method, which is what a new project starts with. OpenSpec and superpowers are choices, and you can keep using them."],
+  ["Does HSDD replace OpenSpec or superpowers?", "No. HSDD wraps a decomposition front-end and a contract layer around a coding cycle. It decides what each cycle sees and in what order cycles run. Each phase is one coding session that follows the vanilla derivative, one ordinary OpenSpec change, or one superpowers plan. The fourteen skills are enough for the vanilla method, which is what a new project starts with. OpenSpec and superpowers are choices, and you can keep using them."],
   ["Will it cut my token bill?", "It bounds each session's context to one phase plus the contracts and decisions it touches. Total tokens across a project still grow with the number of phases, and planning has its own overhead. HSDD bounds the cost per session; it does not reduce the total."],
   ["Does context isolation stop an agent from reading other files?", "No. Isolation shapes attention: a session that only received its own phase is unlikely to wander into a sibling's concern or invent an interface it was never given. That held up under adversarial testing, but it is probabilistic, not enforced by a mechanism."],
   ["Do I need a deep tree for a small project?", "No. When the system is one coherent responsibility, the root is a leaf-parent and you go straight to phases, as in the linkcheck example. Depth and ceremony are costs: use as many levels and artifacts as the system needs and no more."],
@@ -241,6 +241,7 @@ const SKILLS = [
     ["hsdd-checkpoint", "Run the weekly evidence pass across the spec repo and every implementation repo.", "/hsdd-checkpoint full checkpoint before Monday's sync. Repos: ~/git/acme-be, ~/git/acme-fe."],
     ["hsdd-milestone", "Generate the stakeholder milestone document once a campaign is phase-planned; re-baseline it when dates move.", "/hsdd-milestone generate the milestone document."],
     ["hsdd-summary", "Render the offline reading aids: the plan page and the checkpoint page.", "/hsdd-summary render the plan page."],
+    ["hsdd-jira", "Publish the open phases to JIRA Cloud by script: one Epic, one Story per phase, a Blocks link for each dependency and the phase's context file as an attachment. You see the plan first, and nothing is written before your yes.", "/hsdd-jira publish the open phases to JIRA."],
   ]],
   ["Automate", [
     ["hsdd-auto", "Run the planning chain unattended: one fresh subagent per skill invocation, every step gated and committed, every decision recorded for one review sitting.", "/hsdd-auto plan the whole tree without asking me, and record the decisions."],
@@ -1135,7 +1136,7 @@ function firstSessionView(s) {
     ? [["Write a high-level spec for acme from docs/onboarding-prd.md: a merchant onboarding platform with a backend, a mobile app, and a web console.", "hsdd-spec asks who builds what, then splits the root"], ["Break down @hsdd/spec/acme.backend.md into auth, billing, and catalog.", "hsdd-spec again, one level down"], ["Define the auth-token contract: auth produces it, billing and mobile consume it.", "hsdd-contract, with schema and fixtures"], ["acme.backend.auth is small enough to phase. Write its phase plan.", "hsdd-phase-plan"], ["Drain the pending governance updates.", "hsdd-reconcile"], ["Set up the vanilla method for this project.", "hsdd-config, once per project: it reads the method and copies the verification template"], ["/hsdd-phase acme.backend.auth.1", "hsdd-config's switch, before every phase: it writes the vanilla derivative"], ["Implement hsdd-context/vanilla/acme.backend.auth.1.md", "the entry prompt, in a new coding session; under OpenSpec or superpowers, run that cycle instead"]]
     : [["Adopt this codebase into HSDD.", "hsdd-adopt extracts seams and stops at the tree for you to confirm"], ["Here's the payout-scheduling PRD, docs/prd-payout-scheduling.md. Where does it go?", "hsdd-intake writes the record and the handoff"], ["/hsdd-spec promote legacy-pay.payouts using docs/prd-payout-scheduling.md", "promotion, with your confirmation"], ["/hsdd-phase-plan legacy-pay.payouts per hsdd/management/2026-10-10-intake-payout-scheduling.md", "phases that cite the intake record"], ["Drain the pending governance updates.", "hsdd-reconcile"], ["Set up the vanilla method for this project.", "hsdd-config, once per project"], ["/hsdd-phase legacy-pay.payouts.1", "the switch, before every phase"], ["Implement hsdd-context/vanilla/legacy-pay.payouts.1.md", "the entry prompt, in a new coding session"], ["/hsdd-checkpoint full checkpoint before Monday's sync. Repos: ~/git/legacy-pay.", "the weekly evidence pass, with drift checks"]];
   return `<div class="bar"><span class="label">Install</span></div>
-    ${promptBox("npx skills add mpurbo/hsdd", "All thirteen skills, for Claude Code, Cursor, Codex and other agents. They are enough for the vanilla method, which a new project starts with. OpenSpec and superpowers are choices.")}
+    ${promptBox("npx skills add mpurbo/hsdd", "All fourteen skills, for Claude Code, Cursor, Codex and other agents. They are enough for the vanilla method, which a new project starts with. OpenSpec and superpowers are choices.")}
     <p class="caveat">The skills CLI does not install the optional slash commands such as ${c("/hsdd-phase")}. To use them, copy ${c("commands/*.md")} from this repository into your project's ${c(".claude/commands/")}; otherwise ask in words, as in the skill map.</p>
     <div class="bar"><span class="label">First session</span>${seg("path", s.path, [["green", "New system"], ["brown", "Existing codebase"]], "Starting point")}</div>
     <div class="learn">${steps.map(([p, n]) => promptBox(p, n)).join("")}</div>`;
@@ -1613,7 +1614,7 @@ const CHAPTERS = [
   },
   {
     id: "begin", group: "Run it", short: "Get started", eyebrow: "09 · Get started",
-    title: "Thirteen skills, two ways in.",
+    title: "Fourteen skills, two ways in.",
     lede: "HSDD ships as agent skills for Claude Code, Cursor, Codex and other agents. You talk to your agent; the skills trigger on what you ask for.",
     steps: [
       { title: "The skill map", visual: skillsView, body: () => `
