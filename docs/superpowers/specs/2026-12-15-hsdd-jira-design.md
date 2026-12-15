@@ -1,6 +1,8 @@
 # `hsdd-jira`: publish the phase plan to JIRA
 
-Status: approved by the owner on 2026-12-15 to build and to test against his JIRA test project. Target release: v0.18.0.
+Status: the owner gave the go-ahead to build on 2026-12-15, by offering his
+JIRA test project for the tests. He has not commented on the calls listed in
+the last section. Target release: v0.18.0.
 
 ## Intent
 
