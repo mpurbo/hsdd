@@ -75,7 +75,7 @@ async function cmdLogin(opts, deps) {
   const json = opts.json === true;
   const fail = (code, message, exit = 1) => {
     out.error(`error[${code}]: ${message}`);
-    if (json) out.log(JSON.stringify({ command: "login", ok: false, error: { code, message } }));
+    if (json) out.log(JSON.stringify({ command: "login", ok: false, error: code, message }));
     return exit;
   };
 
@@ -91,7 +91,7 @@ async function cmdLogin(opts, deps) {
     const flagged = opts[flag];
     if (flagged !== undefined && flagged.trim() !== "") return flagged.trim();
     if (known) return known;
-    if (!isTTY) return null;
+    if (opts.dialog || !isTTY) return null;
     const answer = (await prompt(question, { hidden: false })).trim();
     return answer === "" ? null : answer;
   };
@@ -140,9 +140,13 @@ async function cmdLogin(opts, deps) {
   }
 
   const wrote = [];
-  if (writeConfig(root, { baseUrl, project }).length > 0) wrote.push(CONFIG_PATH);
-  writeCredentials(env, { baseUrl, email, token });
-  wrote.push(credentialsPath(env));
+  try {
+    if (writeConfig(root, { baseUrl, project }).length > 0) wrote.push(CONFIG_PATH);
+    writeCredentials(env, { baseUrl, email, token });
+    wrote.push(credentialsPath(env));
+  } catch (e) {
+    return fail(e.code === "config-invalid" ? "config-invalid" : "write-failed", e.message);
+  }
 
   if (json) out.log(JSON.stringify({ command: "login", ok: true, account, wrote }));
   else {
@@ -163,11 +167,17 @@ export async function main(argv, deps = {}) {
     ...deps,
   };
   const { cmd, opts, error } = parseArgs(argv);
-  if (error) {
-    full.out.error(`error[usage]: ${error}`);
+  if (error || (cmd !== "login" && cmd !== "plan" && cmd !== "apply" && argv.includes("--json"))) {
+    const message = error ?? (cmd === null ? "no command given" : `unknown command "${cmd}"`);
+    if (argv.includes("--json")) full.out.log(JSON.stringify({ command: cmd, ok: false, error: "usage", message }));
+    full.out.error(`error[usage]: ${message}`);
     return 2;
   }
   if (cmd === "login") return cmdLogin(opts, full);
+  if (argv.includes("--json")) {
+    full.out.log(JSON.stringify({ command: cmd, ok: false, error: "usage", message: `${cmd} is not available yet` }));
+    return 2;
+  }
   full.out.log(USAGE);
   return 2;
 }

@@ -230,3 +230,60 @@ test("parseArgs separates the command, value flags and boolean flags", () => {
   assert.equal(opts.json, true);
   assert.equal(opts["no-attachments"], true);
 });
+
+test("--dialog never prompts, even on a terminal: an unknown value is --flag is required", async () => {
+  const { root, env, out, errors } = rig();
+  let prompted = 0;
+  let dialogged = 0;
+  const code = await main(["login", "--dialog", "--base-url", "https://x.atlassian.net", "--project", "ABC"], {
+    root, env, out, fetch: myselfOk("x"), isTTY: true,
+    prompt: async () => { prompted++; return "x"; },
+    dialog: () => { dialogged++; return { token: "t" }; },
+  });
+  assert.equal(code, 1);
+  assert.match(errors.join("\n"), /--email is required/);
+  assert.equal(prompted, 0);
+  assert.equal(dialogged, 0);
+});
+
+test("with --json, usage errors print one JSON object and exit 2", async () => {
+  const cases = [
+    [["login", "--nope", "--json"], "login"],
+    [["login", "--token", "x", "--json"], "login"],
+    [["login", "--email", "--json"], "login"],
+    [["--json"], null],
+    [["bogus", "--json"], "bogus"],
+  ];
+  for (const [argv, command] of cases) {
+    const { root, env, out, lines } = rig();
+    assert.equal(await main(argv, { root, env, out }), 2, argv.join(" "));
+    assert.equal(lines.length, 1, argv.join(" "));
+    const o = JSON.parse(lines[0]);
+    assert.equal(o.command, command);
+    assert.equal(o.ok, false);
+    assert.equal(o.error, "usage");
+    assert.ok(o.message);
+  }
+});
+
+test("a config.json that is invalid JSON is error[config-invalid], exit 1, bytes unchanged, one JSON object", async () => {
+  const { root, home, out, errors, lines } = rig();
+  mkdirSync(join(root, "hsdd/jira"), { recursive: true });
+  writeFileSync(cfgPath(root), "{ nope");
+  const code = await main([...baseFlags, "--dialog", "--json"], { root, env: { HOME: home }, out, fetch: myselfOk("D"), dialog: () => ({ token: "t" }) });
+  assert.equal(code, 1);
+  assert.match(errors.join("\n"), /error\[config-invalid\]/);
+  assert.equal(readFileSync(cfgPath(root), "utf8"), "{ nope");
+  assert.equal(lines.length, 1);
+  const o = JSON.parse(lines[0]);
+  assert.deepEqual([o.command, o.ok, o.error], ["login", false, "config-invalid"]);
+});
+
+test("a write that throws is error[write-failed], exit 1, and does not escape main", async () => {
+  const { root, out, errors } = rig();
+  const blocker = join(root, "home-is-a-file");
+  writeFileSync(blocker, "x");
+  const code = await main([...baseFlags, "--dialog"], { root, env: { HOME: blocker }, out, fetch: myselfOk("D"), dialog: () => ({ token: "t" }) });
+  assert.equal(code, 1);
+  assert.match(errors.join("\n"), /error\[write-failed\]/);
+});
