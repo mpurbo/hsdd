@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Shell: the CLI of hsdd-jira. Parses arguments, dispatches a command, returns an exit code.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { createInterface } from "node:readline";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { askToken } from "./lib/dialog.mjs";
 import { createClient, JiraError } from "./lib/client.mjs";
@@ -12,7 +12,7 @@ import { epicChoice, selectPhases } from "./lib/desired.mjs";
 import { execute, preflight, preflightFields, readRemote } from "./lib/execute.mjs";
 import { reconcile } from "./lib/reconcile.mjs";
 import {
-  applyJson, notConfiguredJson, planJson, renderApply, renderNotConfigured, renderPlan,
+  applyJson, notConfiguredJson, planJson, renderApply, renderNotConfigured, renderPlan, renderWarnings,
 } from "./lib/render.mjs";
 import {
   CONFIG_PATH, SIDECAR_PATH, credentialsPath, normalizeBaseUrl, readConfig, readCredentials, readSidecar,
@@ -33,6 +33,36 @@ flags:
 
 const VALUE_FLAGS = new Set(["base-url", "project", "email", "epic", "title", "only"]);
 const BOOLEAN_FLAGS = new Set(["dialog", "json", "no-attachments"]);
+
+const FLAGS_OF = {
+  login: new Set(["base-url", "project", "email", "dialog", "json"]),
+  plan: new Set(["epic", "title", "only", "no-attachments", "json"]),
+  apply: new Set(["epic", "title", "only", "no-attachments", "json"]),
+};
+
+// The first flag the command does not take, or undefined.
+const foreignFlag = (cmd, opts) => (FLAGS_OF[cmd] ? Object.keys(opts).find((name) => !FLAGS_OF[cmd].has(name)) : undefined);
+
+// The one place that reports a failure: `error[code]: message` on stderr and, under --json, one object on stdout.
+function reporter(cmd, out, json) {
+  const fail = (code, message, exit = 1, extra = {}) => {
+    out.error(`error[${code}]: ${message}`);
+    if (json) out.log(JSON.stringify({ command: cmd, ok: false, error: code, message, ...extra }));
+    return exit;
+  };
+  // Several findings: one stderr line each, one object whose error is the first code.
+  const failAll = (errors, extra = {}) => {
+    for (const e of errors) out.error(`error[${e.code}]: ${e.message}`);
+    if (json) {
+      out.log(JSON.stringify({
+        command: cmd, ok: false, error: errors[0].code, message: errors.map((e) => e.message).join("\n"),
+        errors: errors.map(({ code, message }) => ({ code, message })), ...extra,
+      }));
+    }
+    return 1;
+  };
+  return { fail, failAll };
+}
 
 export function parseArgs(argv) {
   const opts = {};
@@ -84,11 +114,7 @@ const ticketKeyMessage = (p) => `"${p}" is a ticket key. --project takes the pro
 async function cmdLogin(opts, deps) {
   const { root, env, out, dialog, prompt, isTTY } = deps;
   const json = opts.json === true;
-  const fail = (code, message, exit = 1) => {
-    out.error(`error[${code}]: ${message}`);
-    if (json) out.log(JSON.stringify({ command: "login", ok: false, error: code, message }));
-    return exit;
-  };
+  const { fail } = reporter("login", out, json);
 
   if (opts.project !== undefined && TICKET_KEY.test(opts.project)) {
     return fail("usage", ticketKeyMessage(opts.project), 2);
@@ -179,7 +205,7 @@ function runFlags(opts) {
 }
 
 // plan and apply share this path up to the list of actions. It writes nothing to JIRA and nothing to disk.
-async function prepare(cmd, opts, deps, fail) {
+async function prepare(cmd, opts, deps, { fail, failAll }) {
   const { root, env } = deps;
   const flags = runFlags(opts);
   if (flags.only?.length === 0) return { exit: fail("usage", "--only needs at least one phase or node id", 2) };
@@ -198,7 +224,8 @@ async function prepare(cmd, opts, deps, fail) {
   try {
     sidecar = readSidecar(root);
   } catch (e) {
-    return { exit: fail("sidecar-invalid", `${SIDECAR_PATH} is not valid JSON: ${e.message}`) };
+    const what = e instanceof SyntaxError ? "is not valid JSON" : "cannot be read";
+    return { exit: fail("sidecar-invalid", `${SIDECAR_PATH} ${what}: ${e.message}`) };
   }
   selectPhases(tree, flags.only);
   epicChoice(flags, sidecar, tree.root.name);
@@ -216,7 +243,7 @@ async function prepare(cmd, opts, deps, fail) {
 
   const checked = await preflight(api, run);
   if (checked.errors.length > 0) {
-    return { exit: fail(checked.errors[0].code, checked.errors.map((e) => e.message).join("\n")) };
+    return { exit: failAll(checked.errors) };
   }
   const remote = await readRemote(api, sidecar, {
     epicKey: flags.epic !== undefined && flags.epic !== "new" ? flags.epic : undefined,
@@ -224,39 +251,40 @@ async function prepare(cmd, opts, deps, fail) {
   });
   const result = reconcile({ tree, config: run, sidecar, remote, flags, conn });
   if (result.stops.length > 0) {
-    const [first] = result.stops;
-    deps.out.error(result.stops.map((s) => `error[${s.code}]: ${s.message}`).join("\n"));
-    if (opts.json) {
-      deps.out.log(JSON.stringify({ command: cmd, ok: false, error: first.code, message: first.message, stops: result.stops }));
-    }
-    return { exit: 1 };
+    if (!opts.json) printWarnings(deps.out, result.warnings);
+    return { exit: failAll(result.stops, { warnings: result.warnings }) };
   }
   const fields = await preflightFields(api, run, checked.types, {
     epic: result.actions.some((a) => a.kind === "create-epic"),
     story: result.actions.some((a) => a.kind === "create-story"),
   });
-  if (fields.errors.length > 0) return { exit: fail(fields.errors[0].code, fields.errors.map((e) => e.message).join("\n")) };
-  return { api, conn, run, input: sidecar, account: checked.account.displayName ?? conn.email, types: checked.types, result: { ...result, warnings: [...result.warnings, ...fields.warnings] } };
+  const warnings = [...result.warnings, ...fields.warnings];
+  if (fields.errors.length > 0) {
+    if (!opts.json) printWarnings(deps.out, warnings);
+    return { exit: failAll(fields.errors, { warnings }) };
+  }
+  return { api, conn, run, input: sidecar, account: checked.account.displayName ?? conn.email, types: checked.types, result: { ...result, warnings } };
 }
 
+// Warnings are diagnostics: one `warning[code]: message` line each on stderr. Under --json they are in the object.
+const printWarnings = (out, warnings) => { if (warnings.length > 0) out.error(renderWarnings(warnings)); };
+
 // What the run found in JIRA and binds, apart from the site and project a fresh sidecar is stamped with.
-// A run with nothing to bind writes no file.
+// A run with nothing to bind writes no file. result.adopted is not used: it is also true when only the site and project are stamped.
 const withoutSite = ({ baseUrl, project, ...rest }) => rest;
 const adoptsTickets = (before, after) => !isDeepStrictEqual(withoutSite(before), withoutSite(after));
 
 async function cmdRun(cmd, opts, deps) {
   const { root, out } = deps;
   const json = opts.json === true;
-  const fail = (code, message, exit = 1) => {
-    out.error(`error[${code}]: ${message}`);
-    if (json) out.log(JSON.stringify({ command: cmd, ok: false, error: code, message }));
-    return exit;
-  };
+  const reports = reporter(cmd, out, json);
+  const { fail } = reports;
   try {
-    const prepared = await prepare(cmd, opts, deps, fail);
+    const prepared = await prepare(cmd, opts, deps, reports);
     if (prepared.exit !== undefined) return prepared.exit;
     const { api, conn, run, input, account, types, result } = prepared;
     if (cmd === "plan") {
+      if (!json) printWarnings(out, result.warnings);
       out.log(json ? JSON.stringify(planJson({ conn, account, result })) : renderPlan({ conn, account, result }));
       return 0;
     }
@@ -269,16 +297,20 @@ async function cmdRun(cmd, opts, deps) {
       actions: result.actions, sidecar: result.sidecar, epic: result.epic, api, types, config: run, root,
       save: (s) => writeSidecar(root, s), readFile: readFileSync,
     });
-    const report = { result, executed, sidecarPath: SIDECAR_PATH };
+    const report = { result, executed, sidecarPath: existsSync(join(root, SIDECAR_PATH)) ? SIDECAR_PATH : null };
     if (json) out.log(JSON.stringify(applyJson(report)));
-    else out.log(renderApply(report));
+    else {
+      printWarnings(out, result.warnings);
+      out.log(renderApply(report));
+    }
+    if (executed.error) out.error(`error[apply-failed]: ${executed.error.message}`);
     return executed.error ? 1 : 0;
   } catch (e) {
     if (e.code === "usage") return fail("usage", e.message, 2);
     if (e instanceof JiraError) {
       return fail(e.code, e.code === "credentials-rejected" ? "JIRA rejected the credentials; run `login` again" : e.message);
     }
-    throw e;
+    return fail("internal", e?.message ?? String(e));
   }
 }
 
@@ -296,6 +328,13 @@ export async function main(argv, deps = {}) {
   if (error || (cmd !== "login" && cmd !== "plan" && cmd !== "apply" && argv.includes("--json"))) {
     const message = error ?? (cmd === null ? "no command given" : `unknown command "${cmd}"`);
     if (argv.includes("--json")) full.out.log(JSON.stringify({ command: cmd, ok: false, error: "usage", message }));
+    full.out.error(`error[usage]: ${message}`);
+    return 2;
+  }
+  const foreign = foreignFlag(cmd, opts);
+  if (foreign !== undefined) {
+    const message = `${cmd} does not take --${foreign}`;
+    if (opts.json) full.out.log(JSON.stringify({ command: cmd, ok: false, error: "usage", message }));
     full.out.error(`error[usage]: ${message}`);
     return 2;
   }

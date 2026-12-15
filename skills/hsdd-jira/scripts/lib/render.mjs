@@ -12,6 +12,7 @@ const SKIP_TEXT = {
 
 const skipText = (reason) => SKIP_TEXT[reason] ?? reason;
 const warningLine = (w) => `warning[${w.code}]: ${w.message}`;
+export const renderWarnings = (warnings) => warnings.map(warningLine).join("\n");
 const section = (title, lines) => (lines.length === 0 ? [] : ["", `${title}:`, ...lines.map((l) => `  ${l}`)]);
 
 const actionsOf = (result, kind) => result.actions.filter((a) => a.kind === kind);
@@ -40,7 +41,6 @@ export function renderPlan({ conn, account, result }) {
     ...section("Links", links.map((a) => `${a.from} blocks ${a.to}`)),
     ...section("Attachments", attaches.map((a) => `${a.phase}: ${a.filename} (${a.size} bytes)`)),
     ...section("Skipped", result.skipped.map((s) => `${s.phase}: ${skipText(s.reason)}`)),
-    ...section("Warnings", result.warnings.map(warningLine)),
     "",
     result.actions.length === 0 ? "nothing to publish" : "nothing was written; run apply with the same flags",
   ];
@@ -83,13 +83,11 @@ function byPhase({ result, executed }) {
   return [...verbs].map(([phase, what]) => ({ phase, key: keyOf(phase), what }));
 }
 
-const failureText = (executed) => (executed.error ? executed.error.message : null);
-
 export function renderApply({ result, executed, sidecarPath }) {
   const epicKey = executed.sidecar.currentEpic;
   const epicEdited = executed.done.filter((a) => a.kind === "edit-epic").map((a) => a.key);
   const phases = byPhase({ result, executed });
-  const failure = failureText(executed);
+  const failure = executed.error;
   const lines = [
     ...(result.epic && epicKey ? [`Epic: ${epicKey}`] : []),
     ...section("Done", [
@@ -97,10 +95,7 @@ export function renderApply({ result, executed, sidecarPath }) {
       ...epicEdited.map((k) => `${k}: the Epic description is rewritten`),
     ]),
     ...(executed.done.length === 0 && !failure ? ["", "nothing to publish"] : []),
-    ...section("Warnings", result.warnings.map(warningLine)),
-    "",
-    `sidecar: ${sidecarPath}`,
-    ...(failure ? ["", `error[apply-failed]: ${failure}`] : []),
+    ...(sidecarPath ? ["", `sidecar: ${sidecarPath}`] : []),
   ];
   return lines.join("\n");
 }

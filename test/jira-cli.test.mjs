@@ -31,7 +31,10 @@ async function rig({ fake: fakeOptions = {}, tree = true } = {}) {
 
 const withRig = (options, body) => async () => {
   const r = await rig(options);
-  try { await body(r); } finally {
+  try {
+    await body(r);
+    assert.ok(!r.all().includes(TOKEN), "no output contains the token");
+  } finally {
     await r.fake.close();
     rmSync(r.root, { recursive: true, force: true });
     rmSync(r.home, { recursive: true, force: true });
@@ -68,9 +71,22 @@ test("apply after tickets.json is deleted rebuilds it without a write to JIRA", 
 test("apply that loses its answers exits 1 and a rerun ends with four issues", withRig({}, async (r) => {
   r.fake.dropAfter(3);
   assert.equal(await main(["apply"], r.deps), 1);
+  assert.match(r.errors.join("\n"), /^error\[apply-failed\]: /m);
+  assert.ok(!r.lines.join("\n").includes("error["), "the failure line is on stderr only");
+  assert.ok(r.lines.join("\n").includes("sidecar: hsdd/jira/tickets.json"));
   r.fake.dropAfter(Infinity);
   assert.equal(await main(["apply"], r.deps), 0);
   assert.equal(Object.keys(r.fake.state.issues).length, 4);
+}));
+
+test("apply --json that fails prints one object on stdout and the error on stderr", withRig({}, async (r) => {
+  r.fake.dropAfter(3);
+  assert.equal(await main(["apply", "--json"], r.deps), 1);
+  assert.equal(r.lines.length, 1);
+  const json = JSON.parse(r.lines[0]);
+  assert.equal(json.ok, false);
+  assert.equal(json.error, "apply-failed");
+  assert.match(r.errors.join("\n"), /^error\[apply-failed\]: /m);
 }));
 
 test("search lag after a dropped create stops the rerun with create-unconfirmed", withRig({ fake: { searchLag: 50 } }, async (r) => {
@@ -78,8 +94,10 @@ test("search lag after a dropped create stops the rerun with create-unconfirmed"
   assert.equal(await main(["apply"], r.deps), 1);
   r.fake.dropAfter(Infinity);
   r.errors.length = 0;
+  const writes = writesOf(r.fake);
   assert.equal(await main(["apply"], r.deps), 1);
   assert.match(r.errors.join("\n"), /error\[create-unconfirmed\]/);
+  assert.equal(writesOf(r.fake), writes);
 }));
 
 for (const name of ["baseUrl", "project", "email", "token"]) {
@@ -179,5 +197,67 @@ test("an unreachable site exits 1 and names the host", withRig({}, async (r) => 
   await r.fake.close();
   assert.equal(await main(["plan"], r.deps), 1);
   assert.match(r.errors.join("\n"), /error\[unreachable\]: could not reach JIRA/);
-  r.fake = await startFake();
+}));
+
+test("plan and apply take only their own flags, and login takes only its own", withRig({}, async (r) => {
+  const before = r.fake.calls.length;
+  assert.equal(await main(["apply", "--project", "XYZ"], r.deps), 2);
+  assert.match(r.errors.join("\n"), /error\[usage\]: apply does not take --project/);
+  for (const flag of [["--base-url", "http://x"], ["--email", "a@b.c"], ["--dialog"]]) {
+    assert.equal(await main(["plan", ...flag], r.deps), 2, flag[0]);
+  }
+  assert.equal(await main(["login", "--epic", "new"], r.deps), 2);
+  assert.equal(await main(["login", "--only", "shop"], r.deps), 2);
+  r.lines.length = 0;
+  assert.equal(await main(["plan", "--project", "XYZ", "--json"], r.deps), 2);
+  assert.equal(r.lines.length, 1);
+  assert.deepEqual(JSON.parse(r.lines[0]).error, "usage");
+  assert.equal(r.fake.calls.length, before);
+}));
+
+test("warnings go to stderr one line each, and not to the plan text", withRig({}, async (r) => {
+  assert.equal(await main(["apply"], r.deps), 0);
+  rmSync(join(r.root, "hsdd/jira/tickets.json"));
+  r.lines.length = 0;
+  r.errors.length = 0;
+  assert.equal(await main(["plan"], r.deps), 0);
+  assert.equal(r.errors.join("\n").split("\n").filter((l) => l.startsWith("warning[adopted]: ")).length, 4);
+  assert.ok(!r.lines.join("\n").includes("warning["));
+  r.lines.length = 0;
+  r.errors.length = 0;
+  assert.equal(await main(["plan", "--json"], r.deps), 0);
+  assert.equal(r.errors.length, 0);
+  assert.equal(JSON.parse(r.lines[0]).warnings.length, 4);
+}));
+
+test("a run that stops still prints its warnings", withRig({}, async (r) => {
+  assert.equal(await main(["apply"], r.deps), 0);
+  rmSync(join(r.root, "hsdd/jira/tickets.json"));
+  r.errors.length = 0;
+  assert.equal(await main(["plan", "--epic", "ABC-99"], r.deps), 1);
+  assert.match(r.errors.join("\n"), /warning\[adopted\]/);
+  assert.match(r.errors.join("\n"), /error\[epic-invalid\]/);
+}));
+
+test("several preflight errors print one error line each", withRig({ fake: { types: ["Task"] } }, async (r) => {
+  assert.equal(await main(["plan"], r.deps), 1);
+  const lines = r.errors.filter((l) => l.startsWith("error[preflight]: "));
+  assert.equal(lines.length, 2);
+  assert.equal(r.errors.length, 2);
+}));
+
+test("an invalid tickets.json is sidecar-invalid with no network call", withRig({}, async (r) => {
+  write(r.root, "hsdd/jira/tickets.json", "{ not json");
+  assert.equal(await main(["plan"], r.deps), 1);
+  assert.match(r.errors.join("\n"), /error\[sidecar-invalid\]: hsdd\/jira\/tickets.json is not valid JSON/);
+  assert.equal(r.fake.calls.length, 0);
+}));
+
+test("any other exception is an internal error, one JSON object under --json", withRig({}, async (r) => {
+  write(r.root, "hsdd/jira/tickets.json", JSON.stringify({ phases: { "shop.api.1": null } }));
+  assert.equal(await main(["plan", "--json"], r.deps), 1);
+  assert.equal(r.lines.length, 1);
+  const json = JSON.parse(r.lines[0]);
+  assert.deepEqual([json.command, json.ok, json.error], ["plan", false, "internal"]);
+  assert.match(r.errors.join("\n"), /error\[internal\]/);
 }));

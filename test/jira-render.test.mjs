@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  applyJson, notConfiguredJson, planJson, renderApply, renderNotConfigured, renderPlan,
+  applyJson, renderWarnings, notConfiguredJson, planJson, renderApply, renderNotConfigured, renderPlan,
 } from "../skills/hsdd-jira/scripts/lib/render.mjs";
 
 const conn = { baseUrl: "https://x.atlassian.net", project: "ABC" };
@@ -22,13 +22,14 @@ const plan = (result) => renderPlan({ conn, account: "Dewi", result: { ...base, 
 
 test("the sections come in the order of the design", () => {
   const text = plan({});
-  const order = ["site:", "Epic: new", "Stories to create", "Stories to edit", "Links", "Attachments", "Skipped", "Warnings"]
+  const order = ["site:", "Epic: new", "Stories to create", "Stories to edit", "Links", "Attachments", "Skipped"]
     .map((h) => text.indexOf(h));
   assert.ok(order.every((n) => n >= 0), text);
   assert.deepEqual([...order].sort((a, b) => a - b), order);
   assert.ok(text.includes("shop.api.2.abcd1234.md (321 bytes)"));
   assert.ok(text.includes("shop.api.3: dropped"));
-  assert.ok(text.includes("warning[adopted]: shop.api.1: ABC-2 was adopted."));
+  assert.ok(!text.includes("warning["), "warnings go to stderr, not the plan text");
+  assert.equal(renderWarnings(base.warnings), "warning[adopted]: shop.api.1: ABC-2 was adopted.");
   assert.equal(text.split("\n").at(-1), "nothing was written; run apply with the same flags");
 });
 
@@ -41,7 +42,7 @@ test("the three Epic lines", () => {
 
 test("empty sections are left out, and no action says there is nothing to publish", () => {
   const text = plan({ epic: null, actions: [], skipped: [], warnings: [] });
-  for (const h of ["Epic", "Stories", "Links", "Attachments", "Skipped", "Warnings"]) assert.ok(!text.includes(h), h);
+  for (const h of ["Epic", "Stories", "Links", "Attachments", "Skipped"]) assert.ok(!text.includes(h), h);
   assert.equal(text.split("\n").at(-1), "nothing to publish");
 });
 
@@ -60,7 +61,7 @@ const executed = (error = null) => ({
 
 test("renderApply and applyJson give the keys, the Epic, the sidecar path and the warnings", () => {
   const text = renderApply({ result: base, executed: executed(), sidecarPath: "hsdd/jira/tickets.json" });
-  for (const part of ["Epic: ABC-1", "shop.api.1: ABC-2 (created)", "sidecar: hsdd/jira/tickets.json", "warning[adopted]"]) {
+  for (const part of ["Epic: ABC-1", "shop.api.1: ABC-2 (created)", "sidecar: hsdd/jira/tickets.json"]) {
     assert.ok(text.includes(part), `${part}\n${text}`);
   }
   const json = applyJson({ result: base, executed: executed(), sidecarPath: "hsdd/jira/tickets.json" });
@@ -76,7 +77,9 @@ test("a failed apply names the action and the message", () => {
   assert.equal(json.ok, false);
   assert.equal(json.action, "create-story");
   assert.equal(json.message, error.message);
-  assert.ok(renderApply({ result: base, executed: executed(error), sidecarPath: "p" }).includes(error.message));
+  const text = renderApply({ result: base, executed: executed(error), sidecarPath: "p" });
+  assert.ok(!text.includes("error["), "the failure line goes to stderr");
+  assert.ok(!renderApply({ result: base, executed: executed(), sidecarPath: null }).includes("sidecar:"));
 });
 
 test("not-configured names each missing value with a line saying what it is", () => {
