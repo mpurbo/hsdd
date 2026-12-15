@@ -1,13 +1,24 @@
 #!/usr/bin/env node
 // Shell: the CLI of hsdd-jira. Parses arguments, dispatches a command, returns an exit code.
+import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { createInterface } from "node:readline";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { askToken } from "./lib/dialog.mjs";
 import { createClient, JiraError } from "./lib/client.mjs";
+import { createApi } from "./lib/api.mjs";
+import { epicChoice, selectPhases } from "./lib/desired.mjs";
+import { execute, preflight, preflightFields, readRemote } from "./lib/execute.mjs";
+import { reconcile } from "./lib/reconcile.mjs";
 import {
-  CONFIG_PATH, credentialsPath, normalizeBaseUrl, readConfig, readCredentials, writeConfig, writeCredentials,
+  applyJson, notConfiguredJson, planJson, renderApply, renderNotConfigured, renderPlan,
+} from "./lib/render.mjs";
+import {
+  CONFIG_PATH, SIDECAR_PATH, credentialsPath, normalizeBaseUrl, readConfig, readCredentials, readSidecar,
+  resolveConnection, writeConfig, writeCredentials, writeSidecar,
 } from "./lib/store.mjs";
+import { readTree } from "./lib/tree.mjs";
 
 export const USAGE = `usage: jira.mjs <command> [flags]
 
@@ -156,6 +167,121 @@ async function cmdLogin(opts, deps) {
   return 0;
 }
 
+// The flags of a run: absent flags are undefined, never null.
+function runFlags(opts) {
+  const only = opts.only === undefined ? undefined : opts.only.split(",").map((s) => s.trim()).filter(Boolean);
+  return {
+    ...(opts.epic !== undefined ? { epic: opts.epic } : {}),
+    ...(opts.title !== undefined ? { title: opts.title } : {}),
+    ...(only !== undefined ? { only } : {}),
+    ...(opts["no-attachments"] ? { noAttachments: true } : {}),
+  };
+}
+
+// plan and apply share this path up to the list of actions. It writes nothing to JIRA and nothing to disk.
+async function prepare(cmd, opts, deps, fail) {
+  const { root, env } = deps;
+  const flags = runFlags(opts);
+  if (flags.only?.length === 0) return { exit: fail("usage", "--only needs at least one phase or node id", 2) };
+
+  const loaded = readConfig(root);
+  if (loaded.error) return { exit: fail(loaded.error.code, loaded.error.message) };
+  const { config } = loaded;
+  let tree;
+  try {
+    tree = readTree(root, { contextDir: config.contextDir });
+  } catch (e) {
+    if (e.code !== "no-tree") throw e;
+    return { exit: fail("no-tree", `${e.message}. Run this from the root of the repository that holds hsdd/spec.`) };
+  }
+  let sidecar;
+  try {
+    sidecar = readSidecar(root);
+  } catch (e) {
+    return { exit: fail("sidecar-invalid", `${SIDECAR_PATH} is not valid JSON: ${e.message}`) };
+  }
+  selectPhases(tree, flags.only);
+  epicChoice(flags, sidecar, tree.root.name);
+
+  const resolved = resolveConnection(config, readCredentials(env), env);
+  if (resolved.error) return { exit: fail(resolved.error.code, resolved.error.message) };
+  if (resolved.missing) {
+    deps.out.error(renderNotConfigured(resolved.missing));
+    if (opts.json) deps.out.log(JSON.stringify(notConfiguredJson(cmd, resolved.missing)));
+    return { exit: 3 };
+  }
+  const { conn } = resolved;
+  const run = { ...config, project: conn.project };
+  const api = createApi(createClient(conn, { fetch: deps.fetch, sleep: deps.sleep }), run);
+
+  const checked = await preflight(api, run);
+  if (checked.errors.length > 0) {
+    return { exit: fail(checked.errors[0].code, checked.errors.map((e) => e.message).join("\n")) };
+  }
+  const remote = await readRemote(api, sidecar, {
+    epicKey: flags.epic !== undefined && flags.epic !== "new" ? flags.epic : undefined,
+    label: `hsdd-${tree.root.id}`,
+  });
+  const result = reconcile({ tree, config: run, sidecar, remote, flags, conn });
+  if (result.stops.length > 0) {
+    const [first] = result.stops;
+    deps.out.error(result.stops.map((s) => `error[${s.code}]: ${s.message}`).join("\n"));
+    if (opts.json) {
+      deps.out.log(JSON.stringify({ command: cmd, ok: false, error: first.code, message: first.message, stops: result.stops }));
+    }
+    return { exit: 1 };
+  }
+  const fields = await preflightFields(api, run, checked.types, {
+    epic: result.actions.some((a) => a.kind === "create-epic"),
+    story: result.actions.some((a) => a.kind === "create-story"),
+  });
+  if (fields.errors.length > 0) return { exit: fail(fields.errors[0].code, fields.errors.map((e) => e.message).join("\n")) };
+  return { api, conn, run, input: sidecar, account: checked.account.displayName ?? conn.email, types: checked.types, result: { ...result, warnings: [...result.warnings, ...fields.warnings] } };
+}
+
+// What the run found in JIRA and binds, apart from the site and project a fresh sidecar is stamped with.
+// A run with nothing to bind writes no file.
+const withoutSite = ({ baseUrl, project, ...rest }) => rest;
+const adoptsTickets = (before, after) => !isDeepStrictEqual(withoutSite(before), withoutSite(after));
+
+async function cmdRun(cmd, opts, deps) {
+  const { root, out } = deps;
+  const json = opts.json === true;
+  const fail = (code, message, exit = 1) => {
+    out.error(`error[${code}]: ${message}`);
+    if (json) out.log(JSON.stringify({ command: cmd, ok: false, error: code, message }));
+    return exit;
+  };
+  try {
+    const prepared = await prepare(cmd, opts, deps, fail);
+    if (prepared.exit !== undefined) return prepared.exit;
+    const { api, conn, run, input, account, types, result } = prepared;
+    if (cmd === "plan") {
+      out.log(json ? JSON.stringify(planJson({ conn, account, result })) : renderPlan({ conn, account, result }));
+      return 0;
+    }
+    try {
+      if (adoptsTickets(input, result.sidecar)) writeSidecar(root, result.sidecar);
+    } catch (e) {
+      return fail("write-failed", e.message);
+    }
+    const executed = await execute({
+      actions: result.actions, sidecar: result.sidecar, epic: result.epic, api, types, config: run, root,
+      save: (s) => writeSidecar(root, s), readFile: readFileSync,
+    });
+    const report = { result, executed, sidecarPath: SIDECAR_PATH };
+    if (json) out.log(JSON.stringify(applyJson(report)));
+    else out.log(renderApply(report));
+    return executed.error ? 1 : 0;
+  } catch (e) {
+    if (e.code === "usage") return fail("usage", e.message, 2);
+    if (e instanceof JiraError) {
+      return fail(e.code, e.code === "credentials-rejected" ? "JIRA rejected the credentials; run `login` again" : e.message);
+    }
+    throw e;
+  }
+}
+
 export async function main(argv, deps = {}) {
   const full = {
     root: process.cwd(),
@@ -174,10 +300,7 @@ export async function main(argv, deps = {}) {
     return 2;
   }
   if (cmd === "login") return cmdLogin(opts, full);
-  if (argv.includes("--json")) {
-    full.out.log(JSON.stringify({ command: cmd, ok: false, error: "usage", message: `${cmd} is not available yet` }));
-    return 2;
-  }
+  if (cmd === "plan" || cmd === "apply") return cmdRun(cmd, opts, full);
   full.out.log(USAGE);
   return 2;
 }

@@ -1,0 +1,183 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { main } from "../skills/hsdd-jira/scripts/jira.mjs";
+import { writeCredentials } from "../skills/hsdd-jira/scripts/lib/store.mjs";
+import { startFake } from "./helpers/jira-fake.mjs";
+import { jiraTree, write } from "./helpers/jira-fixture.mjs";
+
+const TOKEN = "sekrit-token-4c1e9a";
+const isRead = (c) => c.method === "GET" || c.path.includes("/search");
+const writesOf = (fake) => fake.calls.filter((c) => !isRead(c)).length;
+const issuesOf = (fake) => Object.values(fake.state.issues);
+const epicsOf = (fake) => issuesOf(fake).filter((i) => i.fields.issuetype.name === "Epic");
+
+async function rig({ fake: fakeOptions = {}, tree = true } = {}) {
+  const fake = await startFake(fakeOptions);
+  const root = tree ? jiraTree() : mkdtempSync(join(tmpdir(), "hsdd-jira-empty-"));
+  const home = mkdtempSync(join(tmpdir(), "hsdd-jira-home-"));
+  write(root, "hsdd/jira/config.json", JSON.stringify({ baseUrl: fake.url, project: "ABC" }));
+  const env = { HOME: home };
+  writeCredentials(env, { baseUrl: fake.url, email: "dev@example.com", token: TOKEN });
+  const lines = [];
+  const errors = [];
+  const out = { log: (s) => lines.push(String(s)), error: (s) => errors.push(String(s)) };
+  const deps = { root, env, out, sleep: async () => {} };
+  const all = () => [...lines, ...errors].join("\n");
+  return { fake, root, home, env, deps, lines, errors, all };
+}
+
+const withRig = (options, body) => async () => {
+  const r = await rig(options);
+  try { await body(r); } finally {
+    await r.fake.close();
+    rmSync(r.root, { recursive: true, force: true });
+    rmSync(r.home, { recursive: true, force: true });
+  }
+};
+const sidecarOf = (r) => JSON.parse(readFileSync(join(r.root, "hsdd/jira/tickets.json"), "utf8"));
+
+test("plan writes nothing, apply publishes, a second apply writes nothing", withRig({}, async (r) => {
+  const before = r.fake.calls.length;
+  assert.equal(await main(["plan"], r.deps), 0);
+  assert.ok(r.fake.calls.slice(before).every(isRead));
+  assert.equal(existsSync(join(r.root, "hsdd/jira/tickets.json")), false);
+  assert.equal(r.lines.join("\n").split("\n").at(-1), "nothing was written; run apply with the same flags");
+  assert.equal(await main(["apply"], r.deps), 0);
+  assert.equal(Object.keys(r.fake.state.issues).length, 4);
+  const writes = writesOf(r.fake);
+  assert.equal(await main(["apply"], r.deps), 0);
+  assert.equal(writesOf(r.fake), writes);
+  assert.ok(r.all().includes("nothing to publish"));
+  assert.ok(!r.all().includes(TOKEN));
+}));
+
+test("apply after tickets.json is deleted rebuilds it without a write to JIRA", withRig({}, async (r) => {
+  assert.equal(await main(["apply"], r.deps), 0);
+  rmSync(join(r.root, "hsdd/jira/tickets.json"));
+  const writes = writesOf(r.fake);
+  r.lines.length = 0;
+  assert.equal(await main(["apply"], r.deps), 0);
+  assert.equal(writesOf(r.fake), writes);
+  assert.equal(r.all().match(/warning\[adopted\]/g).length, 4);
+  assert.equal(Object.keys(sidecarOf(r).phases).length, 3);
+}));
+
+test("apply that loses its answers exits 1 and a rerun ends with four issues", withRig({}, async (r) => {
+  r.fake.dropAfter(3);
+  assert.equal(await main(["apply"], r.deps), 1);
+  r.fake.dropAfter(Infinity);
+  assert.equal(await main(["apply"], r.deps), 0);
+  assert.equal(Object.keys(r.fake.state.issues).length, 4);
+}));
+
+test("search lag after a dropped create stops the rerun with create-unconfirmed", withRig({ fake: { searchLag: 50 } }, async (r) => {
+  r.fake.dropAfter(0);
+  assert.equal(await main(["apply"], r.deps), 1);
+  r.fake.dropAfter(Infinity);
+  r.errors.length = 0;
+  assert.equal(await main(["apply"], r.deps), 1);
+  assert.match(r.errors.join("\n"), /error\[create-unconfirmed\]/);
+}));
+
+for (const name of ["baseUrl", "project", "email", "token"]) {
+  test(`exit 3 when ${name} is missing`, withRig({}, async (r) => {
+    rmSync(join(r.home, ".config"), { recursive: true, force: true });
+    const env = { HOME: r.home };
+    const config = { baseUrl: r.fake.url, project: "ABC" };
+    if (name === "baseUrl" || name === "project") delete config[name];
+    write(r.root, "hsdd/jira/config.json", JSON.stringify(config));
+    if (name !== "email") env.JIRA_EMAIL = "dev@example.com";
+    if (name !== "token") env.JIRA_API_TOKEN = TOKEN;
+    const before = r.fake.calls.length;
+    assert.equal(await main(["plan"], { ...r.deps, env }), 3);
+    assert.match(r.errors.join("\n"), new RegExp(`error\\[not-configured\\]: missing: ${name}`));
+    assert.equal(r.errors.join("\n").split("\n").length, 2);
+    assert.equal(r.fake.calls.length, before);
+    r.errors.length = 0;
+    assert.equal(await main(["plan", "--json"], { ...r.deps, env }), 3);
+    assert.deepEqual(JSON.parse(r.lines.at(-1)), { command: "plan", ok: false, error: "not-configured", missing: [name] });
+  }));
+}
+
+test("plan --json prints one object with the first Story", withRig({}, async (r) => {
+  assert.equal(await main(["plan", "--json"], r.deps), 0);
+  assert.equal(r.lines.length, 1);
+  assert.deepEqual(JSON.parse(r.lines[0]).stories[0], { action: "create", phase: "shop.api.1", summary: "shop.api.1: Order types and store" });
+}));
+
+test("apply --json prints one object with the keys by phase", withRig({}, async (r) => {
+  assert.equal(await main(["apply", "--json"], r.deps), 0);
+  assert.equal(r.lines.length, 1);
+  const json = JSON.parse(r.lines[0]);
+  assert.equal(json.ok, true);
+  assert.deepEqual(Object.keys(json.phases).sort(), ["shop.api.1", "shop.api.2", "shop.web.2"]);
+  assert.equal(json.sidecar, "hsdd/jira/tickets.json");
+}));
+
+test("a second Epic by --epic new --title, then the rest under the second", withRig({}, async (r) => {
+  assert.equal(await main(["apply", "--epic", "new", "--title", "Order API", "--only", "shop.api"], r.deps), 0);
+  assert.equal(await main(["apply", "--epic", "new"], r.deps), 0);
+  assert.deepEqual(epicsOf(r.fake).map((e) => e.fields.summary).sort(), ["Order API", "Shop"]);
+  const shop = epicsOf(r.fake).find((e) => e.fields.summary === "Shop");
+  const web = issuesOf(r.fake).find((i) => i.fields.summary.startsWith("shop.web.2:"));
+  assert.equal(web.fields.parent.key, shop.key);
+}));
+
+test("a plain apply after the first run keeps one Epic with all Stories", withRig({}, async (r) => {
+  assert.equal(await main(["apply", "--epic", "new", "--title", "Order API", "--only", "shop.api"], r.deps), 0);
+  assert.equal(await main(["apply"], r.deps), 0);
+  assert.equal(epicsOf(r.fake).length, 1);
+  const stories = issuesOf(r.fake).filter((i) => i.fields.issuetype.name === "Story");
+  assert.equal(stories.length, 3);
+  assert.ok(stories.every((s) => s.fields.parent.key === epicsOf(r.fake)[0].key));
+  assert.equal(epicsOf(r.fake)[0].fields.summary, "Order API");
+}));
+
+test("--only with an unknown id is a usage error before any call", withRig({}, async (r) => {
+  assert.equal(await main(["plan", "--only", "nope"], r.deps), 2);
+  assert.match(r.errors.join("\n"), /error\[usage\]/);
+  assert.equal(r.fake.calls.length, 0);
+  r.lines.length = 0;
+  assert.equal(await main(["plan", "--only", "nope", "--json"], r.deps), 2);
+  assert.equal(JSON.parse(r.lines[0]).error, "usage");
+}));
+
+test("--epic KEY that JIRA does not have stops with epic-invalid", withRig({}, async (r) => {
+  assert.equal(await main(["apply", "--epic", "ABC-99"], r.deps), 1);
+  assert.match(r.errors.join("\n"), /error\[epic-invalid\]/);
+  assert.equal(writesOf(r.fake), 0);
+}));
+
+test("a root with no hsdd/spec is no-tree and the fake sees no call", withRig({ tree: false }, async (r) => {
+  assert.equal(await main(["plan"], r.deps), 1);
+  assert.match(r.errors.join("\n"), /error\[no-tree\]/);
+  assert.equal(r.fake.calls.length, 0);
+}));
+
+test("a tree with every phase done prints nothing to publish and creates no Epic", withRig({}, async (r) => {
+  for (const id of ["shop.api.1", "shop.api.2", "shop.web.1", "shop.web.2"]) {
+    write(r.root, `hsdd/verify/${id}.verification.md`, `# Verification: ${id}\n\n## Sign-off\n- **Reviewer / date:** Dewi, 2026-12-02\n`);
+  }
+  assert.equal(await main(["apply"], r.deps), 0);
+  assert.ok(r.all().includes("nothing to publish"));
+  assert.equal(Object.keys(r.fake.state.issues).length, 0);
+  assert.equal(writesOf(r.fake), 0);
+  assert.equal(existsSync(join(r.root, "hsdd/jira/tickets.json")), false);
+}));
+
+test("a 401 says to log in again and exits 1", withRig({}, async (r) => {
+  r.fake.failNext(401);
+  assert.equal(await main(["plan"], r.deps), 1);
+  assert.ok(r.errors.join("\n").includes("JIRA rejected the credentials; run `login` again"));
+  assert.ok(!r.all().includes(TOKEN));
+}));
+
+test("an unreachable site exits 1 and names the host", withRig({}, async (r) => {
+  await r.fake.close();
+  assert.equal(await main(["plan"], r.deps), 1);
+  assert.match(r.errors.join("\n"), /error\[unreachable\]: could not reach JIRA/);
+  r.fake = await startFake();
+}));

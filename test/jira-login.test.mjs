@@ -200,8 +200,8 @@ test("--json on failure still prints exactly one object", async () => {
   assert.equal(JSON.parse(lines[0]).ok, false);
 });
 
-test("no command, an unknown command, plan and apply print USAGE and exit 2", async () => {
-  for (const argv of [[], ["bogus"], ["plan"], ["apply"]]) {
+test("no command and an unknown command print USAGE and exit 2", async () => {
+  for (const argv of [[], ["bogus"]]) {
     const { root, env, out, lines } = rig();
     assert.equal(await main(argv, { root, env, out }), 2, argv.join(" "));
     assert.equal(lines.join("\n"), USAGE);
