@@ -136,8 +136,11 @@ A published phase stays in its Epic for good. Moving a ticket to another
 Epic is done by hand, in JIRA and in the sidecar. So an operator who wants
 several Epics says so in the prompt, and the skill runs one plan and one
 apply per Epic, for example `--epic new --title "Order API" --only shop.api`
-and then a run with no flags for the rest. The first campaign of a tree
-needs no flag at all. A later campaign starts with `--epic new`.
+and then `--epic new` for the rest, which makes a second Epic named after
+the root. A run with no flag after the first of these would put the rest
+under "Order API", because that Epic is then the current one. The first
+campaign of a tree needs no flag at all. A later campaign starts with
+`--epic new` and a `--title`.
 
 A created Epic has the summary above, the same labels as a Story, and a
 fixed description: the root's name and purpose, the path of the root spec,
