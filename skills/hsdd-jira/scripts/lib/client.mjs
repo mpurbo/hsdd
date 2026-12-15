@@ -47,7 +47,7 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
   // The token reaches no message: a server or runtime that echoes it is redacted here.
   const redact = (s) => (conn.token ? String(s).split(conn.token).join("[token]") : String(s));
 
-  async function send(path, init) {
+  async function send(path, init, { retry503 = true } = {}) {
     for (let attempt = 0; ; attempt++) {
       let res;
       try {
@@ -58,7 +58,7 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
           `could not reach JIRA at ${host}. Check the network. Behind a proxy, set NODE_USE_ENV_PROXY=1 if your Node version supports it.`,
         );
       }
-      if ((res.status === 429 || res.status === 503) && attempt < MAX_RETRIES) {
+      if ((res.status === 429 || (res.status === 503 && retry503)) && attempt < MAX_RETRIES) {
         await sleep(waitMs(res, attempt));
         continue;
       }
@@ -66,8 +66,8 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
     }
   }
 
-  async function request(path, init, { allow404 = false } = {}) {
-    const res = await send(path, init);
+  async function request(path, init, { allow404 = false, retry503 = true } = {}) {
+    const res = await send(path, init, { retry503 });
     const text = await res.text();
     if (res.status === 404 && allow404) return null;
     if (!res.ok) {
@@ -89,8 +89,9 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
   }
 
   const jsonHeaders = { Authorization: auth, Accept: "application/json", "Content-Type": "application/json" };
-  const withBody = (method) => (path, body) =>
-    request(path, { method, headers: jsonHeaders, body: JSON.stringify(body) });
+  // retry503: false for a POST that creates something. A 503 may have been applied, and a retry would duplicate it.
+  const withBody = (method) => (path, body, opts = {}) =>
+    request(path, { method, headers: jsonHeaders, body: JSON.stringify(body) }, opts);
 
   return {
     get: (path, opts = {}) => request(path, { method: "GET", headers: jsonHeaders }, opts),

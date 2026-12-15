@@ -103,6 +103,19 @@ test("a fourth 503 throws http with status 503 after four requests", async () =>
   assert.deepEqual(sleeps, [1000, 2000, 4000]);
 });
 
+test("post with retry503: false does not retry a 503 but still retries a 429", async () => {
+  const a = rig([json(503, {}), json(201, { id: "1" })]);
+  const e = await failure(a.client.post("/rest/api/3/issue", { a: 1 }, { retry503: false }));
+  assert.equal(e.status, 503);
+  assert.equal(a.calls.length, 1);
+  assert.deepEqual(a.sleeps, []);
+  const b = rig([json(429, {}, { "retry-after": "1" }), json(201, { id: "1" })]);
+  assert.deepEqual(await b.client.post("/rest/api/3/issue", { a: 1 }, { retry503: false }), { id: "1" });
+  assert.deepEqual(b.sleeps, [1000]);
+  const c = rig([json(503, {}), json(201, { id: "2" })]);
+  assert.deepEqual(await c.client.post("/rest/api/3/search/jql", {}), { id: "2" });
+});
+
 test("401 throws credentials-rejected and 403 throws forbidden, without retry", async () => {
   const a = rig([json(401, {}), json(200, {})]);
   const e1 = await failure(a.client.get("/rest/api/3/myself"));
