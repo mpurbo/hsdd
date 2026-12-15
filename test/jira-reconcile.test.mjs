@@ -271,6 +271,36 @@ test("--epic ABC-9 that JIRA does not have, or that is a Story, stops epic-inval
   assert.deepEqual(codes(story.stops), ["epic-invalid"]);
   names(story.stops[0].message, "ABC-9", "Story", "Epic");
   assert.deepEqual(story.actions, []);
+  const unread = run({ remote: { byKey: {}, labelled: [] }, flags: { epic: "ABC-9" } });
+  assert.deepEqual(codes(unread.stops), ["epic-invalid"]);
+  names(unread.stops[0].message, "ABC-9");
+  assert.deepEqual(unread.actions, []);
+});
+
+const bug = (key = "ABC-9") => issue({ key, summary: "shop.api.1: store loses orders", type: "Bug" });
+
+test("adoption binds only a Story: a labelled Bug with a phase's summary is an orphan, never the phase's ticket", () => {
+  const r = run({ remote: remoteOf(bug()) });
+  assert.equal(r.sidecar.phases["shop.api.1"], undefined);
+  assert.ok(r.actions.some((a) => a.kind === "create-story" && a.phase === "shop.api.1"));
+  assert.ok(!r.actions.some((a) => a.key === "ABC-9"));
+  assert.deepEqual(codes(r.warnings), ["orphan-ticket"]);
+  names(r.warnings[0].message, "ABC-9", "Bug");
+});
+
+test("a labelled Bug beside the real Story gives no duplicate-tickets", () => {
+  const first = firstRun();
+  const remote = remoteFrom(first);
+  const beside = { byKey: { ...remote.byKey, "ABC-9": bug() }, labelled: [...remote.labelled, bug()] };
+  const kept = run({ sidecar: first.sidecar, remote: beside });
+  assert.deepEqual(kept.stops, []);
+  assert.deepEqual(kept.actions, []);
+  assert.deepEqual(codes(kept.warnings), ["orphan-ticket"]);
+  const rebuilt = run({ remote: beside });
+  assert.deepEqual(rebuilt.stops, []);
+  assert.equal(rebuilt.sidecar.phases["shop.api.1"].key, "ABC-2");
+  assert.deepEqual(rebuilt.actions, []);
+  assert.deepEqual(codes(only(rebuilt.warnings, "orphan-ticket")), ["orphan-ticket"]);
 });
 
 test("adopted: a labelled Story not in the sidecar is bound to its phase", () => {
@@ -364,6 +394,8 @@ test("create-unconfirmed: a pending entry that neither the sidecar nor the label
   assert.deepEqual(r.sidecar.pending, pendingStory);
   const epic = run({ sidecar: { ...emptySidecar(), pending: { kind: "epic", summary: "Shop", phase: null } }, remote: remoteOf(issue({ key: "ABC-1", summary: "Shop" })) });
   assert.ok(codes(epic.stops).includes("create-unconfirmed"), "a Story with the Epic's summary does not confirm an Epic");
+  const notStory = run({ sidecar, remote: remoteOf(issue({ key: "ABC-9", summary: pendingStory.summary, type: "Bug" })) });
+  assert.ok(codes(notStory.stops).includes("create-unconfirmed"), "a Bug with the Story's summary does not confirm a Story");
 });
 
 test("a pending entry that the label search finds is cleared and bound by adoption", () => {
@@ -486,6 +518,51 @@ test("link-stale: a Blocks link between two sidecar tickets that the tree does n
   assert.deepEqual(codes(r.warnings), ["link-stale"]);
   names(r.warnings[0].message, "shop.api.1", "ABC-2", "shop.web.2", "ABC-4");
   assert.deepEqual(r.actions, []);
+});
+
+test("a Blocks link that JIRA shows only in the reverse direction still gives a link in the right direction", () => {
+  const first = firstRun();
+  first.issues["ABC-3"].blocks = first.issues["ABC-3"].blocks.filter((k) => k !== "ABC-4");
+  first.issues["ABC-4"].blocks.push("ABC-3");
+  const r = run({ sidecar: first.sidecar, remote: remoteFrom(first) });
+  assert.deepEqual(r.actions, [{ kind: "link", from: "shop.api.2", to: "shop.web.2" }]);
+  assert.deepEqual(codes(r.warnings), ["link-stale"]);
+  names(r.warnings[0].message, "shop.web.2", "ABC-4", "shop.api.2", "ABC-3");
+});
+
+test("a phase that lists itself as a dependency gets no link to itself", () => {
+  const r = run({ t: patch("shop.api.1", { dependsOn: ["shop.api.1"] }) });
+  assert.deepEqual(r.actions.filter((a) => a.kind === "link").map((a) => [a.from, a.to]), [["shop.api.1", "shop.api.2"], ["shop.api.2", "shop.web.2"]]);
+});
+
+test("--only limits edit-epic to an Epic that holds a phase of this run or receives one of its creates", () => {
+  const one = applied(run({ flags: { epic: "new", title: "Order API", only: ["shop.api"] } }));
+  const two = applied(run({ sidecar: one.sidecar, remote: remoteFrom(one), flags: { epic: "new" } }), one);
+  const apiEpic = two.sidecar.phases["shop.api.1"].epic;
+  assert.notEqual(apiEpic, two.sidecar.phases["shop.web.2"].epic);
+  const renamed = patch("shop.api.1", { name: "Order types" });
+  const r = run({ t: renamed, sidecar: two.sidecar, remote: remoteFrom(two), flags: { only: ["shop.web"] } });
+  assert.deepEqual(r.actions, []);
+  const all = run({ t: renamed, sidecar: two.sidecar, remote: remoteFrom(two) });
+  assert.ok(all.actions.some((a) => a.kind === "edit-epic" && a.key === apiEpic));
+});
+
+test("a file uploaded before a crash, missing from the sidecar's record, is bound and stays current", () => {
+  const first = firstRun();
+  const old = first.sidecar.phases["shop.api.2"].attachments[0].filename;
+  // The upload of a changed file reached JIRA; the sidecar write and the description edit did not.
+  const ctx = { ...phaseOf("shop.api.2").context, digest: "f".repeat(64), size: 40 };
+  first.issues["ABC-3"].attachments.push({ id: "900", filename: "shop.api.2.ffffffff.md" });
+  // A later run without the file, from another branch.
+  const r = run({ t: patch("shop.api.2", { context: null }), sidecar: first.sidecar, remote: remoteFrom(first) });
+  assert.deepEqual(r.sidecar.phases["shop.api.2"].attachments.map((a) => [a.filename, a.id, a.digest === null, a.current]),
+    [[old, first.sidecar.phases["shop.api.2"].attachments[0].id, false, false], ["shop.api.2.ffffffff.md", "900", true, true]]);
+  assert.equal(r.adopted, true);
+  assert.deepEqual(kinds(r), ["edit-story"]);
+  assert.deepEqual(r.actions[0].description, storyDescription(phaseOf("shop.api.2"), tree, "shop.api.2.ffffffff.md"));
+  // With the file present, nothing is uploaded again.
+  const again = run({ t: patch("shop.api.2", { context: ctx }), sidecar: first.sidecar, remote: remoteFrom(first) });
+  assert.deepEqual(kinds(again), ["edit-story"]);
 });
 
 test("attachment-too-large: a file over the limit is not attached, and the description says so", () => {

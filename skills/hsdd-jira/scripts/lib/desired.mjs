@@ -92,14 +92,14 @@ export function storyDescription(phase, tree, attachmentFile) {
   ]);
 }
 
-// Node part as a string, then the phase number as a number.
-function byId(a, b) {
+// Two phase ids: the node part as a string, then the phase number as a number, so shop.api.2 comes before shop.api.10.
+export function compareIds(a, b) {
   const split = (id) => {
     const at = id.lastIndexOf(".");
     return [id.slice(0, at), id.slice(at + 1)];
   };
-  const [an, ap] = split(a.id);
-  const [bn, bp] = split(b.id);
+  const [an, ap] = split(a);
+  const [bn, bp] = split(b);
   if (an !== bn) return an < bn ? -1 : 1;
   const x = Number(ap);
   const y = Number(bp);
@@ -111,7 +111,7 @@ export function epicDescription(root, stories) {
   return doc([
     { heading: "About", text: [root.name, root.purpose].filter((x) => x != null && String(x).trim() !== "").join("\n\n") },
     { heading: "Source", text: `Root spec \`${root.sourceFile}\`.` },
-    { heading: "Stories", text: bullets([...stories].sort(byId).map((s) => `${s.id}: ${s.name}`)) || null },
+    { heading: "Stories", text: bullets([...stories].sort((a, b) => compareIds(a.id, b.id)).map((s) => `${s.id}: ${s.name}`)) || null },
   ]);
 }
 

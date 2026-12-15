@@ -8,7 +8,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { digest } from "./adf.mjs";
 import {
-  epicChoice, selectPhases, labels, storySummary, storyDescription, epicDescription, attachmentName, MAX_ATTACHMENT,
+  epicChoice, selectPhases, labels, storySummary, storyDescription, epicDescription, attachmentName, compareIds, MAX_ATTACHMENT,
 } from "./desired.mjs";
 
 const SIDECAR = "hsdd/jira/tickets.json";
@@ -17,18 +17,6 @@ const warning = (code, message) => ({ code, message });
 const ref = (phaseId, key) => (key ? `${phaseId} (${key})` : phaseId);
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const unique = (list) => [...new Set(list)];
-
-// Node part as text, then the phase number as a number: shop.api.2 before shop.api.10.
-function compareIds(a, b) {
-  const split = (id) => [id.slice(0, id.lastIndexOf(".")), id.slice(id.lastIndexOf(".") + 1)];
-  const [an, ap] = split(a);
-  const [bn, bp] = split(b);
-  if (an !== bn) return an < bn ? -1 : 1;
-  const x = Number(ap);
-  const y = Number(bp);
-  if (Number.isNaN(x) || Number.isNaN(y)) return ap < bp ? -1 : ap > bp ? 1 : 0;
-  return x - y;
-}
 const byId = (a, b) => compareIds(a.id, b.id);
 
 const highestId = (items, idOf) =>
@@ -59,13 +47,14 @@ function siteCheck(sidecar, conn) {
 
 // ---------- pending ----------
 
-// A pending entry is accounted for by an issue the label search finds with its
-// summary (of the Epic type for an Epic), or by a key the sidecar already holds.
+// A pending entry is accounted for by an issue of its kind's type that the label search finds
+// with its summary, so that adoption binds it, or by a key the sidecar already holds.
 function settlePending(sidecar, labelled, config) {
   const p = sidecar.pending;
   if (!p) return { sidecar, stops: [] };
   const isEpic = p.kind === "epic";
-  const found = labelled.some((i) => i.summary === p.summary && (!isEpic || i.type === config.epicType));
+  const type = isEpic ? config.epicType : config.storyType;
+  const found = labelled.some((i) => i.summary === p.summary && i.type === type);
   const recorded = isEpic
     ? Object.values(sidecar.epics).some((e) => e.created && e.summary === p.summary)
     : Boolean(p.phase && sidecar.phases[p.phase]?.key);
@@ -82,22 +71,17 @@ function settlePending(sidecar, labelled, config) {
 
 // ---------- adoption ----------
 
-// The phase's attachments on the issue, by the name the CLI gives them. The last is current.
-function adoptedAttachments(phaseId, issue) {
-  const named = new RegExp(`^${escapeRe(phaseId)}\\.[0-9a-f]{8}\\.md$`);
-  const found = (issue.attachments ?? []).filter((a) => named.test(a.filename));
-  return found.map((a, n) => ({ filename: a.filename, id: a.id, digest: null, current: n === found.length - 1 }));
-}
-
 function adopt(sidecar, tree, labelled, config, issueOf) {
   const rootLabel = `hsdd-${tree.root.id}`;
   const known = new Set([...Object.keys(sidecar.epics), ...Object.values(sidecar.phases).map((r) => r.key)]);
   const labelledKeys = new Set(labelled.map((i) => i.key));
   const fresh = labelled.filter((i) => !known.has(i.key));
   const foundEpics = fresh.filter((i) => i.type === config.epicType);
+  // Only a Story is a phase's ticket: a labelled Bug or Task with the same prefix is left alone.
+  const otherTypes = fresh.filter((i) => i.type !== config.epicType && i.type !== config.storyType);
   // The id is matched whole: "shop.api.1: " is no prefix of "shop.api.10: ...".
   const phaseFor = (summary) => tree.phases.find((p) => String(summary ?? "").startsWith(`${p.id}: `));
-  const matched = fresh.filter((i) => i.type !== config.epicType).map((issue) => ({ issue, phase: phaseFor(issue.summary) }));
+  const matched = fresh.filter((i) => i.type === config.storyType).map((issue) => ({ issue, phase: phaseFor(issue.summary) }));
 
   const claims = new Map();
   for (const { issue, phase } of matched.filter((m) => m.phase)) claims.set(phase.id, [...(claims.get(phase.id) ?? []), issue]);
@@ -128,7 +112,7 @@ function adopt(sidecar, tree, labelled, config, issueOf) {
   const phases = {
     ...sidecar.phases,
     ...Object.fromEntries(stories.map(({ phaseId, issue }) => [phaseId, {
-      key: issue.key, id: issue.id, epic: issue.parent ?? null, descriptionDigest: null, attachments: adoptedAttachments(phaseId, issue),
+      key: issue.key, id: issue.id, epic: issue.parent ?? null, descriptionDigest: null, attachments: [], // filled by bindAttachments
     }])),
   };
 
@@ -150,8 +134,34 @@ function adopt(sidecar, tree, labelled, config, issueOf) {
     }),
     ...matched.filter((m) => !m.phase).map(({ issue }) => warning("orphan-ticket",
       `${issue.key} "${issue.summary}" carries the label ${rootLabel}, but its summary starts with no phase id of the spec tree. It is left alone.`)),
+    ...otherTypes.map((i) => warning("orphan-ticket",
+      `${i.key} "${i.summary}" carries the label ${rootLabel}, but it is of the type ${i.type}, and only the types ${config.storyType} and ${config.epicType} are adopted. It is left alone.`)),
   ];
   return { sidecar: { ...sidecar, epics: { ...epics, ...parents }, phases, currentEpic }, warnings, stops };
+}
+
+// Each file on a phase's issue, named as the CLI names it, that the phase's record lacks is
+// recorded: for an adopted Story, and after a crash between an upload and the sidecar write.
+// An added file that is the last of the phase's files on the issue becomes the current one, so a
+// later run without the file keeps naming it.
+function bindAttachments(sidecar, issueOf) {
+  const bound = Object.entries(sidecar.phases).map(([id, record]) => {
+    const named = new RegExp(`^${escapeRe(id)}\\.[0-9a-f]{8}\\.md$`);
+    const onIssue = ((record.key && issueOf(record.key)?.attachments) || []).filter((a) => named.test(a.filename));
+    const held = new Set((record.attachments ?? []).map((a) => a.filename));
+    const added = onIssue.filter((a) => !held.has(a.filename));
+    if (added.length === 0) return [id, record];
+    const newest = onIssue.at(-1);
+    const takesOver = added.includes(newest);
+    return [id, {
+      ...record,
+      attachments: [
+        ...(record.attachments ?? []).map((a) => (takesOver ? { ...a, current: false } : a)),
+        ...added.map((a) => ({ filename: a.filename, id: a.id, digest: null, current: a === newest })),
+      ],
+    }];
+  });
+  return bound.some(([id, record]) => record !== sidecar.phases[id]) ? { ...sidecar, phases: Object.fromEntries(bound) } : sidecar;
 }
 
 // Each link the tree derives that JIRA already shows is recorded, so a rebuilt sidecar lists it again.
@@ -198,9 +208,9 @@ function runEpic(flags, sidecar, tree, issueOf, config) {
     key, summary: issue?.summary ?? sidecar.epics[key]?.summary ?? null, create: false, reused: Boolean(choice.reused), given: Boolean(choice.given),
   };
   if (!choice.given) return { epic, sidecar: { ...sidecar, currentEpic: key }, stops: [] };
-  const problem = !issue
-    ? `JIRA has no issue ${key}`
-    : issue.type !== config.epicType ? `${key} is of the type ${issue.type}, not ${config.epicType}` : null;
+  const problem = issue === undefined ? `${key} was not read from JIRA, so it cannot be checked`
+    : issue === null ? `JIRA has no issue ${key}`
+      : issue.type !== config.epicType ? `${key} is of the type ${issue.type}, not ${config.epicType}` : null;
   if (problem) return { epic, sidecar, stops: [{ code: "epic-invalid", message: `--epic ${key}: ${problem}.` }] };
   const record = sidecar.epics[key] ?? { id: issue.id, summary: issue.summary, created: false, descriptionDigest: null };
   return { epic, sidecar: { ...sidecar, epics: { ...sidecar.epics, [key]: record }, currentEpic: key }, stops: [] };
@@ -245,20 +255,24 @@ function dependencyOrder(phases) {
   return out;
 }
 
-// A link for each dependency of a selected open phase whose blocker is open or done and has a
-// ticket after this run, unless JIRA already shows the blocker blocking the phase.
+// A link for each dependency of a selected open phase, other than the phase itself, whose blocker
+// is open or done and has a ticket after this run, unless JIRA already shows the blocker blocking
+// the phase. A link in the other direction does not count.
 function linkActions(open, { sidecar, tree, creating, issueOf }) {
   const state = new Map(tree.phases.map((p) => [p.id, p.state]));
   const keyOf = (id) => sidecar.phases[id]?.key ?? null;
   return open.flatMap((p) => unique(p.dependsOn)
+    .filter((dep) => dep !== p.id)
     .filter((dep) => ["open", "done"].includes(state.get(dep)) && (keyOf(dep) || creating.has(dep)))
     .filter((dep) => !(keyOf(dep) && keyOf(p.id) && (issueOf(keyOf(dep))?.blocks ?? []).includes(keyOf(p.id))))
     .map((dep) => ({ kind: "link", from: dep, to: p.id })));
 }
 
-// An Epic the CLI created is rewritten when the list of its Stories changes. A null digest
-// (adopted) counts as current unless this run adds a Story to it or renames one of its Stories.
-function epicEdits({ sidecar, tree, epic, created, plans, issueOf }) {
+// An Epic the CLI created is rewritten when the list of its Stories changes. Only an Epic that
+// holds a phase selected by this run, or receives one of its creates, is looked at, so --only
+// keeps to its own Epics. A null digest (adopted) counts as current unless this run adds a Story
+// to the Epic or renames one of its Stories.
+function epicEdits({ sidecar, tree, epic, created, plans, selected, issueOf }) {
   const inTree = new Map(tree.phases.map((p) => [p.id, p]));
   const entry = (id, record) => {
     if (inTree.has(id)) return { id, name: inTree.get(id).name };
@@ -268,8 +282,10 @@ function epicEdits({ sidecar, tree, epic, created, plans, issueOf }) {
   return Object.entries(sidecar.epics)
     .filter(([key, e]) => e.created && !(epic?.given && epic.key === key))
     .flatMap(([key, e]) => {
-      const placed = Object.entries(sidecar.phases).filter(([, r]) => r.epic === key).map(([id, r]) => entry(id, r));
+      const inEpic = Object.entries(sidecar.phases).filter(([, r]) => r.epic === key);
       const added = epic?.key === key ? created : [];
+      if (added.length === 0 && !inEpic.some(([id]) => selected.has(id))) return [];
+      const placed = inEpic.map(([id, r]) => entry(id, r));
       const description = epicDescription(tree.root, [...placed, ...added]);
       const changed = e.descriptionDigest == null
         ? added.length > 0 || plans.some((s) => s.renamed && sidecar.phases[s.phase.id]?.epic === key)
@@ -320,10 +336,12 @@ export function reconcile({ tree, config, sidecar: input, remote, flags = {}, co
   const issueOf = issueLookup(remote);
   const pending = settlePending(site.sidecar, labelled, config);
   const adoption = adopt(pending.sidecar, tree, labelled, config, issueOf);
-  const chosen = runEpic(flags, bindLinks(adoption.sidecar, tree, issueOf), tree, issueOf, config);
+  const bound = bindAttachments(bindLinks(adoption.sidecar, tree, issueOf), issueOf);
+  const chosen = runEpic(flags, bound, tree, issueOf, config);
   const { sidecar } = chosen;
 
   const open = [...selection.open].sort(byId);
+  const selected = new Set([...selection.open, ...selection.skipped.map((s) => s.phase)].map((p) => p.id));
   const plans = open.map((p) => storyPlan(p, { sidecar, tree, issueOf, noAttachments: Boolean(flags.noAttachments) }));
   const created = dependencyOrder(plans.filter((s) => s.create).map((s) => s.phase));
   const planOf = new Map(plans.map((s) => [s.phase.id, s]));
@@ -337,7 +355,7 @@ export function reconcile({ tree, config, sidecar: input, remote, flags = {}, co
     ...linkActions(open, { sidecar, tree, creating: new Set(created.map((p) => p.id)), issueOf }),
     ...plans.filter((s) => s.attach).map((s) => s.attach),
     ...plans.filter((s) => s.edit).map((s) => ({ kind: "edit-story", phase: s.phase.id, key: s.key, summary: s.summary, description: s.description })),
-    ...epicEdits({ sidecar, tree, epic, created, plans, issueOf }),
+    ...epicEdits({ sidecar, tree, epic, created, plans, selected, issueOf }),
   ];
   const stops = [...pending.stops, ...adoption.stops, ...missingTickets(input, remote), ...chosen.stops];
   const warnings = [
