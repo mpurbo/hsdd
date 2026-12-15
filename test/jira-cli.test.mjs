@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { main } from "../skills/hsdd-jira/scripts/jira.mjs";
@@ -251,6 +251,25 @@ test("an invalid tickets.json is sidecar-invalid with no network call", withRig(
   assert.equal(await main(["plan"], r.deps), 1);
   assert.match(r.errors.join("\n"), /error\[sidecar-invalid\]: hsdd\/jira\/tickets.json is not valid JSON/);
   assert.equal(r.fake.calls.length, 0);
+}));
+
+test("a tickets.json that cannot be read is sidecar-invalid and does not say it is invalid JSON", withRig({}, async (r) => {
+  mkdirSync(join(r.root, "hsdd/jira/tickets.json"), { recursive: true });
+  assert.equal(await main(["plan"], r.deps), 1);
+  const text = r.errors.join("\n");
+  assert.match(text, /error\[sidecar-invalid\]: hsdd\/jira\/tickets.json cannot be read/);
+  assert.ok(!text.includes("is not valid JSON"));
+  assert.equal(r.fake.calls.length, 0);
+}));
+
+test("plan --title with a current Epic is a usage error and writes nothing", withRig({}, async (r) => {
+  assert.equal(await main(["apply"], r.deps), 0);
+  const writes = writesOf(r.fake);
+  const before = r.lines.length;
+  assert.equal(await main(["plan", "--title", "Other"], r.deps), 2);
+  assert.match(r.errors.join("\n"), /error\[usage\]: --title names a new Epic, but this run uses the current Epic ABC-\d+\./);
+  assert.equal(writesOf(r.fake), writes);
+  assert.equal(r.lines.length, before);
 }));
 
 test("any other exception is an internal error, one JSON object under --json", withRig({}, async (r) => {

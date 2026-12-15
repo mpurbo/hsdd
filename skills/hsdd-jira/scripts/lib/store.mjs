@@ -3,7 +3,8 @@
 import {
   chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { homedir as osHomedir } from "node:os";
+import { dirname, isAbsolute, join } from "node:path";
 
 export const CONFIG_PATH = "hsdd/jira/config.json";
 export const SIDECAR_PATH = "hsdd/jira/tickets.json";
@@ -128,13 +129,28 @@ export function writeSidecar(root, sidecar) {
 
 // ---------- credentials ----------
 
-export function credentialsPath(env) {
-  const base = env.XDG_CONFIG_HOME || join(env.HOME ?? "", ".config");
+const present0 = (v) => (typeof v === "string" && v !== "" ? v : null);
+
+// Always an absolute path, or an error with code "credentials-path": a relative
+// path would put the token inside whatever directory the operator runs from.
+// `homedir` is the operating system's home directory, injected by tests.
+export function credentialsPath(env, homedir = osHomedir) {
+  const home = present0(env.HOME) ?? present0(env.USERPROFILE) ?? present0(homedir());
+  const xdg = present0(env.XDG_CONFIG_HOME);
+  const base = xdg ?? (home === null ? null : join(home, ".config"));
+  if (base === null || !isAbsolute(base)) {
+    throw Object.assign(
+      new Error(
+        "the credentials file has no absolute location: the home directory could not be found, or XDG_CONFIG_HOME is not an absolute path. Set HOME or XDG_CONFIG_HOME to an absolute directory.",
+      ),
+      { code: "credentials-path" },
+    );
+  }
   return join(base, "hsdd", "jira-credentials.json");
 }
 
-export function readCredentials(env) {
-  const path = credentialsPath(env);
+export function readCredentials(env, homedir = osHomedir) {
+  const path = credentialsPath(env, homedir);
   if (!existsSync(path)) return null;
   try {
     const { baseUrl, email, token } = JSON.parse(readFileSync(path, "utf8"));
@@ -144,8 +160,8 @@ export function readCredentials(env) {
   }
 }
 
-export function writeCredentials(env, creds) {
-  const path = credentialsPath(env);
+export function writeCredentials(env, creds, homedir = osHomedir) {
+  const path = credentialsPath(env, homedir);
   const dir = dirname(path);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   chmodSync(dir, 0o700);

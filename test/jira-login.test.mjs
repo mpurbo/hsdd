@@ -287,3 +287,17 @@ test("a write that throws is error[write-failed], exit 1, and does not escape ma
   assert.equal(code, 1);
   assert.match(errors.join("\n"), /error\[write-failed\]/);
 });
+
+test("login with an unresolvable home is error[credentials-path], exit 1, and writes no file", async () => {
+  for (const extra of [[], ["--json"]]) {
+    const { root, out, lines, errors } = rig();
+    const code = await main([...baseFlags, "--dialog", ...extra], {
+      root, env: {}, homedir: () => "", out, fetch: myselfOk("D"), dialog: () => ({ token: "t" }),
+    });
+    assert.equal(code, 1);
+    assert.match(errors.join("\n"), /error\[credentials-path\]: .*HOME/);
+    if (extra.length > 0) assert.equal(JSON.parse(lines.join("\n")).error, "credentials-path");
+    assert.equal(existsSync(join(root, ".config")), false);
+    assert.equal(existsSync(cfgPath(root)), false);
+  }
+});

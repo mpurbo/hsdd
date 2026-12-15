@@ -46,6 +46,13 @@ test("epicChoice: new creates when the title differs or the Epic was not created
   assert.deepEqual(epicChoice({ epic: "new" }, emptySidecar(), "Shop"), { kind: "create", summary: "Shop" });
 });
 
+test("epicChoice: --title with no --epic and a current Epic is a usage error naming the Epic", () => {
+  assert.throws(
+    () => epicChoice({ title: "Other" }, withEpics("SHOP-2", {}), "Shop"),
+    (e) => e.code === "usage" && e.message === "--title names a new Epic, but this run uses the current Epic SHOP-2. Add --epic new to create another Epic.",
+  );
+});
+
 test("epicChoice: undefined uses currentEpic or creates", () => {
   assert.deepEqual(epicChoice({}, withEpics("SHOP-2", {}), "Shop"), { kind: "existing", key: "SHOP-2" });
   assert.deepEqual(epicChoice({}, emptySidecar(), "Shop"), { kind: "create", summary: "Shop" });

@@ -18,7 +18,11 @@ export function epicChoice({ epic, title }, sidecar, rootName) {
     const reused = Object.entries(sidecar.epics ?? {}).find(([, e]) => e.created && e.summary === summary);
     return reused ? { kind: "existing", key: reused[0], reused: true } : { kind: "create", summary };
   }
-  return sidecar.currentEpic ? { kind: "existing", key: sidecar.currentEpic } : { kind: "create", summary };
+  if (!sidecar.currentEpic) return { kind: "create", summary };
+  if (title !== undefined) {
+    throw usageError(`--title names a new Epic, but this run uses the current Epic ${sidecar.currentEpic}. Add --epic new to create another Epic.`);
+  }
+  return { kind: "existing", key: sidecar.currentEpic };
 }
 
 const matches = (p, id) => p.id === id || p.node === id || p.node.startsWith(`${id}.`);

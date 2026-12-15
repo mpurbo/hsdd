@@ -122,7 +122,12 @@ async function cmdLogin(opts, deps) {
   const loaded = readConfig(root);
   if (loaded.error) return fail(loaded.error.code, loaded.error.message);
   const { config } = loaded;
-  const stored = readCredentials(env);
+  let stored;
+  try {
+    stored = readCredentials(env, deps.homedir);
+  } catch (e) {
+    return fail(e.code, e.message);
+  }
 
   const ask = async (flag, question, known) => {
     const flagged = opts[flag];
@@ -179,10 +184,10 @@ async function cmdLogin(opts, deps) {
   const wrote = [];
   try {
     if (writeConfig(root, { baseUrl, project }).length > 0) wrote.push(CONFIG_PATH);
-    writeCredentials(env, { baseUrl, email, token });
-    wrote.push(credentialsPath(env));
+    writeCredentials(env, { baseUrl, email, token }, deps.homedir);
+    wrote.push(credentialsPath(env, deps.homedir));
   } catch (e) {
-    return fail(e.code === "config-invalid" ? "config-invalid" : "write-failed", e.message);
+    return fail(["config-invalid", "credentials-path"].includes(e.code) ? e.code : "write-failed", e.message);
   }
 
   if (json) out.log(JSON.stringify({ command: "login", ok: true, account, wrote }));
@@ -230,7 +235,7 @@ async function prepare(cmd, opts, deps, { fail, failAll }) {
   selectPhases(tree, flags.only);
   epicChoice(flags, sidecar, tree.root.name);
 
-  const resolved = resolveConnection(config, readCredentials(env), env);
+  const resolved = resolveConnection(config, readCredentials(env, deps.homedir), env);
   if (resolved.error) return { exit: fail(resolved.error.code, resolved.error.message) };
   if (resolved.missing) {
     deps.out.error(renderNotConfigured(resolved.missing));
@@ -307,6 +312,7 @@ async function cmdRun(cmd, opts, deps) {
     return executed.error ? 1 : 0;
   } catch (e) {
     if (e.code === "usage") return fail("usage", e.message, 2);
+    if (e.code === "credentials-path") return fail("credentials-path", e.message);
     if (e instanceof JiraError) {
       return fail(e.code, e.code === "credentials-rejected" ? "JIRA rejected the credentials; run `login` again" : e.message);
     }

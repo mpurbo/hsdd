@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, chmodSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, chmodSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -146,6 +146,39 @@ test("sidecar: missing is empty; write round-trips and leaves no temp file", () 
 test("credentialsPath honours XDG_CONFIG_HOME, else HOME/.config", () => {
   assert.equal(credentialsPath({ HOME: "/h" }), "/h/.config/hsdd/jira-credentials.json");
   assert.equal(credentialsPath({ HOME: "/h", XDG_CONFIG_HOME: "/x" }), "/x/hsdd/jira-credentials.json");
+});
+
+test("credentialsPath falls back from HOME to USERPROFILE to the injected operating system home", () => {
+  const suffix = "/.config/hsdd/jira-credentials.json";
+  assert.equal(credentialsPath({ USERPROFILE: "/u" }, () => "/os"), `/u${suffix}`);
+  assert.equal(credentialsPath({ HOME: "", USERPROFILE: "/u" }, () => "/os"), `/u${suffix}`);
+  assert.equal(credentialsPath({}, () => "/os"), `/os${suffix}`);
+});
+
+test("credentialsPath throws credentials-path when no absolute path can be built", () => {
+  const refused = (e) => e.code === "credentials-path" && /HOME/.test(e.message) && /XDG_CONFIG_HOME/.test(e.message);
+  assert.throws(() => credentialsPath({}, () => ""), refused);
+  assert.throws(() => credentialsPath({ HOME: "rel" }, () => ""), refused);
+  assert.throws(() => credentialsPath({ HOME: "/h", XDG_CONFIG_HOME: "rel/cfg" }, () => "/os"), refused);
+  assert.throws(() => readCredentials({}, () => ""), refused);
+  assert.throws(() => writeCredentials({}, creds, () => ""), refused);
+  assert.throws(() => resolveConnection(cfg, readCredentials({}, () => ""), {}), refused);
+});
+
+test("with HOME unset, writeCredentials creates no .config directory in the working directory", () => {
+  const cwd = tmp();
+  const home = tmp();
+  const before = process.cwd();
+  process.chdir(cwd);
+  try {
+    assert.throws(() => writeCredentials({}, creds, () => ""), (e) => e.code === "credentials-path");
+    assert.equal(existsSync(join(cwd, ".config")), false);
+    writeCredentials({}, creds, () => home);
+    assert.equal(existsSync(join(cwd, ".config")), false);
+    assert.deepEqual(readCredentials({}, () => home), creds);
+  } finally {
+    process.chdir(before);
+  }
 });
 
 test("credentials: absent is null; write sets modes 600 and 700, also over an existing file", () => {

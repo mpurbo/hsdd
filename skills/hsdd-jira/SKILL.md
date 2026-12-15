@@ -35,8 +35,9 @@ file; copy it. Node 20 or later. Run every command from the project root.
 2. **Not configured.** On exit code 3, do the section "Setting up the
    connection", then run `plan` again. No other output changes what the
    skill does. The same section applies when the operator asks to set up the
-   JIRA connection, and when the stored token is rejected. For that request
-   run `login --dialog` with the values given and stop: no `plan`, no `apply`.
+   JIRA connection again, for example after a rejected token. For that
+   request run `login --dialog` with the values given and stop: no `plan`,
+   no `apply`.
 3. **Show the plan** exactly as printed, and ask for a go-ahead. This is a
    hard gate. Run apply only after the operator has seen this plan and said yes in this session.
 4. **Apply** with the same flags as the plan, print the output as it is,
@@ -68,7 +69,9 @@ keeps the stored or configured value for a flag that is left out.
 Give the command the longest timeout the client allows, since the operator
 types into a dialog. When no dialog can open, the operator runs
 `node hsdd/scripts/jira/jira.mjs login` in their own terminal, where the
-token prompt is hidden, and says when it is done. Then run `plan`.
+token prompt is hidden, and says when it is done. After a login that began from exit code 3 during a
+publish, run `plan` again. After a setup the operator asked for by itself,
+stop.
 
 ## Which Epic
 
@@ -99,7 +102,7 @@ After any stop or error, show the message as printed and wait; run no command ag
 |------|------------------------|
 | `not-configured` | Sets up the connection (exit code 3). |
 | `credentials-rejected` | Creates a new token, then asks for the login again (the dialog) or runs `login` in their own terminal. |
-| `credentials-host-mismatch` | Runs `login` for this site, or sets `JIRA_API_TOKEN` for it. |
+| `credentials-host-mismatch` | Runs `login` for this site, or sets `JIRA_API_TOKEN` for it in their own shell before starting the agent, never through the chat. |
 | `config-invalid` | Fixes `hsdd/jira/config.json`; an unknown key is an error. |
 | `base-url-invalid` | Uses an `https` address (`http` only for localhost). |
 | `unreachable` | Checks the network; behind a proxy, sets `NODE_USE_ENV_PROXY=1`. |
@@ -107,8 +110,9 @@ After any stop or error, show the message as printed and wait; run no command ag
 | `http` | Reads the status in the message; a 5xx is on JIRA's side and may pass, so they ask again later; a 4xx names what to correct. |
 | `usage` | Exit code 2: fixes the flag, `--only` id, `--title` with `--epic KEY`, or project key the message names. |
 | `missing-value` | Gives the base URL, project or email that `login` names. |
-| `token` | The dialog was cancelled, left empty or could not open: runs `login` in their own terminal, or sets `JIRA_API_TOKEN` in their own shell. |
-| `write-failed` | Fixes the file or directory permission the message names, then reruns. |
+| `token` | The dialog was cancelled, left empty or could not open: runs `login` in their own terminal, or sets `JIRA_API_TOKEN` in their own shell before starting the agent, never through the chat. |
+| `credentials-path` | Sets `HOME` or `XDG_CONFIG_HOME` to an absolute directory, then asks for the run again. |
+| `write-failed` | Fixes the file or directory permission the message names, then asks for the run again. |
 | `internal` | A fault of the script: shows the message to the owner of the skill. |
 | `no-tree` | Runs from the root of the repository that holds `hsdd/spec`. |
 | `sidecar-invalid` | Repairs `hsdd/jira/tickets.json` by hand or restores it from git. |
@@ -118,7 +122,7 @@ After any stop or error, show the message as printed and wait; run no command ag
 | `epic-invalid` | Gives an `--epic` key that exists and is an Epic. |
 | `ticket-missing` | Restores the ticket in JIRA, or removes its entry from the sidecar. |
 | `duplicate-tickets` | Removes the label `hsdd-{root id}` from all but one ticket, and makes the sidecar name that one. |
-| `create-unconfirmed` | Checks JIRA, then reruns after a moment or removes the pending entry. |
+| `create-unconfirmed` | Checks JIRA, then asks for the run again after a moment, or removes the pending entry. |
 | `apply-failed` | Reads the message and corrects its cause, then asks for the publish again; that starts at `plan`, and `apply` follows a new go-ahead. |
 | `adopted` | Warning: an existing ticket was bound to its phase; read it. |
 | `orphan-ticket` | Warning: a ticket matches no phase; it is left alone. |
