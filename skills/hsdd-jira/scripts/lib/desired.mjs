@@ -21,15 +21,15 @@ export function epicChoice({ epic, title }, sidecar, rootName) {
   return sidecar.currentEpic ? { kind: "existing", key: sidecar.currentEpic } : { kind: "create", summary };
 }
 
+const matches = (p, id) => p.id === id || p.node === id || p.node.startsWith(`${id}.`);
+
 export function selectPhases(tree, only) {
-  const selected = only === undefined
-    ? tree.phases
-    : tree.phases.filter((p) => only.some((id) => p.id === id || p.node === id || p.node.startsWith(`${id}.`)));
   if (only !== undefined) {
-    const known = (id) => tree.phases.some((p) => p.id === id || p.node === id || p.node.startsWith(`${id}.`));
+    const known = (id) => tree.phases.some((p) => matches(p, id)) || (tree.nodeIds ?? []).includes(id);
     const unknown = only.find((id) => !known(id));
     if (unknown !== undefined) throw usageError(`"${unknown}" is neither a phase nor a node of the spec tree.`);
   }
+  const selected = only === undefined ? tree.phases : tree.phases.filter((p) => only.some((id) => matches(p, id)));
   return {
     open: selected.filter((p) => p.state === "open"),
     skipped: selected.filter((p) => p.state !== "open").map((phase) => ({ phase, reason: phase.state })),
@@ -40,7 +40,8 @@ export const labels = (rootId, config) => [...new Set(["hsdd", `hsdd-${rootId}`,
 
 export function storySummary(phase) {
   const head = `${phase.id}: `;
-  return (head + phase.name).slice(0, Math.max(MAX_SUMMARY, head.length));
+  const cut = (head + phase.name).slice(0, Math.max(MAX_SUMMARY, head.length));
+  return cut.replace(/[\uD800-\uDBFF]$/, "").replace(/\s+$/, "");
 }
 
 const bullets = (lines) => lines.map((l) => `- ${l}`).join("\n");
@@ -108,7 +109,7 @@ function byId(a, b) {
 
 export function epicDescription(root, stories) {
   return doc([
-    { heading: "About", text: root.purpose },
+    { heading: "About", text: [root.name, root.purpose].filter((x) => x != null && String(x).trim() !== "").join("\n\n") },
     { heading: "Source", text: `Root spec \`${root.sourceFile}\`.` },
     { heading: "Stories", text: bullets([...stories].sort(byId).map((s) => `${s.id}: ${s.name}`)) || null },
   ]);

@@ -83,6 +83,23 @@ test("storySummary", () => {
   assert.ok(long.startsWith("shop.api.1: "));
 });
 
+test("storySummary: a cut never ends inside an emoji or on a space", () => {
+  const head = "shop.api.1: ";
+  const emoji = storySummary({ id: "shop.api.1", name: `${"x".repeat(255 - head.length - 1)}\u{1F600}tail` });
+  assert.ok(emoji.length <= 255);
+  assert.ok(!/[\uD800-\uDBFF]$/.test(emoji));
+  assert.ok(emoji.startsWith(head));
+  const spaced = storySummary({ id: "shop.api.1", name: `${"x".repeat(255 - head.length - 2)}  more` });
+  assert.ok(!/\s$/.test(spaced) && spaced.length <= 255);
+});
+
+test("selectPhases: the root node selects every phase under it, a node without phases selects none", () => {
+  assert.equal(selectPhases(tree, ["shop"]).open.length, 3);
+  const bare = { ...tree, nodeIds: [...tree.nodeIds, "shop.empty"] };
+  assert.deepEqual(selectPhases(bare, ["shop.empty"]), { open: [], skipped: [] });
+  usage(() => selectPhases(bare, ["shop.emp"]));
+});
+
 test("storyDescription: shop.web.2 headings and dependencies", () => {
   const d = storyDescription(phase("shop.web.2"), tree, null);
   assert.deepEqual(headings(d), ["Scope", "Verification", "Gate", "Review tier and size", "Depends on", "Waits on", "Source", "Implementation context"]);
@@ -129,7 +146,10 @@ test("epicDescription: headings and numeric order", () => {
   assert.ok(s.indexOf("shop.api.2: Two") < s.indexOf("shop.api.10: Ten"));
   assert.ok(s.indexOf("shop.api.10: Ten") < s.indexOf("shop.web.1: Web"));
   assert.ok(sectionText(d, "Source").includes("Root spec `hsdd/spec/shop.md`."));
-  assert.deepEqual(headings(epicDescription({ ...tree.root, purpose: null }, stories)), ["Source", "Stories"]);
+  assert.ok(sectionText(d, "About").includes("Shop\nsell goods to customers online"));
+  const bare = epicDescription({ ...tree.root, purpose: null }, stories);
+  assert.deepEqual(headings(bare), ["About", "Source", "Stories"]);
+  assert.equal(sectionText(bare, "About"), "Shop");
 });
 
 test("attachmentName and MAX_ATTACHMENT", () => {
