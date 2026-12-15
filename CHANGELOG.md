@@ -9,13 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.18.0] - 2026-12-15
 
-A fourteenth skill, `hsdd-jira`, publishes the open phases of a spec tree to
-JIRA Cloud by script: one Epic, one Story per phase, a Blocks link for each
-dependency, and the phase's context file as an attachment when the file
-exists. You see every write in a dry run before anything is written, and a
-second run creates nothing twice. The skill only runs the script, and it
-helps with one thing: the JIRA connection on the first run. No existing
-skill or script changes, and `hsdd-auto` is unchanged.
+A fourteenth skill, `hsdd-jira`, publishes the open phases of a spec tree
+to JIRA Cloud by script: one Epic, one Story per phase, a Blocks link for
+each dependency, and the phase's context file as an attachment when the
+file exists. You see the writes in a dry run before anything is written,
+and a second run creates nothing twice. `apply` computes the plan again and
+does not compare it with the plan you saw, so run it right after its plan.
+The skill only runs the script, and it helps with one thing: the JIRA
+connection on the first run. No existing skill or script changes, and
+`hsdd-auto` is unchanged.
 
 No run against a live JIRA site has happened yet. The tests run against an
 in-process fake of JIRA written from Atlassian's published OpenAPI file. A
@@ -52,9 +54,10 @@ writes nothing.
   terminal, or `JIRA_API_TOKEN`, and never from a flag. The token is
   checked against JIRA before anything is written, and it goes only to the
   host it was stored for.
-- **`jira.mjs plan`** is the dry run: the Epic, the Stories to create and
-  to edit, the links, the attachments with their sizes, and the phases
-  skipped and why. It reads JIRA and writes nothing.
+- **`jira.mjs plan`** is the dry run: the Epic, the Epics whose description
+  is rewritten, the Stories to create and to edit, the links, the
+  attachments with their sizes, and the phases skipped and why. It reads
+  JIRA and writes nothing.
 - **`jira.mjs apply`** creates the Epic, the Stories in dependency order,
   the Blocks links and the attachments, then edits what changed, and saves
   the sidecar after every call. A rerun after a crash resumes: a pending
@@ -69,6 +72,9 @@ writes nothing.
   Epic. The script never edits an Epic that it did not create.
 - **Only open phases get a Story.** A done phase, a dropped phase, a phase
   of a retired node and a retro phase get none, and the plan says why.
+- **Only a regular file inside the repository is attached.** A context
+  file that is a symbolic link, is not a regular file, or lies outside the
+  repository is not uploaded, and the run warns with `context-refused`.
 - **Tests**: the pure modules with data, the CLI against the fake, the
   skill's text, the vendored copies of `md.mjs` and `extract-plan.mjs`, and
   a live suite that is skipped unless `HSDD_TEST_JIRA_PROJECT` is set.

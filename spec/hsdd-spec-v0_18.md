@@ -160,7 +160,7 @@ ticket goes under it.
 | none | the current Epic of the sidecar; when the sidecar has none, a new one |
 | `--epic new` | a new one, which becomes the current Epic |
 | `--epic KEY` | the existing Epic `KEY`, which becomes the current Epic and is never edited by this run |
-| `--title TEXT` | the summary of a new Epic; the default is the root node's name. It names a new Epic only, so it is a usage error whenever the run would use an existing Epic: with `--epic KEY`, and with no `--epic` when the sidecar has a current Epic. |
+| `--title TEXT` | the summary of a new Epic; the default is the root node's name. It is trimmed, and a title that is empty after trimming is a usage error. It names a new Epic only, so it is a usage error whenever the run would use an existing Epic: with `--epic KEY`, and with no `--epic` when the sidecar has a current Epic. |
 | `--only ID,ID` | restricts the run to these phases; a node id stands for every phase under it. An id that is neither a phase nor a node is a usage error. |
 
 A new Epic is created only when the run creates at least one Story.
@@ -248,7 +248,13 @@ The context file of a phase is the first of these files that exists, where
    `superpowers` and `vanilla`; the `openspec` method has none
 2. `{dir}/{phase-id}.md`, the generic phase context
 
-The vanilla plan file, `{phase-id}.plan.md`, is never attached. When no
+The vanilla plan file, `{phase-id}.plan.md`, is never attached. Only a
+regular file whose real path is inside the repository is attached. A
+symbolic link, anything else that is not a regular file, and a file reached
+through a link out of the repository are refused: the warning
+`context-refused` names the phase, the path and why, and the description is
+built as if no file existed. The first candidate that exists decides, so a
+refused derivative does not fall back to the generic file. When no
 file exists, nothing is uploaded and the description says so. The operator
 then uploads the file by hand, or runs `apply` again once `hsdd-config` has
 written it.
@@ -259,9 +265,10 @@ is already on the issue is not uploaded again. A changed file is uploaded
 under its new name, the description is edited to name it, and the old
 attachment stays. A recorded attachment stays current when a later run
 finds no file, so a run from another repository or branch never turns the
-description back. A file over 10 MiB (10,485,760 bytes) is not uploaded
-and is the warning `attachment-too-large`. `--no-attachments` uploads
-nothing in that run and is the warning `no-attachments`.
+description back. A file over 10 MiB (10,485,760 bytes) is measured and not
+read, is not uploaded, and is the warning `attachment-too-large`.
+`--no-attachments` uploads nothing in that run and is the warning
+`no-attachments`.
 
 ---
 
@@ -283,8 +290,13 @@ usage error (`plan does not take --project`), as are an unknown flag, a
 flag without its value, and a second command word. `--token` is refused
 with its own message, because the token is never a flag (§4.5).
 
-`plan` and `apply` compute the same plan from the same flags, so the skill
-passes `apply` exactly what it passed `plan`.
+`apply` computes the plan again from its flags, and the skill passes
+`apply` exactly what it passed `plan`. `apply` does not compare its plan
+with the plan that was shown: if the tree, the sidecar or JIRA changed
+between the two commands, `apply` does what the new plan says, and its
+output lists every write (§4.10). So `apply` runs right after its `plan`,
+with the same flags, and `plan` runs again after a pull, a branch switch or
+an edit of a spec. A check that would close this gap is deferred (§9.3).
 
 ### 4.2 Exit codes and output
 
@@ -332,9 +344,12 @@ protection of the user profile.
 (default `Epic`), `storyType` (default `Story`), `linkType` (default
 `Blocks`), `labels`, `contextDir` (default `hsdd-context`) and
 `extraFields`. An unknown key, or a value of the wrong type, is the error
-`config-invalid`. `extraFields` has the keys `epic` and `story`, each a map
-of field id to JSON value merged into the create call of that kind of
-issue. A value that is exactly the string `"{summary}"` becomes the
+`config-invalid`. So is a `project` that is not a JIRA project key (ASCII
+letters, digits and underscore, starting with a letter), and a `contextDir`
+that is not a relative path inside the repository: an absolute path, or a
+path with a `..` segment. `extraFields` has the keys `epic` and `story`,
+each a map of field id to JSON value merged into the create call of that
+kind of issue. A value that is exactly the string `"{summary}"` becomes the
 issue's summary; `{summary}` inside a longer string is sent as written. A
 field the CLI sets itself keeps the CLI's value.
 
@@ -342,8 +357,12 @@ The sidecar holds `version: 1`, the base URL and the project, the Epics
 (key, id, summary, whether the CLI created it, description digest), the
 current Epic, each phase's key, id, Epic, description digest and
 attachments (file name, id, digest, which one is current), the links, and
-at most one pending entry. It is written through a temporary file and a
-rename. `apply` writes it only when the run does something or binds a
+at most one pending entry. A file with no `version` or another version than
+1, or whose `epics` or `phases` is not an object or whose `links` is not an
+array, is `sidecar-invalid`, with a message that says which. `config.json`,
+the sidecar and the credentials file are each written through a temporary
+file and a rename; when a step fails, the temporary file is removed.
+`apply` writes the sidecar only when the run does something or binds a
 ticket it found (§4.7); a run with nothing to do writes no file.
 
 ### 4.4 The connection
@@ -359,27 +378,36 @@ credentials file. The project comes from `config.json` only.
 Two rules keep a committed `config.json` from sending the token elsewhere:
 
 - A base URL must be `https`, or `http` only for the hosts `localhost`,
-  `127.0.0.1` and `[::1]`. It is trimmed and loses a trailing slash; a URL
-  with a user name, a password, a query or a fragment is refused. Anything
-  else is refused by `login` and stops `plan` and `apply` with
+  `127.0.0.1` and `[::1]`. It is trimmed and loses a trailing slash, and
+  its scheme and host are put in lower case, so two spellings of one host
+  are one site, for the token and for the sidecar's site check (§4.7). A
+  URL with a user name, a password, a query or a fragment is refused.
+  Anything else is refused by `login` and stops `plan` and `apply` with
   `base-url-invalid`.
 - A token from the credentials file goes only to the host it was stored
   with. Any other base URL stops with `credentials-host-mismatch`, naming
   both hosts; a credentials file that names no host stops the same way. A
   token from the environment is exempt.
 
+`JIRA_API_TOKEN` is set in the operator's own shell before the agent
+starts, never through the chat. A token from it that JIRA rejects is
+`credentials-rejected` with a message that names the variable, because
+`login` does not replace it.
+
 ### 4.5 `login`
 
-`login` writes `baseUrl` and `project` to `hsdd/jira/config.json`, keeping
-every other key, and the base URL, the email and the token to the
-credentials file, which holds one site at a time. Before it asks for
-anything, `login` resolves the path of the credentials file and stops with
-`credentials-path` when it has none (§4.3). Each of the first three values
-is its flag when one is given, otherwise the known value (the email only
-when it was stored for the same host). On a terminal without `--dialog`, an
-unknown value is asked for. With `--dialog`, or without a terminal, an
-unknown value is the error `missing-value`, which names its flag. A project
-key with a dash is refused as a ticket key.
+`login` writes the base URL, the email and the token to the credentials
+file, which holds one site at a time, and then `baseUrl` and `project` to
+`hsdd/jira/config.json`, keeping every other key. The credentials file
+comes first, so a failed write of it leaves the committed `config.json`
+unchanged. Before it asks for anything, `login` resolves the path of the
+credentials file and stops with `credentials-path` when it has none (§4.3).
+Each of the first three values is its flag when one is given, otherwise the
+known value (the email only when it was stored for the same host). On a
+terminal without `--dialog`, an unknown value is asked for. With
+`--dialog`, or without a terminal, an unknown value is the error
+`missing-value`, which names its flag. A project key must be a JIRA project
+key, as in §4.3; a key with a dash is refused as a ticket key.
 
 The token is never a flag. It comes from one of three places:
 
@@ -388,12 +416,23 @@ The token is never a flag. It comes from one of three places:
    agent uses this route, so the CLI never prompts on a terminal. On
    macOS the dialog shows the text "Paste the JIRA API token. It is stored
    in your home directory, mode 600."; on Linux it shows a password field
-   only. A closed or empty dialog is the error `token`, writes nothing and
-   says so. When no dialog can open, the error `token` names the route
-   through the operator's own terminal.
-2. A terminal: a prompt whose input is not echoed.
+   only. A cancelled or empty dialog is the error `token`, writes nothing
+   and says so; a cancel is error -128 of `osascript` or status 1 of
+   `zenity`. Any other failure means that the dialog could not open: the
+   error `token` gives the program's status or error number, never its
+   output, and names the route through the operator's own terminal.
+2. A terminal: a prompt whose input is not echoed. A prompt that is closed
+   without an answer (Ctrl-C, Ctrl-D, the end of the input) ends the login
+   with nothing written: `missing-value` for a value, `token` for the
+   token. Every exit closes the prompt and takes the terminal out of raw
+   mode.
 3. `JIRA_API_TOKEN`, when there is neither a dialog nor a terminal. Without
    it, the error is `token`.
+
+`login` always asks for the token, also when the credentials file holds
+one for the same site (§9.3). A second repository on the same site runs
+`login` with its own project key, and the operator types the token again or
+creates a second token; the credentials file keeps the last one.
 
 The token is trimmed, and a token that is empty after trimming is the error
 `token`, as for an empty dialog. Before writing anything, `login` reads
@@ -408,9 +447,9 @@ Both run the same steps up to the first write:
 
 1. **Read the configuration and the tree** into the phases, their states
    and their context files, and read the sidecar. A missing `hsdd/spec/` is
-   the error `no-tree`, and a sidecar that cannot be read is
-   `sidecar-invalid`, both before any network call. A usage error of the
-   flags (§3.3) also comes here.
+   the error `no-tree`, and a sidecar that cannot be read, or that §4.3
+   refuses, is `sidecar-invalid`, both before any network call. A usage
+   error of the flags (§3.3) also comes here.
 2. **Resolve the connection** (§4.4): the path of the credentials file
    first, which is `credentials-path` when there is none, then the four
    values, or exit 3.
@@ -421,7 +460,10 @@ Both run the same steps up to the first write:
 4. **Read JIRA.** Each key of the sidecar and the key of `--epic KEY` is
    read directly. A search on the label `hsdd-{root id}` in the project
    finds what the sidecar lacks, and the parent of a found issue is read
-   when it carries no label.
+   when the search did not return it. Every page has a shape the CLI
+   checks, and a search ends on its last page, on an empty page or on a
+   repeated page token; a search that has not ended after 100 pages is the
+   error `http`.
 5. **Reconcile** the tree, the sidecar and what JIRA holds into a list of
    actions, warnings and stops (§4.7). This step is pure.
 6. **Check the required fields** of each issue type the run will create. A
@@ -437,11 +479,11 @@ Both run the same steps up to the first write:
 
 | Finding | Result |
 |---------|--------|
-| The sidecar's base URL or project differs from the connection | stop `sidecar-site-mismatch` |
+| The sidecar's base URL or project differs from the connection; base URLs that differ only in the case of the scheme or the host are the same site | stop `sidecar-site-mismatch` |
 | A labelled issue of the Story type, not in the sidecar, whose summary starts with a known `{phase-id}: ` | bound to that phase, warning `adopted` naming phase and key. This is how a lost sidecar, or a crash between JIRA's answer and the sidecar write, is repaired. |
 | A labelled issue of the Epic type, not in the sidecar | bound as an Epic the CLI created, warning `adopted` |
 | A labelled issue of any other type, or a labelled Story whose summary starts with no phase id | warning `orphan-ticket`, left alone |
-| An adopted Story whose parent is not in the sidecar and carries no label | the parent is recorded as an Epic the CLI did not create, and is never edited |
+| An adopted Story whose parent is not in the sidecar and was not returned by the label search | the parent, read directly, is recorded as an Epic the CLI created when it is of the Epic type and carries the label `hsdd-{root id}`; otherwise as an Epic the CLI did not create, which is never edited |
 | The sidecar names no current Epic after adoption | the current Epic is the parent of the adopted Story with the highest issue id, or, with no such Story, the adopted Epic with the highest issue id. The `adopted` warning names it. |
 | A file on a phase's issue, named as §3.6 names it, that the sidecar lacks | recorded; it becomes the current attachment when it is the newest of the phase's files on the issue |
 | A Blocks link JIRA shows that the tree derives and the sidecar lacks | recorded |
@@ -450,7 +492,8 @@ Both run the same steps up to the first write:
 | A sidecar key JIRA no longer has | stop `ticket-missing`. The operator restores the ticket or removes the entry. Nothing is recreated on the CLI's own judgment. |
 | A sidecar phase that is no longer in the tree | warning `orphan-ticket`, left alone |
 | A phase that gets no Story (retired, dropped, done or retro) with a ticket in the sidecar | warning `closed-phase-ticket`, left alone |
-| `--epic KEY` that JIRA does not have, or that is not of the Epic type | stop `epic-invalid` |
+| `--epic KEY` that JIRA does not have, or that is not of the Epic type | stop `epic-invalid`; a valid key is recorded as JIRA answers it, not as typed |
+| A context file that §3.6 refuses, for a selected open phase | warning `context-refused`, naming the phase, the path and why |
 
 ### 4.8 The pending entry
 
@@ -476,32 +519,50 @@ and 4 seconds. A call that creates something (an issue, a link, an
 attachment) is retried on 429 only: a 503 may follow a create that JIRA
 did apply, and a blind retry would make a second one.
 
+An empty or unreadable `Retry-After` counts as absent.
+
 JIRA's answer 401 is `credentials-rejected`, 403 is `forbidden`, and any
-other failed answer is `http`, each with JIRA's own message. A site that
-cannot be reached is `unreachable`: the message names the host and says
-that behind a proxy `NODE_USE_ENV_PROXY=1` is needed where the Node version
-supports it, since Node's built-in `fetch` may ignore `HTTPS_PROXY`. A
-failure of a write during `apply` ends the run with
+other failed answer is `http`, each with JIRA's own message. Before the
+message is cut, the token, the base64 credential of the `Authorization`
+header and the base64 of the token alone are removed from the whole answer.
+Each value of the message is then put on one line, without control
+characters, and cut at 200 characters; the same holds for every summary and
+type name from JIRA that a message or the plan shows. The CLI does not
+follow redirects: a 3xx answer is `http`, naming the status and the target
+host only. Every request has a timeout of 60 seconds. A site that cannot be
+reached, a request that timed out and an answer whose body cannot be read
+are `unreachable`: the message names the host, then that the request timed
+out or the error code of the cause (such as `ENOTFOUND`) when there is one,
+and says that behind a proxy `NODE_USE_ENV_PROXY=1` is needed where the
+Node version supports it, since Node's built-in `fetch` may ignore
+`HTTPS_PROXY`. A failure of a write during `apply` ends the run with
 `error[apply-failed]`, exit 1, the phase and the call named, and the
 sidecar holding every key created so far.
 
-The other errors, each with exit 1, are `write-failed`, when `login`
-cannot write `config.json` or the credentials file, or `apply` cannot
-write the sidecar before its first call; `credentials-path` (§4.3);
-`missing-value` and `token` (§4.5); and `internal`, a fault of the CLI
-itself, with the message of the fault. A usage error is `usage`, with exit
-2, apart from a project key with a dash that `login` reads from its prompt
-or from `config.json`, which is `usage` with exit 1.
+The other errors, each with exit 1, are `write-failed`, when `login` cannot
+write `config.json` or the credentials file, or `apply` cannot write the
+sidecar before its first call; `credentials-path` (§4.3); `missing-value`
+and `token` (§4.5); and `internal`, a fault of the CLI itself, with the
+message of the fault; any other throw inside `login`, `plan` or `apply`
+ends as `internal`, with one JSON object under `--json`. A usage error is
+`usage`, with exit 2, apart from a project key that is not a JIRA project
+key and that `login` reads from its prompt, which is `usage` with exit 1.
 
 ### 4.10 The output of `plan`
 
 The plan's text lists, in order: the site, the project and the account;
-the Epic (new, or existing with its key and summary) and whether its
-description is rewritten; the Stories to create and to edit; the links;
-the attachments with their sizes in bytes; the phases that are skipped and
-why. Its last line is `nothing was written; run apply with the same flags`,
-or `nothing to publish` when there is no action. The warnings are on
-stderr (§4.2).
+the Epic (new, or existing with its key and summary); the Epics whose
+description is rewritten, in a part of their own, also when the run has no
+Epic line; the Stories to create and to edit; the links; the attachments
+with their sizes in bytes; the phases that are skipped and why. Every
+action has a line. Its last line is
+`nothing was written; run apply with the same flags`, or
+`nothing to publish` when there is no action. The warnings are on stderr
+(§4.2).
+
+The output of `apply` lists every write: the Epic, with `(created)` when
+the run created it; each phase it wrote, with its key and what was done;
+and the Epics whose description it rewrote, in a part of their own.
 
 ---
 
@@ -666,9 +727,9 @@ read the work of each task.
   unless `HSDD_TEST_JIRA_PROJECT` is set. Its scenario also runs against
   the fake on every test run, so its own code is exercised.
 
-At commit `1dda1eb`, the fifteen files `test/jira-*.test.mjs` that test
+At commit `2bd1147`, the fifteen files `test/jira-*.test.mjs` that test
 the code (all but `jira-release-text`, which tests this release's
-documents) held 255 tests: 254 passed, and one, the live suite, was
+documents) held 322 tests: 321 passed, and one, the live suite, was
 skipped. Without `HSDD_TEST_JIRA_PROJECT`, no test reaches beyond the
 loopback address.
 
@@ -687,6 +748,11 @@ became a rule of this document:
 | The Epic's description left out the root's name. | The About heading holds the name and the purpose (§3.3). |
 | With no home directory in the environment, the credentials file went to a relative path, inside the directory the command ran from. | The path is always absolute, or the run stops with `credentials-path` and writes nothing (§4.3). |
 | A `--title` given with no `--epic` while a current Epic existed was ignored. | It is a usage error (§3.3). |
+| The login in a terminal crashed when it opened its prompt, and left the terminal in raw mode. | The prompt is tested over streams, and every exit closes it and leaves raw mode (§4.5). |
+| An error text that echoed the request carried the base64 credential, and a cut could leave the start of the token. | Every form of the token is removed from the whole answer before any cut (§4.9). |
+| A context file that was a symbolic link, or a `contextDir` outside the repository, uploaded a file from outside the repository. | Only a regular file inside the repository is attached (§3.6), and `contextDir` is a relative path inside it (§4.3). |
+| Run through a symbolic link to its directory, the CLI printed nothing and exited 0. | The CLI compares real paths to know that it was run. |
+| A run with no Epic line could rewrite an Epic's description that the plan did not show. | The Epic edits are a part of their own in the plan and in the output of `apply` (§4.10). |
 
 ### 8.2 What no test has shown yet
 
@@ -749,6 +815,8 @@ The owner has not commented on them; each is open to his correction.
 | Only an issue of the Story type is adopted for a phase (build). | A Bug or a Task that happens to carry the label is not the phase's ticket. |
 | The credentials file is never read or written at a relative path; with no home directory the CLI stops with `credentials-path` (build). | A relative path would put the token inside whatever directory the command runs from, which may be a repository. |
 | `--title` with no `--epic` is a usage error when a current Epic exists (build). | The run would use the current Epic and ignore the title, and a flag that is silently ignored makes the operator believe it took effect. |
+| A refused derivative context file does not fall back to the generic file (build). | The derivative is the file the method writes for the session; attaching another file in its place would hide the refusal. |
+| A sidecar with no `version` is `sidecar-invalid` (build). | The CLI always writes version 1, so a file without one was not written by it. |
 
 ### 9.3 Deferred
 
@@ -760,6 +828,8 @@ The owner has not commented on them; each is open to his correction.
 | Transitions, comments, sprints, story points and assignees. | The CLI issues GET, POST and PUT only. Each of these is the team's own use of JIRA. |
 | A step of `hsdd-auto` that publishes. | Publishing needs the operator's go-ahead on a plan, which an unattended run cannot give. |
 | JIRA Data Center and Server. | A second authentication and a second API version; no project has asked. |
+| A digest that `plan` prints and `apply` checks, so that `apply` stops when its plan differs from the plan that was shown (§4.1). | Proposed, not built. It adds a flag, so it is the owner's decision. |
+| Reusing a stored token that still passes the check of `/myself`, so that `login` does not ask for it again (§4.5). | Proposed, not built. It changes what `login` asks, so it is the owner's decision. |
 
 ### 9.4 Rejected
 

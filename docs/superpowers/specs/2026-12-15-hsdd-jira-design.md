@@ -200,9 +200,13 @@ The implementation context is the first of these files that exists, where
    `vanilla`
 2. `{dir}/{phase-id}.md`, the generic phase context
 
-The vanilla `{phase-id}.plan.md` is never attached. When no file exists,
-nothing is uploaded and the description says so. The operator then uploads
-the file by hand, or runs `apply` again once `hsdd-config` has written it.
+The vanilla `{phase-id}.plan.md` is never attached. Only a regular file
+whose real path is inside the repository is attached: a symbolic link,
+anything else that is not a regular file, and a file outside the repository
+are refused with the warning `context-refused`, and the description is
+built as if no file existed. When no file exists, nothing is uploaded and
+the description says so. The operator then uploads the file by hand, or
+runs `apply` again once `hsdd-config` has written it.
 
 The file is uploaded as `{phase-id}.{digest8}.md`, where `digest8` is the
 first eight hex characters of the SHA-256 of its bytes. A file whose name
@@ -223,8 +227,11 @@ uploads nothing.
 | `plan` | `--epic`, `--title`, `--only`, `--no-attachments`, `--json` | Dry run. Reads JIRA. Writes nothing, anywhere. |
 | `apply` | the same flags | Creates, edits, links and attaches. Saves the sidecar after every call. |
 
-`plan` and `apply` compute the same plan from the same flags, so the skill
-passes `apply` exactly what it passed `plan`.
+`apply` computes the plan again from the same flags, so the skill passes
+`apply` exactly what it passed `plan`. `apply` does not compare its plan
+with the plan that was shown: when the tree, the sidecar or JIRA changed in
+between, it does what the new plan says, and its output lists every write.
+So `apply` runs right after its `plan`.
 
 | Exit code | Meaning |
 |-----------|---------|
@@ -249,15 +256,18 @@ hsdd/scripts/jira/        the copied scripts
 `config.json` keys: `baseUrl`, `project`, and optionally `epicType`
 (default `Epic`), `storyType` (default `Story`), `linkType` (default
 `Blocks`), `labels`, `contextDir`, `extraFields`. An unknown key is an
-error. `extraFields` has the keys `epic` and `story`, each a map of field
-id to JSON value merged into the create call of that kind of issue. A
-string value equal to `{summary}` becomes the issue's summary. A field the
-CLI sets itself keeps the CLI's value.
+error, and so are a `project` that is not a JIRA project key and a
+`contextDir` that is not a relative path inside the repository.
+`extraFields` has the keys `epic` and `story`, each a map of field id to
+JSON value merged into the create call of that kind of issue. A string
+value equal to `{summary}` becomes the issue's summary. A field the CLI
+sets itself keeps the CLI's value.
 
 `tickets.json` holds the base URL and the project, the Epics (key, id,
 summary, whether the CLI created it, description digest), the current
 Epic, each phase's key, id, Epic, description digest and attachments, the
-links, and at most one pending entry.
+links, and at most one pending entry, under `version: 1`; a file of another
+version is refused.
 It is written through a temporary file and a rename.
 
 ### Connection
@@ -272,16 +282,20 @@ Two rules keep a committed `config.json` from sending the token elsewhere:
 
 - A base URL must be `https`, except for a loopback host. Anything else is
   refused by `login` and stops `plan` and `apply` with `base-url-invalid`.
+  Its scheme and host are kept in lower case, so two spellings of one host
+  are one site.
 - A token from the credentials file goes only to the host it was stored
   with. Any other base URL stops with `credentials-host-mismatch`, naming
   both hosts. A token from the environment is exempt.
 
 ### `login`
 
-`login` writes `baseUrl` and `project` to `hsdd/jira/config.json`, keeping
-every other key, and the base URL, email and token to the credentials file.
+`login` writes the base URL, email and token to the credentials file, then
+`baseUrl` and `project` to `hsdd/jira/config.json`, keeping every other key;
+a failed write of the credentials file leaves `config.json` unchanged.
 Each of the first three values is its flag when one is given, otherwise the
-known value. A project key with a dash is refused as a ticket key.
+known value. A project key must be a JIRA project key, and a key with a
+dash is refused as a ticket key.
 
 The token is never a flag. It comes from one of three places:
 
@@ -357,9 +371,10 @@ with exit 1, the phase and the call named, and the sidecar holding every
 key created so far.
 
 The plan's human output lists, in order: the site and project, the Epic
-(new or existing, with its summary), the Stories to create and to edit, the
-links, the attachments with sizes, what is skipped and why, and every
-warning.
+(new or existing, with its summary), the Epics whose description is
+rewritten, the Stories to create and to edit, the links, the attachments
+with sizes, and what is skipped and why. The warnings are not part of it:
+each is printed on stderr as `warning[code]: message`, before the plan.
 
 ## The skill
 
