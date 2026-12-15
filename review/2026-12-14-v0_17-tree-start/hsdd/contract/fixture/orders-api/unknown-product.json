@@ -1,0 +1,52 @@
+{
+  "case": "unknown-product",
+  "given": {
+    "session": "valid",
+    "products": [
+      {
+        "id": "kopi-susu",
+        "name": "Kopi Susu",
+        "priceCents": 1800000
+      },
+      {
+        "id": "teh-botol",
+        "name": "Teh Botol",
+        "priceCents": 600000
+      },
+      {
+        "id": "roti-bakar",
+        "name": "Roti Bakar",
+        "priceCents": 2250000
+      }
+    ]
+  },
+  "request": {
+    "method": "POST",
+    "path": "/api/orders",
+    "headers": {
+      "content-type": "application/json",
+      "authorization": "Bearer {token}"
+    },
+    "body": [
+      {
+        "productId": "kopi-susu",
+        "quantity": 1
+      },
+      {
+        "productId": "es-teler",
+        "quantity": 1
+      }
+    ]
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "unknown_product"
+      }
+    }
+  },
+  "guarantees": [
+    "G2"
+  ]
+}

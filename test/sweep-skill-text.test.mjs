@@ -457,7 +457,7 @@ const between = (text, from, to) => {
   const j = i < 0 ? -1 : text.indexOf(to, i + from.length);
   return j < 0 ? "" : text.slice(i, j);
 };
-const OUTSIDE = between(GUIDE, "\n## Outside the loop\n", "\n### Estimating in PE before the first spec\n");
+const OUTSIDE = between(GUIDE, "\n## Outside the loop\n", "\n### Estimating in PE\n");
 const SMALL_FIXES = between(GUIDE, "\n### Small fixes and small requests on a launched system\n", "\n### Sealing a released tree\n");
 const HOW = between(SMALL_FIXES, "\n#### How `hsdd-intake` handles a change\n", "\n#### Before the code exists: ask `hsdd-intake` first\n");
 const BEFORE_CODE = between(SMALL_FIXES, "\n#### Before the code exists: ask `hsdd-intake` first\n", "\n#### After the code is on the main branch: run a sweep\n");
@@ -512,11 +512,14 @@ test("the README's workflow block, small-changes section and documents list", ()
   assert.ok(README.indexOf("- [v0.12 specification]") < README.indexOf(README_SPEC) && README_SPEC.length > 0);
 });
 
-test("Outside the loop sorts its four situations", () => {
+// v0.17.0 added a fifth situation, a tree that starts with some code, as the second of the list.
+test("Outside the loop sorts its five situations", () => {
   const t = norm(OUTSIDE);
-  assert.ok(t.includes("Two of them run on the skills as they are"));
-  assert.ok(t.includes("The third is `hsdd-intake`'s `manual` class and sweep mode"));
-  assert.ok(t.includes("The fourth has a skill of its own, `hsdd-seal`"));
+  assert.ok(t.includes("Five situations recur on real projects"));
+  assert.ok(t.includes("The first and the third run on the skills as they are"));
+  assert.ok(t.includes("The second is a few sentences in your first prompt"));
+  assert.ok(t.includes("The fourth is `hsdd-intake`'s `manual` class and sweep mode"));
+  assert.ok(t.includes("The fifth has a skill of its own, `hsdd-seal`"));
   assert.ok(t.includes("in one case a section you add to `hsdd/conventions.md`"));
   assert.ok(!t.includes("Three of them"));
 });

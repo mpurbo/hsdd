@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "orders-api.schema.json",
+  "title": "orders-api@v1",
+  "$defs": {
+    "line": {
+      "type": "object",
+      "required": [
+        "productId",
+        "quantity"
+      ],
+      "properties": {
+        "productId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "request": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/line"
+      }
+    },
+    "response201": {
+      "type": "object",
+      "required": [
+        "orderId",
+        "totalCents"
+      ],
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "totalCents": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "response401": {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code"
+          ],
+          "properties": {
+            "code": {
+              "const": "invalid_token"
+            }
+          }
+        }
+      }
+    },
+    "response422": {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code"
+          ],
+          "properties": {
+            "code": {
+              "enum": [
+                "unknown_product",
+                "invalid_order"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

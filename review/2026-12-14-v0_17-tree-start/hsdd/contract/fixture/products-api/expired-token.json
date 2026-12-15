@@ -1,0 +1,24 @@
+{
+  "case": "expired-token",
+  "given": {
+    "session": "expired"
+  },
+  "request": {
+    "method": "GET",
+    "path": "/api/products",
+    "headers": {
+      "authorization": "Bearer {token}"
+    }
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "invalid_token"
+      }
+    }
+  },
+  "guarantees": [
+    "G2"
+  ]
+}

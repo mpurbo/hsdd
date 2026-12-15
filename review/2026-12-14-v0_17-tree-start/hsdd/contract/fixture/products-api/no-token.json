@@ -1,0 +1,21 @@
+{
+  "case": "no-token",
+  "given": {
+    "session": "none"
+  },
+  "request": {
+    "method": "GET",
+    "path": "/api/products"
+  },
+  "response": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "invalid_token"
+      }
+    }
+  },
+  "guarantees": [
+    "G2"
+  ]
+}

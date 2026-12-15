@@ -1,0 +1,53 @@
+{
+  "case": "list",
+  "given": {
+    "session": "valid",
+    "products": [
+      {
+        "id": "kopi-susu",
+        "name": "Kopi Susu",
+        "priceCents": 1800000
+      },
+      {
+        "id": "teh-botol",
+        "name": "Teh Botol",
+        "priceCents": 600000
+      },
+      {
+        "id": "roti-bakar",
+        "name": "Roti Bakar",
+        "priceCents": 2250000
+      }
+    ]
+  },
+  "request": {
+    "method": "GET",
+    "path": "/api/products",
+    "headers": {
+      "authorization": "Bearer {token}"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "id": "kopi-susu",
+        "name": "Kopi Susu",
+        "priceCents": 1800000
+      },
+      {
+        "id": "teh-botol",
+        "name": "Teh Botol",
+        "priceCents": 600000
+      },
+      {
+        "id": "roti-bakar",
+        "name": "Roti Bakar",
+        "priceCents": 2250000
+      }
+    ]
+  },
+  "guarantees": [
+    "G1"
+  ]
+}
