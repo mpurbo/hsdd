@@ -139,6 +139,8 @@ test("a rejected fetch throws unreachable naming the host and the proxy switch",
   assert.match(e.message, /a\.atlassian\.net/);
   assert.match(e.message, /could not reach JIRA/);
   assert.match(e.message, /NODE_USE_ENV_PROXY=1/);
+  assert.ok(e.message.includes("Behind a proxy, set NODE_USE_ENV_PROXY=1 if your Node version supports it."));
+  assert.doesNotMatch(e.message, /Node 2\d/);
   assert.equal(calls.length, 1);
 });
 

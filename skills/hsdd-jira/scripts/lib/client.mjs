@@ -55,7 +55,7 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
       } catch {
         throw new JiraError(
           "unreachable",
-          `could not reach JIRA at ${host}. Check the network. Behind a proxy, Node's fetch ignores HTTPS_PROXY unless NODE_USE_ENV_PROXY=1 is set (Node 24 or later, or a recent 22).`,
+          `could not reach JIRA at ${host}. Check the network. Behind a proxy, set NODE_USE_ENV_PROXY=1 if your Node version supports it.`,
         );
       }
       if ((res.status === 429 || res.status === 503) && attempt < MAX_RETRIES) {
