@@ -9,6 +9,7 @@
 import { join } from "node:path";
 import { JiraError } from "./client.mjs";
 import { digest } from "./adf.mjs";
+import { oneLine } from "./render.mjs";
 import { CONFIG_PATH, SIDECAR_PATH } from "./store.mjs";
 
 // The fields the create call sets itself, or that JIRA fills (reporter).
@@ -24,12 +25,12 @@ export function missingFields(fields, extra = {}) {
     .map(({ id, name }) => ({ id, name }));
 }
 
-// The id of the entry named `name`, or a preflight error that lists the names on offer.
+// The id of the entry named `name`, or a preflight error that lists the names on offer, each on one line.
 function byName(list, name, notFound) {
   const found = list.find((t) => t.name === name);
   return found
     ? { id: found.id, error: null }
-    : { id: null, error: { code: "preflight", message: notFound(list.map((t) => t.name).join(", ") || "none") } };
+    : { id: null, error: { code: "preflight", message: notFound(list.map((t) => oneLine(t.name)).join(", ") || "none") } };
 }
 
 // A rejected token or an unreachable site throws the client's JiraError: that is not a preflight finding.
@@ -76,7 +77,7 @@ export async function preflightFields(api, config, types, needs) {
         message: `The create metadata of the issue type ${typeName} could not be read, so its required fields are not checked. A create that lacks one fails with JIRA's answer.`,
       });
     } else {
-      missing.push(...missingFields(fields, config.extraFields?.[kind]).map((f) => `${f.name} (${f.id}) on ${typeName}`));
+      missing.push(...missingFields(fields, config.extraFields?.[kind]).map((f) => `${oneLine(f.name)} (${oneLine(f.id)}) on ${typeName}`));
     }
   }
   const errors = missing.length === 0 ? [] : [{
@@ -237,7 +238,9 @@ export async function execute({ actions, sidecar, epic, api, types, config, root
       answer = await step.call(action, current, ctx);
     } catch (e) {
       const failed = `${subject}: ${call} failed: ${e.message}`;
-      if (!current.pending) return stopped(action, failed);
+      // Only a step that saved a pending entry above has one to keep or clear. A pending entry that came
+      // in with the sidecar is not this step's, and stays as it is.
+      if (!step.pending) return stopped(action, failed);
       if (!refused(e)) return stopped(action, `${failed} ${PENDING_KEPT}`);
       const cleared = { ...current, pending: null };
       try {

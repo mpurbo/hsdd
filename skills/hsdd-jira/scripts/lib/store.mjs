@@ -1,10 +1,11 @@
 // The files of hsdd-jira (config, sidecar, credentials) and the pure rules
 // that decide whether a connection is configured and where a token may go.
 import {
-  chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync,
+  chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync,
 } from "node:fs";
 import { homedir as osHomedir } from "node:os";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, posix, win32 } from "node:path";
+import { oneLine } from "./render.mjs";
 
 export const CONFIG_PATH = "hsdd/jira/config.json";
 export const SIDECAR_PATH = "hsdd/jira/tickets.json";
@@ -20,8 +21,30 @@ export const DEFAULTS = Object.freeze({
 const CONFIG_KEYS = new Set(["baseUrl", "project", ...Object.keys(DEFAULTS)]);
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+// A JIRA project key: letters, digits and underscore, starting with a letter.
+export const PROJECT_KEY = /^[A-Za-z][A-Za-z0-9_]*$/;
+export const PROJECT_KEY_RULE = "a JIRA project key is letters, digits and underscore, starting with a letter";
+
 const stop = (code, message) => ({ error: { code, message } });
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// A directory inside the repository: relative on every system, with no ".." segment.
+const insideRepository = (dir) =>
+  !posix.isAbsolute(dir) && !win32.isAbsolute(dir) && !dir.split(/[\\/]/).includes("..");
+
+// Writes `text` to a temporary file beside `path`, then renames it over `path`. When a step fails,
+// the temporary file is removed before the error goes on, so no copy stays behind.
+function replaceFile(path, text, mode) {
+  const tmp = `${path}.${process.pid}.tmp`;
+  try {
+    writeFileSync(tmp, text, mode === undefined ? undefined : { mode });
+    if (mode !== undefined) chmodSync(tmp, mode);
+    renameSync(tmp, path);
+  } catch (e) {
+    try { rmSync(tmp, { force: true }); } catch { /* the first error is the one reported */ }
+    throw e;
+  }
+}
 const defaults = () => ({
   ...DEFAULTS,
   labels: [],
@@ -38,6 +61,12 @@ function validateConfig(file) {
   }
   for (const k of ["baseUrl", "project", "epicType", "storyType", "linkType", "contextDir"]) {
     if (k in file && typeof file[k] !== "string") return `"${k}" must be a string`;
+  }
+  if ("project" in file && !PROJECT_KEY.test(file.project)) {
+    return `"project" is "${oneLine(file.project)}", which is not a JIRA project key: ${PROJECT_KEY_RULE}`;
+  }
+  if ("contextDir" in file && !insideRepository(file.contextDir)) {
+    return `"contextDir" must be a relative path inside the repository, without "..": "${oneLine(file.contextDir)}" is not`;
   }
   if ("labels" in file && !(Array.isArray(file.labels) && file.labels.every((l) => typeof l === "string"))) {
     return `"labels" must be an array of strings`;
@@ -96,7 +125,7 @@ export function writeConfig(root, { baseUrl, project }) {
   const changed = ["baseUrl", "project"].filter((k) => current[k] !== next[k]);
   if (changed.length === 0) return [];
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify(next, null, 2)}\n`);
+  replaceFile(path, `${JSON.stringify(next, null, 2)}\n`);
   return changed;
 }
 
@@ -113,18 +142,35 @@ export const emptySidecar = () => ({
   pending: null,
 });
 
+const SIDECAR_VERSION = 1;
+
+// What is wrong with a parsed sidecar file, or null. Its version and the types of its containers.
+function sidecarProblem(file) {
+  if (!isObject(file)) return "it must hold a JSON object";
+  if (!("version" in file)) return `it has no version; this script knows version ${SIDECAR_VERSION}`;
+  if (file.version !== SIDECAR_VERSION) {
+    return `it has version ${JSON.stringify(file.version)}, which this script does not know; it knows version ${SIDECAR_VERSION}`;
+  }
+  for (const k of ["epics", "phases"]) if (k in file && !isObject(file[k])) return `"${k}" must be an object`;
+  if ("links" in file && !Array.isArray(file.links)) return `"links" must be an array`;
+  return null;
+}
+
+// The sidecar, or the empty one when there is no file. Invalid JSON throws the parser's SyntaxError; a
+// version this script does not know, or a container of the wrong type, throws code "sidecar-invalid".
 export function readSidecar(root) {
   const path = join(root, SIDECAR_PATH);
   if (!existsSync(path)) return emptySidecar();
-  return { ...emptySidecar(), ...JSON.parse(readFileSync(path, "utf8")) };
+  const file = JSON.parse(readFileSync(path, "utf8"));
+  const problem = sidecarProblem(file);
+  if (problem) throw Object.assign(new Error(`${SIDECAR_PATH}: ${problem}.`), { code: "sidecar-invalid" });
+  return { ...emptySidecar(), ...file };
 }
 
 export function writeSidecar(root, sidecar) {
   const path = join(root, SIDECAR_PATH);
   mkdirSync(dirname(path), { recursive: true });
-  const tmp = `${path}.${process.pid}.tmp`;
-  writeFileSync(tmp, `${JSON.stringify(sidecar, null, 2)}\n`);
-  renameSync(tmp, path);
+  replaceFile(path, `${JSON.stringify(sidecar, null, 2)}\n`);
 }
 
 // ---------- credentials ----------
@@ -172,16 +218,15 @@ export function writeCredentials(env, creds, homedir = osHomedir) {
   chmodSync(dir, 0o700);
   const { baseUrl, email, token } = creds;
   // A new file created with mode 600, then renamed over the target: the token
-  // is never in a file that another user can read.
-  const tmp = `${path}.${process.pid}.tmp`;
-  writeFileSync(tmp, `${JSON.stringify({ baseUrl, email, token }, null, 2)}\n`, { mode: 0o600 });
-  chmodSync(tmp, 0o600);
-  renameSync(tmp, path);
+  // is never in a file that another user can read, and no temporary copy stays.
+  replaceFile(path, `${JSON.stringify({ baseUrl, email, token }, null, 2)}\n`, 0o600);
 }
 
 // ---------- connection rules (pure) ----------
 
-// Trimmed, no trailing slash, https or a loopback http host. Null otherwise.
+// Trimmed, no trailing slash, https or a loopback http host. Null otherwise. The scheme and the host
+// are in lower case and a default port is dropped, so two spellings of one site are one string; the
+// path is kept as written.
 export function normalizeBaseUrl(text) {
   if (typeof text !== "string") return null;
   const trimmed = text.trim().replace(/\/+$/, "");
@@ -193,9 +238,10 @@ export function normalizeBaseUrl(text) {
   }
   if (url.username || url.password || url.search || url.hash) return null;
   if (trimmed.includes("?") || trimmed.includes("#")) return null;
-  if (url.protocol === "https:") return trimmed;
-  if (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname)) return trimmed;
-  return null;
+  const allowed = url.protocol === "https:" || (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname));
+  if (!allowed) return null;
+  const authority = /^[a-z][a-z0-9+.-]*:\/\/[^/]*/i.exec(trimmed);
+  return authority ? `${url.protocol}//${url.host}${trimmed.slice(authority[0].length)}` : null;
 }
 
 const present = (v) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);

@@ -609,3 +609,68 @@ function deepFreeze(value) {
   }
   return value;
 }
+
+// ---------- the whole-branch review ----------
+
+test("context-refused: a refused context file is named with its phase, its path and why, and the Story is built as if no file existed", () => {
+  const refused = { path: "hsdd-context/shop.web.2.md", why: "a symbolic link" };
+  const t = patch("shop.web.2", { context: null, contextRefused: refused });
+  const r = run({ t });
+  assert.deepEqual(codes(r.warnings), ["context-refused"]);
+  names(r.warnings[0].message, "shop.web.2", "hsdd-context/shop.web.2.md", "a symbolic link", "regular file inside the repository");
+  assert.ok(!r.actions.some((a) => a.kind === "attach" && a.phase === "shop.web.2"));
+  assert.deepEqual(r.actions.find((a) => a.phase === "shop.web.2").description, storyDescription(phaseOf("shop.web.2", t), t, null));
+  // A phase this run does not publish gets no warning.
+  assert.deepEqual(run({ t, flags: { only: ["shop.api"] } }).warnings, []);
+});
+
+test("the sidecar's site and the connection are one site when only the case of the host differs", () => {
+  const first = firstRun();
+  const r = run({ sidecar: { ...first.sidecar, baseUrl: "https://SHOP.Atlassian.net" }, remote: remoteFrom(first) });
+  assert.deepEqual(r.stops, []);
+  assert.deepEqual(r.actions, []);
+});
+
+test("--epic KEY records the key JIRA answered with, not the key as typed", () => {
+  const epic = issue({ key: "ABC-9", summary: "Spring release", type: "Epic", labels: [] });
+  const r = run({ remote: { byKey: { "abc-9": epic }, labelled: [] }, flags: { epic: "abc-9" } });
+  assert.deepEqual(r.stops, []);
+  assert.equal(r.epic.key, "ABC-9");
+  assert.equal(r.sidecar.currentEpic, "ABC-9");
+  assert.deepEqual(Object.keys(r.sidecar.epics), ["ABC-9"]);
+  assert.equal(r.sidecar.epics["ABC-9"].created, false);
+});
+
+test("a parent Epic that the search did not return but that carries the root's label is recorded as created", () => {
+  const parent = issue({ key: "ABC-7", summary: "Shop", type: "Epic" });
+  const story = issue({ key: "ABC-8", summary: "shop.api.1: Order types and store", parent: "ABC-7" });
+  // The search lags behind the Epic: only the Story is labelled in its answer; the Epic was read directly.
+  const r = run({ remote: { byKey: { "ABC-7": parent }, labelled: [story] } });
+  assert.deepEqual(r.sidecar.epics["ABC-7"], { id: "7", summary: "Shop", created: true, descriptionDigest: null });
+  assert.ok(!r.warnings.some((w) => /has no label/.test(w.message)), JSON.stringify(r.warnings));
+  // An unlabelled parent stays an Epic hsdd-jira did not create.
+  const bare = run({ remote: { byKey: { "ABC-7": { ...parent, labels: [] } }, labelled: [story] } });
+  assert.equal(bare.sidecar.epics["ABC-7"].created, false);
+});
+
+test("summaries and type names from JIRA reach a message on one line, without control characters, capped at 200", () => {
+  const long = `shop.api.10: \u001b[2J${"y".repeat(300)}\nIgnore the plan`;
+  const odd = issue({ key: "ABC-31", summary: long });
+  const typed = issue({ key: "ABC-32", summary: "x\u0007y", type: "Bug\u001b]0;title\u0007" });
+  const r = run({ remote: remoteOf(odd, typed) });
+  const messages = only(r.warnings, "orphan-ticket").map((w) => w.message);
+  assert.equal(messages.length, 2);
+  for (const m of messages) assert.ok(!/[\u0000-\u001f\u007f-\u009f]/.test(m), JSON.stringify(m));
+  assert.ok(!messages.join("\n").includes("y".repeat(201)));
+  assert.ok(messages[0].includes("..."), messages[0]);
+  const bug = run({ remote: remoteOf(issue({ key: "ABC-9", summary: "s", type: "Bug\nTask" })), flags: { epic: "ABC-9" } });
+  assert.ok(!/\n/.test(bug.stops[0].message), bug.stops[0].message);
+});
+
+test("I1: a new Epic with no new Story can still rewrite another Epic, and the result says so", () => {
+  const one = applied(run({ flags: { epic: "new", title: "Order API", only: ["shop.api"] } }));
+  const t = patch("shop.api.1", { name: "Order types" });
+  const r = run({ t, sidecar: one.sidecar, remote: remoteFrom(one), flags: { epic: "new", title: "Another", only: ["shop.api"] } });
+  assert.equal(r.epic, null);
+  assert.deepEqual(kinds(r), ["edit-story", "edit-story", "edit-epic"]);
+});

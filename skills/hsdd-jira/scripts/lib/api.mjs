@@ -1,10 +1,16 @@
 // Shell: the JIRA operations of hsdd-jira by name, with normalized results.
 // Every endpoint path, body and response shape of JIRA Cloud lives in this file and is mirrored in test/helpers/jira-fake.mjs.
+import { JiraError } from "./client.mjs";
 
 const ISSUE_FIELDS = "summary,labels,issuetype,parent,issuelinks,attachment";
 const PAGE = 50;
+const MAX_PAGES = 100;
 
 const enc = encodeURIComponent;
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+// A JQL string literal: the backslash and the double quote are escaped.
+const jqlString = (s) => `"${String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+const malformed = (what) => new JiraError("http", `JIRA answered ${what} with a page that hsdd-jira cannot read`);
 
 // The direction of a link. link(blocker, blocked) sends the blocker as inwardIssue.
 // On a read, the issue a link blocks is named under outwardIssue. Both sides of this assumption are here.
@@ -30,16 +36,22 @@ const toIssue = (linkType) => (bean) => {
   };
 };
 
-// Every page of a startAt/maxResults endpoint. `pick` takes the entries out of a page.
+// Every page of a startAt/maxResults endpoint. `pick` takes the entries out of a page. With a total, the
+// pages end at the total; without one, at the first page shorter than the page size.
 async function allPages(client, path, pick) {
   const out = [];
-  for (let startAt = 0; ;) {
+  let startAt = 0;
+  for (let pages = 0; pages < MAX_PAGES; pages++) {
     const page = await client.get(`${path}?startAt=${startAt}&maxResults=${PAGE}`);
-    const entries = pick(page ?? {});
+    const entries = isObject(page) ? pick(page) : null;
+    if (!Array.isArray(entries)) throw malformed(path);
     out.push(...entries);
     startAt += entries.length;
-    if (entries.length === 0 || startAt >= (page.total ?? 0)) return out;
+    const size = Number.isInteger(page.maxResults) && page.maxResults > 0 ? page.maxResults : PAGE;
+    const ended = typeof page.total === "number" ? startAt >= page.total : entries.length < size;
+    if (entries.length === 0 || ended) return out;
   }
+  throw new JiraError("http", `the pages of ${path} did not end after ${MAX_PAGES} pages`);
 }
 
 export function createApi(client, { project, linkType }) {
@@ -82,16 +94,24 @@ export function createApi(client, { project, linkType }) {
       return bean === null ? null : normalize(bean);
     },
 
+    // Ends on the last page (isLast, or no next token), on an empty page and on a token seen before;
+    // a search that has not ended after 100 pages is an error.
     async searchLabel(label) {
-      const jql = `project = "${project}" AND labels = "${label}"`;
+      const jql = `project = ${jqlString(project)} AND labels = ${jqlString(label)}`;
       const out = [];
-      for (let nextPageToken; ;) {
+      const seen = new Set();
+      let nextPageToken;
+      for (let pages = 0; pages < MAX_PAGES; pages++) {
         const body = { jql, fields: ISSUE_FIELDS.split(","), maxResults: 100, ...(nextPageToken ? { nextPageToken } : {}) };
         const page = await client.post("/rest/api/3/search/jql", body);
-        out.push(...(page?.issues ?? []).map(normalize));
-        nextPageToken = page?.nextPageToken;
-        if (!nextPageToken) return out;
+        const issues = isObject(page) ? page.issues ?? [] : null;
+        if (!Array.isArray(issues)) throw malformed("the label search");
+        out.push(...issues.map(normalize));
+        nextPageToken = page.nextPageToken;
+        if (page.isLast === true || issues.length === 0 || !nextPageToken || seen.has(nextPageToken)) return out;
+        seen.add(nextPageToken);
       }
+      throw new JiraError("http", `the label search for ${label} did not end after ${MAX_PAGES} pages`);
     },
 
     // The fields the CLI sets come after extra, so extra never replaces them.
@@ -108,8 +128,9 @@ export function createApi(client, { project, linkType }) {
         labels,
         ...(parent ? { parent: { key: parent } } : {}),
       };
+      // An empty answer gives no key; execute reports a create without a key and keeps its pending entry.
       const created = await client.post("/rest/api/3/issue", { fields }, { retry503: false });
-      return { key: created.key, id: created.id };
+      return { key: created?.key, id: created?.id };
     },
 
     async editIssue(key, { summary, description }) {
@@ -122,7 +143,11 @@ export function createApi(client, { project, linkType }) {
 
     async attach(key, filename, bytes) {
       const answer = await client.upload(`/rest/api/3/issue/${enc(key)}/attachments`, filename, bytes, { retry503: false });
-      return { id: answer[0].id };
+      const id = Array.isArray(answer) ? answer[0]?.id : undefined;
+      if (id === undefined || id === null) {
+        throw new Error("JIRA answered the upload without an attachment id. The file may be on the issue: the next run finds it there by its name and does not upload it again");
+      }
+      return { id };
     },
   };
 }

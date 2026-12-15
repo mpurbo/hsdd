@@ -129,6 +129,7 @@ After any stop or error, show the message as printed and wait; run no command ag
 | `closed-phase-ticket` | Warning: a done, dropped, retired or retro phase has a ticket; close it in JIRA if due. |
 | `link-stale` | Warning: a Blocks link the plan does not derive; it is never deleted. |
 | `attachment-too-large` | Warning: a context file over 10 MB is not uploaded; upload by hand. |
+| `context-refused` | Warning: a context file is a link, not a regular file, or outside the repository, and is not uploaded; replace it with a regular file inside the repository. |
 | `no-attachments` | Warning: `--no-attachments` was given; nothing is uploaded. |
 | `unparsed` | Warning: a spec item could not be read; fix it with `hsdd-phase-plan`. |
 

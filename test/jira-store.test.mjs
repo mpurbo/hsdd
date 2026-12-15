@@ -252,3 +252,104 @@ test("normalizeBaseUrl refuses userinfo, query and fragment, and allows a path",
   assert.equal(normalizeBaseUrl("https://a.atlassian.net/?"), null);
   assert.equal(normalizeBaseUrl("https://a.example.com/jira/"), "https://a.example.com/jira");
 });
+
+// ---------- the whole-branch review ----------
+
+const configWith = (fields) => {
+  const root = tmp();
+  mkdirSync(join(root, "hsdd/jira"), { recursive: true });
+  writeFileSync(join(root, CONFIG_PATH), JSON.stringify(fields));
+  return readConfig(root);
+};
+
+test("a contextDir that is absolute or climbs out with .. is config-invalid", () => {
+  for (const contextDir of ["/etc", "../outside", "ctx/../../x", "..", "ctx\\..\\..\\x", "C:\\ctx", "\\\\server\\share"]) {
+    const r = configWith({ contextDir });
+    assert.equal(r.error?.code, "config-invalid", contextDir);
+    assert.match(r.error.message, /contextDir/);
+    assert.match(r.error.message, /relative path inside the repository/);
+  }
+  for (const contextDir of ["ctx", "docs/context", "hsdd-context", "a..b"]) {
+    assert.equal(configWith({ contextDir }).config?.contextDir, contextDir, contextDir);
+  }
+});
+
+test("a project that is not a JIRA project key is config-invalid", () => {
+  for (const project of ["AB C", "1ABC", "AB-1", 'AB"C', "", "_AB", "ÄBC"]) {
+    const r = configWith({ project });
+    assert.equal(r.error?.code, "config-invalid", project);
+    assert.match(r.error.message, /project key/);
+  }
+  for (const project of ["ABC", "A", "Ab_9", "PAY2"]) assert.equal(configWith({ project }).config?.project, project, project);
+});
+
+const sidecarFile = (text) => {
+  const root = tmp();
+  mkdirSync(join(root, "hsdd/jira"), { recursive: true });
+  writeFileSync(join(root, "hsdd/jira/tickets.json"), text);
+  return root;
+};
+
+test("readSidecar refuses a version it does not know, and containers of the wrong type, as sidecar-invalid", () => {
+  const cases = [
+    [{ version: 2 }, /version 2/],
+    [{ version: "1" }, /version "1"/],
+    [{}, /no version/],
+    [{ version: 1, phases: [] }, /"phases" must be an object/],
+    [{ version: 1, phases: null }, /"phases" must be an object/],
+    [{ version: 1, epics: "x" }, /"epics" must be an object/],
+    [{ version: 1, links: {} }, /"links" must be an array/],
+    [null, /a JSON object/],
+    [[1], /a JSON object/],
+  ];
+  for (const [file, says] of cases) {
+    const root = sidecarFile(JSON.stringify(file));
+    assert.throws(() => readSidecar(root), (e) => {
+      assert.equal(e.code, "sidecar-invalid", JSON.stringify(file));
+      assert.match(e.message, /^hsdd\/jira\/tickets\.json/);
+      assert.match(e.message, says);
+      return true;
+    }, JSON.stringify(file));
+  }
+  const ok = { ...emptySidecar(), currentEpic: "ABC-1" };
+  assert.deepEqual(readSidecar(sidecarFile(JSON.stringify(ok))), ok);
+});
+
+test("normalizeBaseUrl puts the scheme and the host in lower case and keeps the path as written", () => {
+  assert.equal(normalizeBaseUrl("HTTPS://Foo.Atlassian.NET/"), "https://foo.atlassian.net");
+  assert.equal(normalizeBaseUrl("https://Foo.example.com/Jira/"), "https://foo.example.com/Jira");
+  assert.equal(normalizeBaseUrl("http://LOCALHOST:8080"), "http://localhost:8080");
+  assert.equal(normalizeBaseUrl("https://foo.atlassian.net:443/"), "https://foo.atlassian.net");
+});
+
+test("two spellings of one host are one site for the stored token", () => {
+  const upper = { ...creds, baseUrl: "https://A.Atlassian.net" };
+  const r = resolveConnection({ project: "PAY", baseUrl: "https://a.atlassian.net" }, upper, {});
+  assert.equal(r.conn?.tokenFrom, "file", JSON.stringify(r));
+  assert.equal(r.conn.baseUrl, "https://a.atlassian.net");
+  const mixed = resolveConnection({ project: "PAY", baseUrl: "https://A.ATLASSIAN.NET/" }, creds, {});
+  assert.equal(mixed.conn?.baseUrl, "https://a.atlassian.net");
+});
+
+test("a write whose rename fails leaves no temporary file behind, for the sidecar and the credentials", () => {
+  const root = tmp();
+  mkdirSync(join(root, "hsdd/jira/tickets.json"), { recursive: true });
+  writeFileSync(join(root, "hsdd/jira/tickets.json/keep"), "x");
+  assert.throws(() => writeSidecar(root, emptySidecar()));
+  assert.deepEqual(readdirSync(join(root, "hsdd/jira")), ["tickets.json"]);
+
+  const home = tmp();
+  const env = { HOME: home };
+  mkdirSync(credentialsPath(env), { recursive: true });
+  writeFileSync(join(credentialsPath(env), "keep"), "x");
+  assert.throws(() => writeCredentials(env, creds));
+  assert.deepEqual(readdirSync(join(home, ".config/hsdd")), ["jira-credentials.json"]);
+});
+
+test("writeConfig replaces the file through a temporary file and leaves none behind", () => {
+  const root = tmp();
+  writeConfig(root, cfg);
+  writeConfig(root, { ...cfg, project: "NEW" });
+  assert.deepEqual(readdirSync(join(root, "hsdd/jira")), ["config.json"]);
+  assert.equal(readConfig(root).config.project, "NEW");
+});

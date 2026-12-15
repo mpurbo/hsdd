@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readTree, isSignedDoc, droppedIds } from "../skills/hsdd-jira/scripts/lib/tree.mjs";
+import { MAX_ATTACHMENT } from "../skills/hsdd-jira/scripts/lib/desired.mjs";
 import { parseVerificationDoc, droppedPhaseIds } from "../skills/hsdd-seal/scripts/lib/scan.mjs";
 import { jiraTree, write } from "./helpers/jira-fixture.mjs";
 import { sealTree } from "./helpers/seal-fixture.mjs";
@@ -148,4 +149,78 @@ test("isSignedDoc and droppedIds agree with hsdd-seal on the seal fixture", () =
   const dropped = "### acme.api.1: A\n\n- **Status:** dropped (2026-12-01, cut)\n- **Scope:** x\n\n### acme.api.2: B\n\n- **Scope:** y\n";
   assert.deepEqual(droppedIds(dropped, phaseIds), ["acme.api.1"]);
   assert.deepEqual(droppedPhaseIds(dropped, phaseIds), ["acme.api.1"]);
+});
+
+// ---------- context files that are refused ----------
+
+const phaseIn = (t, id) => t.phases.find((p) => p.id === id);
+const outsideFile = () => {
+  const dir = mkdtempSync(join(tmpdir(), "hsdd-jira-outside-"));
+  writeFileSync(join(dir, "secret.md"), "outside the repository\n");
+  return { dir, file: join(dir, "secret.md") };
+};
+
+test("a context file that is a symbolic link to a file outside the repository is refused", () => {
+  const root = jiraTree();
+  const outside = outsideFile();
+  try {
+    symlinkSync(outside.file, join(root, "hsdd-context/shop.api.1.md"));
+    const p = phaseIn(readTree(root), "shop.api.1");
+    assert.equal(p.context, null);
+    assert.deepEqual(p.contextRefused, { path: "hsdd-context/shop.api.1.md", why: "a symbolic link" });
+  } finally { rmSync(outside.dir, { recursive: true, force: true }); }
+});
+
+test("a context file that is a symbolic link to a file inside the repository is refused too: only a regular file is attached", () => {
+  const root = jiraTree();
+  write(root, "notes/inside.md", "inside\n");
+  symlinkSync(join(root, "notes/inside.md"), join(root, "hsdd-context/shop.api.1.md"));
+  const p = phaseIn(readTree(root), "shop.api.1");
+  assert.equal(p.context, null);
+  assert.deepEqual(p.contextRefused, { path: "hsdd-context/shop.api.1.md", why: "a symbolic link" });
+  // The first candidate decides: a refused derivative does not fall back to the generic file.
+  rmSync(join(root, "hsdd-context/vanilla/shop.api.2.md"));
+  symlinkSync(join(root, "notes/inside.md"), join(root, "hsdd-context/vanilla/shop.api.2.md"));
+  const q = phaseIn(readTree(root), "shop.api.2");
+  assert.equal(q.context, null);
+  assert.equal(q.contextRefused.path, "hsdd-context/vanilla/shop.api.2.md");
+});
+
+test("a context path that is a directory is refused as not a regular file", () => {
+  const root = jiraTree();
+  mkdirSync(join(root, "hsdd-context/shop.api.1.md"));
+  const p = phaseIn(readTree(root), "shop.api.1");
+  assert.equal(p.context, null);
+  assert.deepEqual(p.contextRefused, { path: "hsdd-context/shop.api.1.md", why: "not a regular file" });
+});
+
+test("a regular file reached through a linked directory outside the repository is refused as outside the repository", () => {
+  const root = jiraTree();
+  const outside = outsideFile();
+  try {
+    writeFileSync(join(outside.dir, "shop.api.1.md"), "outside\n");
+    symlinkSync(outside.dir, join(root, "ctx"), "dir");
+    const p = phaseIn(readTree(root, { contextDir: "ctx" }), "shop.api.1");
+    assert.equal(p.context, null);
+    assert.deepEqual(p.contextRefused, { path: "ctx/shop.api.1.md", why: "outside the repository" });
+  } finally { rmSync(outside.dir, { recursive: true, force: true }); }
+});
+
+test("a regular context file inside the repository has no refusal", () => {
+  const t = readTree(jiraTree());
+  assert.equal(phaseIn(t, "shop.api.2").contextRefused, null);
+  assert.equal(phaseIn(t, "shop.api.1").contextRefused, null);
+});
+
+test("a context file over the attachment limit is measured and never read", () => {
+  const root = jiraTree();
+  const path = join(root, "hsdd-context/shop.web.2.md");
+  truncateSync(path, MAX_ATTACHMENT + 1);
+  // Unreadable: a read would throw, so the tree proves the file was only measured.
+  chmodSync(path, 0o000);
+  try {
+    const p = phaseIn(readTree(root), "shop.web.2");
+    assert.deepEqual(p.context, { path: "hsdd-context/shop.web.2.md", size: MAX_ATTACHMENT + 1, digest: null });
+    assert.equal(p.contextRefused, null);
+  } finally { chmodSync(path, 0o600); }
 });

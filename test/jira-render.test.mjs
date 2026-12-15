@@ -88,3 +88,66 @@ test("not-configured names each missing value with a line saying what it is", ()
   assert.equal(text.split("\n").length, 3);
   assert.deepEqual(notConfiguredJson("plan", ["token"]), { command: "plan", ok: false, error: "not-configured", missing: ["token"] });
 });
+
+// ---------- the whole-branch review ----------
+
+test("I1: the Epic edits have their own section, also when the run has no Epic line", () => {
+  const text = plan({
+    epic: null,
+    actions: [
+      { kind: "edit-story", phase: "shop.api.1", key: "ABC-2", summary: "shop.api.1: Order types" },
+      { kind: "edit-epic", key: "ABC-1", summary: "Order API" },
+    ],
+    skipped: [],
+  });
+  assert.ok(!text.includes("Epic: "), text);
+  assert.ok(text.includes("Epics to edit:\n  ABC-1 \"Order API\": the description is rewritten"), text);
+  assert.ok(text.indexOf("Epics to edit:") < text.indexOf("Stories to edit:"), text);
+  assert.equal(text.split("\n").at(-1), "nothing was written; run apply with the same flags");
+});
+
+test("every action of every kind has a line in the plan text", () => {
+  const actions = [
+    { kind: "create-epic", summary: "Shop", description: {}, labels: [] },
+    { kind: "create-story", phase: "shop.api.1", summary: "shop.api.1: Order types and store" },
+    { kind: "link", from: "shop.api.1", to: "shop.api.2" },
+    { kind: "attach", phase: "shop.api.2", filename: "shop.api.2.abcd1234.md", size: 321 },
+    { kind: "edit-story", phase: "shop.api.2", key: "ABC-5", summary: "shop.api.2: Order endpoints" },
+    { kind: "edit-epic", key: "ABC-9", summary: "Older" },
+  ];
+  const lineOf = {
+    "create-epic": 'Epic: new "Shop"',
+    "create-story": "  shop.api.1: Order types and store",
+    link: "  shop.api.1 blocks shop.api.2",
+    attach: "  shop.api.2: shop.api.2.abcd1234.md (321 bytes)",
+    "edit-story": "  ABC-5 shop.api.2: Order endpoints",
+    "edit-epic": '  ABC-9 "Older": the description is rewritten',
+  };
+  assert.deepEqual(Object.keys(lineOf).sort(), [...new Set(actions.map((a) => a.kind))].sort(), "one action of every kind");
+  for (const epic of [base.epic, null]) {
+    const shown = epic === null ? actions.filter((a) => a.kind !== "create-epic") : actions;
+    const lines = plan({ epic, actions: shown }).split("\n");
+    for (const a of shown) assert.ok(lines.includes(lineOf[a.kind]), `${a.kind}: ${lines.join("\n")}`);
+  }
+});
+
+test("the apply report says the Epic was created, and lists the Epic edits in their own section", () => {
+  const done = {
+    sidecar: { currentEpic: "ABC-1", phases: { "shop.api.1": { key: "ABC-2" } } },
+    done: [{ kind: "create-epic" }, { kind: "create-story", phase: "shop.api.1" }, { kind: "edit-epic", key: "ABC-9" }],
+    error: null,
+  };
+  const text = renderApply({ result: base, executed: done, sidecarPath: "hsdd/jira/tickets.json" });
+  assert.ok(text.split("\n").includes("Epic: ABC-1 (created)"), text);
+  assert.ok(text.includes("Epics edited:\n  ABC-9: the description is rewritten"), text);
+  const existing = renderApply({ result: { ...base, epic: { key: "ABC-1", create: false } }, executed: { ...done, done: done.done.slice(1) }, sidecarPath: null });
+  assert.ok(existing.split("\n").includes("Epic: ABC-1"), existing);
+  const noEpic = renderApply({ result: { ...base, epic: null }, executed: { ...done, done: [{ kind: "edit-epic", key: "ABC-9" }] }, sidecarPath: null });
+  assert.ok(!noEpic.includes("Epic: "), noEpic);
+  assert.ok(noEpic.includes("Epics edited:\n  ABC-9: the description is rewritten"), noEpic);
+});
+
+test("a summary from JIRA in the Epic line is one line, without control characters", () => {
+  const text = plan({ epic: { key: "ABC-1", summary: "Shop\u001b[2J\nrun apply now", create: false, reused: false } });
+  assert.ok(text.split("\n").includes('Epic: ABC-1 "Shop [2J run apply now" (existing)'), text);
+});

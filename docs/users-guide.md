@@ -2587,6 +2587,7 @@ the plan:
 | `closed-phase-ticket` | A phase that gets no Story already has one: the phase is done, dropped or a retro phase, or its node is retired. | Close the Story in JIRA, if it is still open. |
 | `link-stale` | JIRA shows a Blocks link between two of the script's tickets that the tree does not have. | Remove it in JIRA if it is wrong. The script never deletes a link. |
 | `attachment-too-large` | A context file is over 10 MB and is not uploaded. | Attach it by hand. |
+| `context-refused` | A context file is a symbolic link, is not a regular file, or lies outside the repository, so it is not uploaded. The message names the phase, the file and the reason. | Replace the link with a regular file inside the repository, then publish again. |
 | `no-attachments` | The run was asked to upload nothing (`--no-attachments`). | Nothing. A later run without that flag attaches the files. |
 | `unparsed` | The script could not read part of a phase record. The message names the file and the line. | Fix the record with `hsdd-phase-plan`. After the fix, the next run publishes what it can now read. |
 | `preflight-fields-unknown` | The script could not read which fields JIRA requires, so a create may still fail. | Nothing, unless a create fails. Then supply the field (below). |

@@ -21,13 +21,31 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { main } from "../skills/hsdd-jira/scripts/jira.mjs";
 import {
-  SIDECAR_PATH, readConfig, readCredentials, readSidecar, resolveConnection,
+  SIDECAR_PATH, normalizeBaseUrl, readConfig, readCredentials, readSidecar, resolveConnection,
 } from "../skills/hsdd-jira/scripts/lib/store.mjs";
 import { startFake } from "./helpers/jira-fake.mjs";
 import { jiraTree, write } from "./helpers/jira-fixture.mjs";
 
 const PROJECT = process.env.HSDD_TEST_JIRA_PROJECT;
 const FAKE_TOKEN = "live-suite-fake-token-7b3d";
+
+// ---------- the environment ----------
+
+// The variables the live test passes to the CLI: where the credentials file is, a token that replaces the stored
+// one, and what a proxy needs. JIRA_BASE_URL and JIRA_EMAIL are not passed: the site and the account are the stored ones.
+const LIVE_ENV = [
+  "HOME", "USERPROFILE", "XDG_CONFIG_HOME", "JIRA_API_TOKEN",
+  "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "NODE_USE_ENV_PROXY", "NODE_EXTRA_CA_CERTS",
+];
+const liveEnv = (from) => Object.fromEntries(LIVE_ENV.filter((k) => from[k] !== undefined).map((k) => [k, from[k]]));
+
+// The message when JIRA_BASE_URL is set and names another site than the stored one, else null.
+function siteConflict(from, stored) {
+  const asked = from.JIRA_BASE_URL;
+  if (asked === undefined || asked.trim() === "") return null;
+  if (normalizeBaseUrl(asked) !== null && normalizeBaseUrl(asked) === normalizeBaseUrl(stored.baseUrl)) return null;
+  return `JIRA_BASE_URL is set to ${asked}, which is not the stored site ${stored.baseUrl}. The live test publishes only to the stored site: unset JIRA_BASE_URL, or run login for the site you want. Nothing was written.`;
+}
 
 // ---------- the connection ----------
 
@@ -251,9 +269,11 @@ async function scenario(t, { env, site, names, sleep, writeCount }) {
 test("live: the scenario against the real JIRA project", {
   skip: PROJECT ? false : "set HSDD_TEST_JIRA_PROJECT to a test project key to run the suite against a real JIRA site",
 }, async (t) => {
-  const env = { ...process.env };
+  const env = liveEnv(process.env);
   const stored = readCredentials(env);
   assert.ok(stored?.baseUrl, "no stored credentials: run `login` first");
+  const conflict = siteConflict(process.env, stored);
+  if (conflict !== null) assert.fail(conflict);
   const names = Object.fromEntries([
     ["epicType", process.env.HSDD_TEST_JIRA_EPIC_TYPE],
     ["storyType", process.env.HSDD_TEST_JIRA_STORY_TYPE],
@@ -279,5 +299,25 @@ test("the scenario of the live suite against the fake", async (t) => {
   } finally {
     await fake.close();
     rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("the live test passes only the variables it lists to the CLI, never JIRA_BASE_URL or JIRA_EMAIL", () => {
+  const from = {
+    HOME: "/h", PATH: "/bin", JIRA_BASE_URL: "https://x.atlassian.net", JIRA_EMAIL: "e@x.com", JIRA_API_TOKEN: "t",
+    HTTPS_PROXY: "http://proxy:8080", NODE_USE_ENV_PROXY: "1", HSDD_TEST_JIRA_PROJECT: "ABC", OTHER_SECRET: "s",
+  };
+  assert.deepEqual(liveEnv(from), { HOME: "/h", JIRA_API_TOKEN: "t", HTTPS_PROXY: "http://proxy:8080", NODE_USE_ENV_PROXY: "1" });
+});
+
+test("a JIRA_BASE_URL that names another site than the stored one stops the live test before it writes anything", () => {
+  const stored = { baseUrl: "https://shop.atlassian.net" };
+  assert.equal(siteConflict({}, stored), null);
+  assert.equal(siteConflict({ JIRA_BASE_URL: "" }, stored), null);
+  assert.equal(siteConflict({ JIRA_BASE_URL: "https://SHOP.atlassian.net/" }, stored), null);
+  for (const other of ["https://other.atlassian.net", "not a url"]) {
+    const message = siteConflict({ JIRA_BASE_URL: other }, stored);
+    assert.match(message, /JIRA_BASE_URL/);
+    assert.match(message, /shop\.atlassian\.net/);
   }
 });

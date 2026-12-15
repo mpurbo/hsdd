@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Shell: the CLI of hsdd-jira. Parses arguments, dispatches a command, returns an exit code.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { createInterface } from "node:readline";
-import { join, resolve } from "node:path";
+import { Writable } from "node:stream";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { askToken } from "./lib/dialog.mjs";
 import { createClient, JiraError } from "./lib/client.mjs";
@@ -12,11 +13,11 @@ import { epicChoice, selectPhases } from "./lib/desired.mjs";
 import { execute, preflight, preflightFields, readRemote } from "./lib/execute.mjs";
 import { reconcile } from "./lib/reconcile.mjs";
 import {
-  applyJson, notConfiguredJson, planJson, renderApply, renderNotConfigured, renderPlan, renderWarnings,
+  applyJson, notConfiguredJson, oneLine, planJson, renderApply, renderNotConfigured, renderPlan, renderWarnings,
 } from "./lib/render.mjs";
 import {
-  CONFIG_PATH, SIDECAR_PATH, credentialsPath, normalizeBaseUrl, readConfig, readCredentials, readSidecar,
-  resolveConnection, writeConfig, writeCredentials, writeSidecar,
+  CONFIG_PATH, PROJECT_KEY, PROJECT_KEY_RULE, SIDECAR_PATH, credentialsPath, normalizeBaseUrl, readConfig,
+  readCredentials, readSidecar, resolveConnection, writeConfig, writeCredentials, writeSidecar,
 } from "./lib/store.mjs";
 import { readTree } from "./lib/tree.mjs";
 
@@ -87,16 +88,39 @@ export function parseArgs(argv) {
   return { cmd, opts };
 }
 
-// One line from the terminal. Hidden input is echoed nowhere.
-function defaultPrompt(question, { hidden = false } = {}) {
-  return new Promise((resolveLine) => {
-    let muted = false;
-    const output = { write: (s) => { if (!muted) process.stderr.write(s); } };
-    const rl = createInterface({ input: process.stdin, output, terminal: true });
-    rl.question(`${question}: `, (answer) => {
-      rl.close();
-      if (hidden) process.stderr.write("\n");
+// One line from the terminal: the answer, or null when the input closed first (Ctrl-C, Ctrl-D, the end of
+// the input). The question is written to `output`; while a hidden answer is typed, nothing reaches `output`,
+// so the typed text is echoed nowhere. On every path the interface is closed and raw mode is off.
+export function defaultPrompt(question, { hidden = false, input = process.stdin, output = process.stderr } = {}) {
+  let muted = false;
+  const shown = new Writable({
+    write(chunk, encoding, done) {
+      if (!muted) output.write(chunk);
+      done();
+    },
+  });
+  const rawModeOff = () => {
+    if (input.isTTY && typeof input.setRawMode === "function") input.setRawMode(false);
+  };
+  return new Promise((resolveLine, rejectLine) => {
+    let rl;
+    try {
+      rl = createInterface({ input, output: shown, terminal: true, historySize: 0 });
+    } catch (e) {
+      rawModeOff();
+      rejectLine(e);
+      return;
+    }
+    let answer = null;
+    rl.on("close", () => {
+      rawModeOff();
+      muted = false;
+      if (hidden) output.write("\n");
       resolveLine(answer);
+    });
+    rl.question(`${question}: `, (line) => {
+      answer = line;
+      rl.close();
     });
     muted = hidden;
   });
@@ -109,33 +133,60 @@ const DIALOG_FAILURES = {
   unavailable: (why) => `could not open the token dialog (${why}); ${TERMINAL_ROUTE}`,
 };
 const TICKET_KEY = /-/;
-const ticketKeyMessage = (p) => `"${p}" is a ticket key. --project takes the project key, without a dash.`;
+// Why a project key is refused, or null. A key with a dash is a ticket key.
+const projectProblem = (p) => {
+  if (TICKET_KEY.test(p)) return `"${oneLine(p)}" is a ticket key. --project takes the project key, without a dash.`;
+  return PROJECT_KEY.test(p) ? null : `"${oneLine(p)}" is not a JIRA project key: ${PROJECT_KEY_RULE}.`;
+};
 
+// The messages for a token JIRA rejected. A token from JIRA_API_TOKEN is one that login does not
+// replace, so its message names the variable.
+const REJECTED = {
+  run: "JIRA rejected the credentials; run `login` again",
+  runEnv: "JIRA rejected the credentials. The token came from JIRA_API_TOKEN, which login does not replace: set JIRA_API_TOKEN to a valid token in your own shell before starting the agent, or unset it to use the stored token",
+  login: "JIRA rejected the credentials, so nothing was written",
+  loginEnv: "JIRA rejected the credentials, so nothing was written. The token came from JIRA_API_TOKEN: set it to a valid token in your own shell before starting the agent, or use the dialog or your own terminal for the token",
+};
+
+// A throw that escaped a command, as its one failure report.
+function reportThrown(fail, e, tokenFrom = null) {
+  if (e?.code === "usage") return fail("usage", e.message, 2);
+  if (e?.code === "credentials-path") return fail("credentials-path", e.message);
+  if (e instanceof JiraError) {
+    return fail(e.code, e.code === "credentials-rejected" ? REJECTED[tokenFrom === "env" ? "runEnv" : "run"] : e.message);
+  }
+  return fail("internal", e?.message ?? String(e));
+}
+
+// Every throw of the login, the terminal prompt and the dialog included, ends as one report.
 async function cmdLogin(opts, deps) {
+  const { fail } = reporter("login", deps.out, opts.json === true);
+  try {
+    return await login(opts, deps, fail);
+  } catch (e) {
+    return reportThrown(fail, e);
+  }
+}
+
+async function login(opts, deps, fail) {
   const { root, env, out, dialog, prompt, isTTY } = deps;
   const json = opts.json === true;
-  const { fail } = reporter("login", out, json);
 
-  if (opts.project !== undefined && TICKET_KEY.test(opts.project)) {
-    return fail("usage", ticketKeyMessage(opts.project), 2);
-  }
+  const flaggedProject = opts.project?.trim() ?? "";
+  if (flaggedProject !== "" && projectProblem(flaggedProject) !== null) return fail("usage", projectProblem(flaggedProject), 2);
   const loaded = readConfig(root);
   if (loaded.error) return fail(loaded.error.code, loaded.error.message);
   const { config } = loaded;
-  let stored;
-  try {
-    stored = readCredentials(env, deps.homedir);
-  } catch (e) {
-    return e.code === "credentials-path" ? fail(e.code, e.message) : fail("internal", e?.message ?? String(e));
-  }
+  const stored = readCredentials(env, deps.homedir);
 
+  // A value from its flag, else the known one, else the terminal; null when there is none.
   const ask = async (flag, question, known) => {
     const flagged = opts[flag];
     if (flagged !== undefined && flagged.trim() !== "") return flagged.trim();
     if (known) return known;
     if (opts.dialog || !isTTY) return null;
-    const answer = (await prompt(question, { hidden: false })).trim();
-    return answer === "" ? null : answer;
+    const answer = await prompt(question, { hidden: false });
+    return answer === null || answer.trim() === "" ? null : answer.trim();
   };
   const missing = (flag) => fail("missing-value", `--${flag} is required`);
 
@@ -147,7 +198,7 @@ async function cmdLogin(opts, deps) {
   }
   const project = await ask("project", "JIRA project key", config.project?.trim() || null);
   if (project === null) return missing("project");
-  if (TICKET_KEY.test(project)) return fail("usage", ticketKeyMessage(project));
+  if (projectProblem(project) !== null) return fail("usage", projectProblem(project));
 
   const storedBase = stored?.baseUrl ? normalizeBaseUrl(stored.baseUrl) : null;
   const sameHost = storedBase !== null && new URL(storedBase).host === new URL(baseUrl).host;
@@ -155,14 +206,17 @@ async function cmdLogin(opts, deps) {
   if (email === null) return missing("email");
 
   let rawToken;
+  let tokenFrom = null;
   if (opts.dialog) {
     const answer = dialog();
     if (answer.token === undefined) return fail("token", DIALOG_FAILURES[answer.reason](answer.why));
     rawToken = answer.token;
   } else if (isTTY) {
     rawToken = await prompt("JIRA API token", { hidden: true });
+    if (rawToken === null || rawToken.trim() === "") return fail("token", "no token was typed at the prompt, so nothing was written");
   } else {
     rawToken = env.JIRA_API_TOKEN ?? "";
+    tokenFrom = "env";
     if (rawToken.trim() === "") {
       return fail("token", `no token is available without a terminal or a dialog; set JIRA_API_TOKEN, or ${TERMINAL_ROUTE}`);
     }
@@ -173,19 +227,20 @@ async function cmdLogin(opts, deps) {
   let account;
   try {
     const me = await createClient({ baseUrl, email, token }, { fetch: deps.fetch, sleep: deps.sleep }).get("/rest/api/3/myself");
-    account = me?.displayName ?? email;
+    account = oneLine(me?.displayName ?? email);
   } catch (e) {
     if (!(e instanceof JiraError)) throw e;
     return e.code === "credentials-rejected"
-      ? fail(e.code, "JIRA rejected the credentials, so nothing was written")
+      ? fail(e.code, REJECTED[tokenFrom === "env" ? "loginEnv" : "login"])
       : fail(e.code, e.message);
   }
 
+  // The credentials file first: a failed write of it leaves config.json, which is committed, unchanged.
   const wrote = [];
   try {
-    if (writeConfig(root, { baseUrl, project }).length > 0) wrote.push(CONFIG_PATH);
     writeCredentials(env, { baseUrl, email, token }, deps.homedir);
     wrote.push(credentialsPath(env, deps.homedir));
+    if (writeConfig(root, { baseUrl, project }).length > 0) wrote.push(CONFIG_PATH);
   } catch (e) {
     return fail(["config-invalid", "credentials-path"].includes(e.code) ? e.code : "write-failed", e.message);
   }
@@ -198,22 +253,24 @@ async function cmdLogin(opts, deps) {
   return 0;
 }
 
-// The flags of a run: absent flags are undefined, never null.
+// The flags of a run: absent flags are undefined, never null. --title is trimmed.
 function runFlags(opts) {
   const only = opts.only === undefined ? undefined : opts.only.split(",").map((s) => s.trim()).filter(Boolean);
   return {
     ...(opts.epic !== undefined ? { epic: opts.epic } : {}),
-    ...(opts.title !== undefined ? { title: opts.title } : {}),
+    ...(opts.title !== undefined ? { title: opts.title.trim() } : {}),
     ...(only !== undefined ? { only } : {}),
     ...(opts["no-attachments"] ? { noAttachments: true } : {}),
   };
 }
 
 // plan and apply share this path up to the list of actions. It writes nothing to JIRA and nothing to disk.
-async function prepare(cmd, opts, deps, { fail, failAll }) {
+// `seen` receives where the token came from, for the message of a rejected token.
+async function prepare(cmd, opts, deps, { fail, failAll }, seen) {
   const { root, env } = deps;
   const flags = runFlags(opts);
   if (flags.only?.length === 0) return { exit: fail("usage", "--only needs at least one phase or node id", 2) };
+  if (flags.title === "") return { exit: fail("usage", "--title needs a text that is not empty", 2) };
 
   const loaded = readConfig(root);
   if (loaded.error) return { exit: fail(loaded.error.code, loaded.error.message) };
@@ -229,6 +286,7 @@ async function prepare(cmd, opts, deps, { fail, failAll }) {
   try {
     sidecar = readSidecar(root);
   } catch (e) {
+    if (e.code === "sidecar-invalid") return { exit: fail("sidecar-invalid", e.message) };
     const what = e instanceof SyntaxError ? "is not valid JSON" : "cannot be read";
     return { exit: fail("sidecar-invalid", `${SIDECAR_PATH} ${what}: ${e.message}`) };
   }
@@ -243,6 +301,7 @@ async function prepare(cmd, opts, deps, { fail, failAll }) {
     return { exit: 3 };
   }
   const { conn } = resolved;
+  seen.tokenFrom = conn.tokenFrom;
   const run = { ...config, project: conn.project };
   const api = createApi(createClient(conn, { fetch: deps.fetch, sleep: deps.sleep }), run);
 
@@ -268,7 +327,7 @@ async function prepare(cmd, opts, deps, { fail, failAll }) {
     if (!opts.json) printWarnings(deps.out, warnings);
     return { exit: failAll(fields.errors, { warnings }) };
   }
-  return { api, conn, run, input: sidecar, account: checked.account.displayName ?? conn.email, types: checked.types, result: { ...result, warnings } };
+  return { api, conn, run, input: sidecar, account: oneLine(checked.account.displayName ?? conn.email), types: checked.types, result: { ...result, warnings } };
 }
 
 // Warnings are diagnostics: one `warning[code]: message` line each on stderr. Under --json they are in the object.
@@ -284,8 +343,9 @@ async function cmdRun(cmd, opts, deps) {
   const json = opts.json === true;
   const reports = reporter(cmd, out, json);
   const { fail } = reports;
+  const seen = { tokenFrom: null };
   try {
-    const prepared = await prepare(cmd, opts, deps, reports);
+    const prepared = await prepare(cmd, opts, deps, reports, seen);
     if (prepared.exit !== undefined) return prepared.exit;
     const { api, conn, run, input, account, types, result } = prepared;
     if (cmd === "plan") {
@@ -311,12 +371,7 @@ async function cmdRun(cmd, opts, deps) {
     if (executed.error) out.error(`error[apply-failed]: ${executed.error.message}`);
     return executed.error ? 1 : 0;
   } catch (e) {
-    if (e.code === "usage") return fail("usage", e.message, 2);
-    if (e.code === "credentials-path") return fail("credentials-path", e.message);
-    if (e instanceof JiraError) {
-      return fail(e.code, e.code === "credentials-rejected" ? "JIRA rejected the credentials; run `login` again" : e.message);
-    }
-    return fail("internal", e?.message ?? String(e));
+    return reportThrown(fail, e, seen.tokenFrom);
   }
 }
 
@@ -350,7 +405,16 @@ export async function main(argv, deps = {}) {
   return 2;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+// The script runs when it is the entry point, also through a symbolic link: both sides are real paths.
+const isEntry = () => {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+};
+
+if (isEntry()) {
   main(process.argv.slice(2)).then(
     (code) => { process.exitCode = code; },
     (e) => { console.error(e.message); process.exitCode = 1; },

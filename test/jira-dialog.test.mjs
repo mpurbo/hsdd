@@ -15,8 +15,8 @@ test("macOS: the trimmed stdout of osascript is the token", () => {
   assert.ok(calls[0].args.join(" ").includes("with hidden answer"));
 });
 
-test("macOS: a non-zero status is cancelled", () => {
-  const { run } = stub({ status: 1, stdout: "", stderr: "User canceled." });
+test("macOS: a non-zero status with error -128 is cancelled", () => {
+  const { run } = stub({ status: 1, stdout: "", stderr: "execution error: User canceled. (-128)" });
   const r = askToken({ platform: "darwin", env: {}, run });
   assert.equal(r.reason, "cancelled");
   assert.ok(r.why);
@@ -61,4 +61,33 @@ test("win32 is unavailable and spawns nothing", () => {
   const { calls, run } = stub({ status: 0, stdout: "x" });
   assert.equal(askToken({ platform: "win32", env: { DISPLAY: ":0" }, run }).reason, "unavailable");
   assert.equal(calls.length, 0);
+});
+
+// ---------- the whole-branch review ----------
+
+test("macOS: only error -128 in stderr is a cancel", () => {
+  const { run } = stub({ status: 1, stdout: "", stderr: "0:180: execution error: User canceled. (-128)\n" });
+  assert.equal(askToken({ platform: "darwin", env: {}, run }).reason, "cancelled");
+});
+
+test("macOS: any other failure says the dialog could not open, and never quotes its stdout", () => {
+  for (const result of [
+    { status: 1, stdout: "tok-in-stdout", stderr: "0:42: execution error: Not authorized to send Apple events to System Events. (-1743)\n" },
+    { status: 1, stdout: "tok-in-stdout", stderr: "" },
+    { status: null, signal: "SIGKILL", stdout: "tok-in-stdout", stderr: "" },
+  ]) {
+    const r = askToken({ platform: "darwin", env: {}, run: stub(result).run });
+    assert.equal(r.reason, "unavailable", JSON.stringify(result));
+    assert.ok(r.why && !r.why.includes("tok-in-stdout"), r.why);
+    assert.ok(!r.why.includes("Apple events"), "the text of stderr is not quoted either");
+  }
+  assert.match(askToken({ platform: "darwin", env: {}, run: stub({ status: 1, stdout: "", stderr: "x (-1743)" }).run }).why, /-1743/);
+});
+
+test("Linux: only zenity's status 1 is a cancel; another status says the dialog could not open", () => {
+  assert.equal(askToken({ platform: "linux", env: { DISPLAY: ":0" }, run: stub({ status: 1, stdout: "" }).run }).reason, "cancelled");
+  const other = askToken({ platform: "linux", env: { DISPLAY: ":0" }, run: stub({ status: 255, stdout: "tok-in-stdout", stderr: "Gtk-WARNING" }).run });
+  assert.equal(other.reason, "unavailable");
+  assert.ok(!other.why.includes("tok-in-stdout"));
+  assert.match(other.why, /255/);
 });

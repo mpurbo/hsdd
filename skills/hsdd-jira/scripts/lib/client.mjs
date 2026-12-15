@@ -1,4 +1,5 @@
 // Shell: the HTTP client of hsdd-jira. fetch, the auth header, the retry on 429 and 503, one error class.
+import { oneLine } from "./render.mjs";
 
 export class JiraError extends Error {
   constructor(code, message, { status = null, detail = "" } = {}) {
@@ -13,50 +14,72 @@ export class JiraError extends Error {
 const MAX_RETRIES = 3;
 const MAX_WAIT_MS = 30000;
 const BACKOFF_MS = [1000, 2000, 4000];
+const TIMEOUT_MS = 60000;
+const PROXY_HINT = "Check the network. Behind a proxy, set NODE_USE_ENV_PROXY=1 if your Node version supports it.";
 
 const defaultSleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// An empty or unparseable Retry-After counts as absent: the default backoff.
 const waitMs = (res, attempt) => {
-  const seconds = Number(res.headers.get("retry-after"));
-  return res.headers.get("retry-after") !== null && Number.isFinite(seconds) && seconds >= 0
-    ? Math.min(seconds * 1000, MAX_WAIT_MS)
-    : BACKOFF_MS[attempt];
+  const header = (res.headers.get("retry-after") ?? "").trim();
+  const seconds = header === "" ? NaN : Number(header);
+  return Number.isFinite(seconds) && seconds >= 0 ? Math.min(seconds * 1000, MAX_WAIT_MS) : BACKOFF_MS[attempt];
 };
 
 const codeOf = (status) =>
   status === 401 ? "credentials-rejected" : status === 403 ? "forbidden" : "http";
 
+// JIRA's error text, each value on one line and capped (render.mjs, oneLine).
 const detailOf = (text) => {
   try {
     const body = JSON.parse(text);
     if (body !== null && typeof body === "object") {
-      const messages = Array.isArray(body.errorMessages) ? body.errorMessages.map(String) : [];
+      const messages = Array.isArray(body.errorMessages) ? body.errorMessages.map(oneLine) : [];
       const fields = body.errors && typeof body.errors === "object"
-        ? Object.entries(body.errors).map(([k, v]) => `${k}: ${v}`)
+        ? Object.entries(body.errors).map(([k, v]) => `${oneLine(k)}: ${oneLine(v)}`)
         : [];
       const joined = [...messages, ...fields].join("; ");
       if (joined) return joined;
     }
   } catch { /* not JSON: fall through to the raw text */ }
-  return text.slice(0, 300);
+  return oneLine(text);
 };
 
-export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSleep } = {}) {
-  const auth = "Basic " + Buffer.from(`${conn.email}:${conn.token}`).toString("base64");
-  const host = new URL(conn.baseUrl).host;
-  // The token reaches no message: a server or runtime that echoes it is redacted here.
-  const redact = (s) => (conn.token ? String(s).split(conn.token).join("[token]") : String(s));
+// The code of a failed connection, such as ENOTFOUND or CERT_HAS_EXPIRED; nothing else of the cause.
+const causeCode = (e) => {
+  const code = e?.cause?.code;
+  return typeof code === "string" && /^[A-Z][A-Z0-9_]*$/.test(code) ? code : null;
+};
+const timedOut = (e) => e?.name === "TimeoutError" || e?.cause?.name === "TimeoutError";
 
+export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSleep } = {}) {
+  const credential = Buffer.from(`${conn.email}:${conn.token}`).toString("base64");
+  const auth = "Basic " + credential;
+  const base = new URL(conn.baseUrl);
+  const host = base.host;
+  // The token reaches no message in any form the wire or a server could hold: as typed, as the base64
+  // credential of the header, and as base64 of the token alone. Without its padding, a base64 form also
+  // matches when the padding is cut off or escaped.
+  const secrets = conn.token
+    ? [conn.token, credential, Buffer.from(conn.token).toString("base64")].map((s) => s.replace(/=+$/, "")).filter((s) => s !== "")
+    : [];
+  const redact = (s) => secrets.reduce((text, secret) => text.split(secret).join("[token]"), String(s));
+
+  const unreachable = (e) => {
+    const code = causeCode(e);
+    const why = timedOut(e) ? `: the request timed out after ${TIMEOUT_MS / 1000} seconds` : code ? ` (${code})` : "";
+    return new JiraError("unreachable", `could not reach JIRA at ${host}${why}. ${PROXY_HINT}`);
+  };
+
+  // Each attempt has its own timeout. Redirects are not followed: a redirect is an error that names
+  // the status and the host it points to, never the full address.
   async function send(path, init, { retry503 = true } = {}) {
     for (let attempt = 0; ; attempt++) {
       let res;
       try {
-        res = await fetch(conn.baseUrl + path, init);
-      } catch {
-        throw new JiraError(
-          "unreachable",
-          `could not reach JIRA at ${host}. Check the network. Behind a proxy, set NODE_USE_ENV_PROXY=1 if your Node version supports it.`,
-        );
+        res = await fetch(conn.baseUrl + path, { ...init, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
+      } catch (e) {
+        throw unreachable(e);
       }
       if ((res.status === 429 || (res.status === 503 && retry503)) && attempt < MAX_RETRIES) {
         await sleep(waitMs(res, attempt));
@@ -66,12 +89,31 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
     }
   }
 
+  const redirectTarget = (res) => {
+    try {
+      return new URL(res.headers.get("location") ?? "", base).host || "an address without a host";
+    } catch {
+      return "an address that cannot be read";
+    }
+  };
+
   async function request(path, init, { allow404 = false, retry503 = true } = {}) {
     const res = await send(path, init, { retry503 });
-    const text = await res.text();
+    if (res.status >= 300 && res.status < 400) {
+      try { await res.body?.cancel(); } catch { /* the body is not needed */ }
+      throw new JiraError("http", `JIRA answered ${res.status}, a redirect to ${redirectTarget(res)}. hsdd-jira does not follow redirects: check the base URL.`, { status: res.status });
+    }
+    let text;
+    try {
+      text = await res.text();
+    } catch (e) {
+      throw unreachable(e);
+    }
     if (res.status === 404 && allow404) return null;
     if (!res.ok) {
-      const detail = redact(detailOf(text));
+      // The whole body is redacted before it is parsed or cut, and the detail again after parsing,
+      // for a token that the JSON text held in an escaped form.
+      const detail = redact(detailOf(redact(text)));
       const what = res.status === 401 ? "JIRA rejected the credentials"
         : res.status === 403 ? "JIRA refused the request"
         : `JIRA answered ${res.status}`;
@@ -83,7 +125,7 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
     } catch {
       throw new JiraError("http", `JIRA answered ${res.status} with a body that is not JSON`, {
         status: res.status,
-        detail: redact(text.slice(0, 300)),
+        detail: redact(oneLine(redact(text))),
       });
     }
   }

@@ -10,6 +10,15 @@ const SKIP_TEXT = {
   retro: "a retro phase, which gets no ticket",
 };
 
+const MAX_SHOWN = 200;
+// Text that comes from outside the script (a summary, a type name, JIRA's error text) as it may appear in
+// a message: one line, without control or direction characters, cut at 200 characters with "..." after the cut.
+export function oneLine(value) {
+  const flat = String(value ?? "").replace(/[\s\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]+/gu, " ").trim();
+  const chars = Array.from(flat);
+  return chars.length > MAX_SHOWN ? `${chars.slice(0, MAX_SHOWN).join("")}...` : flat;
+}
+
 const skipText = (reason) => SKIP_TEXT[reason] ?? reason;
 const warningLine = (w) => `warning[${w.code}]: ${w.message}`;
 export const renderWarnings = (warnings) => warnings.map(warningLine).join("\n");
@@ -19,13 +28,15 @@ const actionsOf = (result, kind) => result.actions.filter((a) => a.kind === kind
 
 function epicLine(epic) {
   if (epic === null || epic === undefined) return null;
-  if (epic.create) return `Epic: new "${epic.summary}"`;
+  if (epic.create) return `Epic: new "${oneLine(epic.summary)}"`;
   const note = epic.reused ? EPIC_NOTE_REUSED : "existing";
-  return `Epic: ${epic.key} "${epic.summary ?? ""}" (${note})`;
+  return `Epic: ${epic.key} "${oneLine(epic.summary)}" (${note})`;
 }
 
 // ---------- plan ----------
 
+// Every action has a line. The Epic edits are a section of their own: a run can rewrite an Epic
+// that is not the Epic of its line, or have no Epic line at all.
 export function renderPlan({ conn, account, result }) {
   const created = actionsOf(result, "create-story");
   const edited = actionsOf(result, "edit-story");
@@ -34,8 +45,9 @@ export function renderPlan({ conn, account, result }) {
   const epicEdits = actionsOf(result, "edit-epic");
   const epic = epicLine(result.epic);
   const lines = [
-    `site: ${conn.baseUrl} project ${conn.project} (${account})`,
-    ...(epic ? ["", epic, ...epicEdits.map((e) => `  ${e.key}: the description is rewritten`)] : []),
+    `site: ${conn.baseUrl} project ${conn.project} (${oneLine(account)})`,
+    ...(epic ? ["", epic] : []),
+    ...section("Epics to edit", epicEdits.map((e) => `${e.key} "${oneLine(e.summary)}": the description is rewritten`)),
     ...section("Stories to create", created.map((a) => a.summary)),
     ...section("Stories to edit", edited.map((a) => `${a.key} ${a.summary}`)),
     ...section("Links", links.map((a) => `${a.from} blocks ${a.to}`)),
@@ -83,17 +95,18 @@ function byPhase({ result, executed }) {
   return [...verbs].map(([phase, what]) => ({ phase, key: keyOf(phase), what }));
 }
 
+// Every write the run did has a line: the Epic it created, each Story it created, edited, linked or
+// attached to, and each Epic it rewrote, in a section of their own.
 export function renderApply({ result, executed, sidecarPath }) {
   const epicKey = executed.sidecar.currentEpic;
+  const epicCreated = executed.done.some((a) => a.kind === "create-epic");
   const epicEdited = executed.done.filter((a) => a.kind === "edit-epic").map((a) => a.key);
   const phases = byPhase({ result, executed });
   const failure = executed.error;
   const lines = [
-    ...(result.epic && epicKey ? [`Epic: ${epicKey}`] : []),
-    ...section("Done", [
-      ...phases.map((p) => `${p.phase}: ${p.key ?? "no key"} (${p.what.join(", ")})`),
-      ...epicEdited.map((k) => `${k}: the Epic description is rewritten`),
-    ]),
+    ...(result.epic && epicKey ? [`Epic: ${epicKey}${epicCreated ? " (created)" : ""}`] : []),
+    ...section("Done", phases.map((p) => `${p.phase}: ${p.key ?? "no key"} (${p.what.join(", ")})`)),
+    ...section("Epics edited", epicEdited.map((k) => `${k}: the description is rewritten`)),
     ...(executed.done.length === 0 && !failure ? ["", "nothing to publish"] : []),
     ...(sidecarPath ? ["", `sidecar: ${sidecarPath}`] : []),
   ];

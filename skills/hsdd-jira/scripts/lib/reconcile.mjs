@@ -10,6 +10,7 @@ import { digest } from "./adf.mjs";
 import {
   epicChoice, selectPhases, labels, storySummary, storyDescription, epicDescription, attachmentName, compareIds, MAX_ATTACHMENT,
 } from "./desired.mjs";
+import { oneLine } from "./render.mjs";
 
 const SIDECAR = "hsdd/jira/tickets.json";
 
@@ -32,13 +33,24 @@ function issueLookup(remote) {
 
 // ---------- site ----------
 
+// A base URL as a site: the scheme and the host as URL parsing gives them (in lower case), and the
+// path without a trailing slash. Two spellings of one host are one site.
+const siteOf = (baseUrl) => {
+  try {
+    const url = new URL(baseUrl);
+    return `${url.protocol}//${url.host}${url.pathname.replace(/\/+$/, "")}`;
+  } catch {
+    return String(baseUrl);
+  }
+};
+
 function siteCheck(sidecar, conn) {
-  const differs = (k) => Boolean(sidecar[k]) && sidecar[k] !== conn[k];
-  if (differs("baseUrl") || differs("project")) {
+  const differs = (k, same = (a, b) => a === b) => Boolean(sidecar[k]) && !same(sidecar[k], conn[k]);
+  if (differs("baseUrl", (a, b) => siteOf(a) === siteOf(b)) || differs("project")) {
     return {
       stop: {
         code: "sidecar-site-mismatch",
-        message: `${SIDECAR} records ${sidecar.baseUrl} project ${sidecar.project}, but the connection is ${conn.baseUrl} project ${conn.project}. Run from the repository that publishes to this site, or correct hsdd/jira/config.json.`,
+        message: `${SIDECAR} records ${oneLine(sidecar.baseUrl)} project ${oneLine(sidecar.project)}, but the connection is ${conn.baseUrl} project ${conn.project}. Run from the repository that publishes to this site, or correct hsdd/jira/config.json.`,
       },
     };
   }
@@ -59,7 +71,7 @@ function settlePending(sidecar, labelled, config) {
     ? Object.values(sidecar.epics).some((e) => e.created && e.summary === p.summary)
     : Boolean(p.phase && sidecar.phases[p.phase]?.key);
   if (found || recorded) return { sidecar: { ...sidecar, pending: null }, stops: [] };
-  const what = isEpic ? `the Epic "${p.summary}"` : `the Story "${p.summary}"`;
+  const what = isEpic ? `the Epic "${oneLine(p.summary)}"` : `the Story "${oneLine(p.summary)}"`;
   return {
     sidecar,
     stops: [{
@@ -104,11 +116,16 @@ function adopt(sidecar, tree, labelled, config, issueOf) {
     ...sidecar.epics,
     ...Object.fromEntries(foundEpics.map((i) => [i.key, { id: i.id, summary: i.summary, created: true, descriptionDigest: null }])),
   };
-  const unlabelled = unique(stories.map((s) => s.issue.parent).filter((p) => p && !(p in epics) && !labelledKeys.has(p)));
-  const parents = Object.fromEntries(unlabelled.map((key) => {
+  // The parent of an adopted Story that the label search did not return was read directly. It counts as
+  // an Epic the CLI created when it is of the Epic type and carries the root's label (the search can lag
+  // behind a create); otherwise it is an Epic the CLI did not create, and it is never edited.
+  const parentKeys = unique(stories.map((s) => s.issue.parent).filter((p) => p && !(p in epics) && !labelledKeys.has(p)));
+  const parents = Object.fromEntries(parentKeys.map((key) => {
     const issue = issueOf(key);
-    return [key, { id: issue?.id ?? null, summary: issue?.summary ?? null, created: false, descriptionDigest: null }];
+    const created = Boolean(issue && issue.type === config.epicType && (issue.labels ?? []).includes(rootLabel));
+    return [key, { id: issue?.id ?? null, summary: issue?.summary ?? null, created, descriptionDigest: null }];
   }));
+  const unlabelled = parentKeys.filter((key) => !parents[key].created);
   const phases = {
     ...sidecar.phases,
     ...Object.fromEntries(stories.map(({ phaseId, issue }) => [phaseId, {
@@ -123,19 +140,20 @@ function adopt(sidecar, tree, labelled, config, issueOf) {
 
   const warnings = [
     ...foundEpics.map((i) => warning("adopted",
-      `${i.key} "${i.summary}": an Epic with the label ${rootLabel}, now recorded as one hsdd-jira created.${i === fromEpic ? " It is now the current Epic." : ""}`)),
+      `${i.key} "${oneLine(i.summary)}": an Epic with the label ${rootLabel}, now recorded as one hsdd-jira created.${i === fromEpic ? " It is now the current Epic." : ""}`)),
     ...stories.map((s) => {
       const { parent } = s.issue;
       const notes = [
         unlabelled.includes(parent) ? ` Its Epic ${parent} has no label, so it is recorded as an Epic hsdd-jira did not create, and it is never edited.` : "",
+        parentKeys.includes(parent) && !unlabelled.includes(parent) ? ` Its Epic ${parent} carries the label ${rootLabel}, so it is recorded as one hsdd-jira created.` : "",
         s === fromStory ? ` Its Epic ${parent} is now the current Epic.` : "",
       ].join("");
       return warning("adopted", `${s.phaseId}: ${s.issue.key} carries the label ${rootLabel} and a summary that starts with the phase id, and is now recorded as the phase's ticket.${notes}`);
     }),
     ...matched.filter((m) => !m.phase).map(({ issue }) => warning("orphan-ticket",
-      `${issue.key} "${issue.summary}" carries the label ${rootLabel}, but its summary starts with no phase id of the spec tree. It is left alone.`)),
+      `${issue.key} "${oneLine(issue.summary)}" carries the label ${rootLabel}, but its summary starts with no phase id of the spec tree. It is left alone.`)),
     ...otherTypes.map((i) => warning("orphan-ticket",
-      `${i.key} "${i.summary}" carries the label ${rootLabel}, but it is of the type ${i.type}, and only the types ${config.storyType} and ${config.epicType} are adopted. It is left alone.`)),
+      `${i.key} "${oneLine(i.summary)}" carries the label ${rootLabel}, but it is of the type ${oneLine(i.type)}, and only the types ${config.storyType} and ${config.epicType} are adopted. It is left alone.`)),
   ];
   return { sidecar: { ...sidecar, epics: { ...epics, ...parents }, phases, currentEpic }, warnings, stops };
 }
@@ -202,18 +220,20 @@ function runEpic(flags, sidecar, tree, issueOf, config) {
   if (choice.kind === "create") {
     return { epic: { key: null, summary: choice.summary, create: true, reused: false, given: false }, sidecar, stops: [] };
   }
-  const { key } = choice;
-  const issue = issueOf(key);
-  const epic = {
+  const { key: asKey } = choice;
+  const issue = issueOf(asKey);
+  const epicOf = (key) => ({
     key, summary: issue?.summary ?? sidecar.epics[key]?.summary ?? null, create: false, reused: Boolean(choice.reused), given: Boolean(choice.given),
-  };
-  if (!choice.given) return { epic, sidecar: { ...sidecar, currentEpic: key }, stops: [] };
-  const problem = issue === undefined ? `${key} was not read from JIRA, so it cannot be checked`
-    : issue === null ? `JIRA has no issue ${key}`
-      : issue.type !== config.epicType ? `${key} is of the type ${issue.type}, not ${config.epicType}` : null;
-  if (problem) return { epic, sidecar, stops: [{ code: "epic-invalid", message: `--epic ${key}: ${problem}.` }] };
+  });
+  if (!choice.given) return { epic: epicOf(asKey), sidecar: { ...sidecar, currentEpic: asKey }, stops: [] };
+  const problem = issue === undefined ? `${asKey} was not read from JIRA, so it cannot be checked`
+    : issue === null ? `JIRA has no issue ${asKey}`
+      : issue.type !== config.epicType ? `${asKey} is of the type ${oneLine(issue.type)}, not ${config.epicType}` : null;
+  if (problem) return { epic: epicOf(asKey), sidecar, stops: [{ code: "epic-invalid", message: `--epic ${asKey}: ${problem}.` }] };
+  // The key JIRA answered with, not the key as typed: another case, or the key the issue moved to.
+  const { key } = issue;
   const record = sidecar.epics[key] ?? { id: issue.id, summary: issue.summary, created: false, descriptionDigest: null };
-  return { epic, sidecar: { ...sidecar, epics: { ...sidecar.epics, [key]: record }, currentEpic: key }, stops: [] };
+  return { epic: epicOf(key), sidecar: { ...sidecar, epics: { ...sidecar.epics, [key]: record }, currentEpic: key }, stops: [] };
 }
 
 // ---------- the Stories wanted ----------
@@ -308,6 +328,8 @@ function runWarnings({ sidecar, tree, skipped, plans, noAttachments, issueOf }) 
       `${s.phase.id} ${stateText[s.reason] ?? `is ${s.reason}`} and has the ticket ${sidecar.phases[s.phase.id].key}. It is left alone: closing the ticket is done in JIRA.`)),
     ...plans.filter((s) => s.tooLarge).map((s) => warning("attachment-too-large",
       `${ref(s.phase.id, s.key)}: ${s.phase.context.path} is ${s.phase.context.size} bytes, over the limit of ${MAX_ATTACHMENT} bytes, and is not attached.`)),
+    ...plans.filter((s) => s.phase.contextRefused).map((s) => warning("context-refused",
+      `${ref(s.phase.id, s.key)}: the context file ${s.phase.contextRefused.path} is ${s.phase.contextRefused.why}, so it is not attached. Replace it with a regular file inside the repository.`)),
     ...(noAttachments ? [warning("no-attachments", withheld.length
       ? `--no-attachments: the implementation context of ${withheld.join(", ")} is not uploaded in this run.`
       : "--no-attachments: nothing is uploaded in this run.")] : []),

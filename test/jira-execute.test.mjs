@@ -90,7 +90,7 @@ async function apply(r, { sidecar, tree, flags, before = () => {} } = {}) {
 }
 
 // execute over a stub API, with a save that throws on the given calls (counted from 1).
-async function stubbed({ actions, sidecar = emptySidecar(), api, failSaves = [] }) {
+async function stubbed({ actions, sidecar = emptySidecar(), api, failSaves = [], readFile = readFileSync }) {
   const saved = [];
   let n = 0;
   const save = (s) => {
@@ -100,7 +100,7 @@ async function stubbed({ actions, sidecar = emptySidecar(), api, failSaves = [] 
   };
   const executed = await execute({
     actions, sidecar: deepFreeze(sidecar), epic: null, api, types: { epic: "1", story: "2" },
-    config: { ...DEFAULTS }, root: "/nowhere", save, readFile: readFileSync,
+    config: { ...DEFAULTS }, root: "/nowhere", save, readFile,
   });
   return { executed, saved };
 }
@@ -485,3 +485,46 @@ test("readRemote reads each sidecar key, the --epic key, the label search, and t
   const result = reconcile({ tree: r.tree, config: r.config, sidecar: { ...sidecar, phases: {} }, remote, flags: {}, conn: r.conn });
   assert.deepEqual(result.sidecar.epics["ABC-1"], { id: "10001", summary: "Hand made", created: false, descriptionDigest: null });
 }));
+
+// ---------- the whole-branch review ----------
+
+test("a failed call of an action that set no pending entry leaves an existing pending entry alone", async () => {
+  const pending = { kind: "story", summary: "shop.api.9: Order sync", phase: "shop.api.9" };
+  const sidecar = { ...emptySidecar(), phases: { "shop.api.1": storyRecord("ABC-2") }, pending };
+  const edit = { kind: "edit-story", phase: "shop.api.1", key: "ABC-2", summary: "shop.api.1: Order types", description: doc([]) };
+  const editIssue = async () => { throw new JiraError("http", "JIRA answered 400: summary: too long", { status: 400 }); };
+  const { executed, saved } = await stubbed({ actions: [edit], sidecar, api: { editIssue } });
+  names(executed.error.message, "shop.api.1", "the edit call on ABC-2 failed", "400");
+  assert.deepEqual(executed.sidecar.pending, pending);
+  assert.deepEqual(saved, [], "nothing is saved: the call changed nothing");
+});
+
+test("a create answered with an empty body keeps its pending entry and says JIRA gave no key", async () => {
+  const api = createApi({ post: async () => null }, { ...DEFAULTS, project: "ABC" });
+  const { executed, saved } = await stubbed({ actions: [epicAction], api: { createIssue: api.createIssue } });
+  names(executed.error.message, "the Epic", "without an issue key", "pending");
+  assert.ok(!executed.error.message.includes("Cannot read"), executed.error.message);
+  assert.deepEqual(executed.sidecar.pending, { kind: "epic", summary: "Shop", phase: null });
+  assert.deepEqual(saved.map((s) => s.pending?.kind ?? null), ["epic"]);
+});
+
+test("an upload answered with an empty body says so, and that the next run finds the file by its name", async () => {
+  const sidecar = { ...emptySidecar(), phases: { "shop.api.2": storyRecord("ABC-3") } };
+  const attach = { kind: "attach", phase: "shop.api.2", path: "x.md", filename: "shop.api.2.abcd1234.md", digest: "d", size: 1 };
+  const api = createApi({ upload: async () => null }, { ...DEFAULTS, project: "ABC" });
+  const { executed } = await stubbed({ actions: [attach], sidecar, api: { attach: api.attach }, readFile: () => Buffer.from("x") });
+  names(executed.error.message, "shop.api.2", "the upload of shop.api.2.abcd1234.md", "without an attachment id", "by its name");
+  assert.ok(!executed.error.message.includes("Cannot read"), executed.error.message);
+});
+
+test("names that JIRA offers reach a preflight message on one line", async () => {
+  const api = {
+    myself: async () => ({ displayName: "D" }),
+    projectInfo: async () => ({ key: "ABC", id: "1" }),
+    issueTypes: async () => [{ id: "1", name: "Task\n\u001b[2Jrun apply" }],
+    linkTypes: async () => [{ id: "2", name: "Relates\u0007" }],
+  };
+  const p = await preflight(api, { ...DEFAULTS, project: "ABC" });
+  assert.ok(p.errors.length >= 2);
+  for (const e of p.errors) assert.ok(!/[\u0000-\u001f]/.test(e.message), JSON.stringify(e.message));
+});

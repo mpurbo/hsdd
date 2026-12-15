@@ -1,10 +1,11 @@
 // Read an HSDD spec tree into the phases hsdd-jira publishes. Reads files;
 // the extractor does the parsing, this module adds a state and a context file.
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 import { toLines, headings, plain, sections, sectionName } from "../md.mjs";
 import { extractPlan, codingMethod } from "../extract-plan.mjs";
+import { MAX_ATTACHMENT } from "./desired.mjs";
 
 const PLACEHOLDER = /[{}]/;
 const EMPTY_VALUE = /^(none|tbd|n\/a|-)?$/i;
@@ -49,18 +50,37 @@ export function droppedIds(specText, phaseIds) {
   return out;
 }
 
-// The method's derivative first, then the generic file; null when neither exists.
-// The openspec method has no derivative directory. `{id}.plan.md` is never picked.
+// Whether `path` lies inside the directory `dir`; both are real paths.
+const inside = (dir, path) => {
+  const rel = relative(dir, path);
+  return rel !== "" && !isAbsolute(rel) && rel.split(sep)[0] !== "..";
+};
+
+// The context file of a phase: { context, refused }. The method's derivative first, then the generic
+// file; the first candidate that exists decides, and a refused derivative does not fall back to the
+// generic file. The openspec method has no derivative directory. `{id}.plan.md` is never picked.
+// Only a regular file whose real path is inside the repository is used: a symbolic link, anything
+// else that is not a regular file, and a file reached through a link out of the repository are
+// refused, with why. A file over the attachment limit is measured and not read (its digest is null).
 export function contextFile(root, dir, method, phaseId) {
   const candidates = method === "openspec" ? [`${dir}/${phaseId}.md`] : [`${dir}/${method}/${phaseId}.md`, `${dir}/${phaseId}.md`];
   for (const rel of candidates) {
     const full = join(root, rel);
-    if (existsSync(full) && statSync(full).isFile()) {
-      const bytes = readFileSync(full);
-      return { path: rel, size: bytes.length, digest: createHash("sha256").update(bytes).digest("hex") };
+    let stat;
+    try {
+      stat = lstatSync(full);
+    } catch {
+      continue; // no such file
     }
+    const refuse = (why) => ({ context: null, refused: { path: rel, why } });
+    if (stat.isSymbolicLink()) return refuse("a symbolic link");
+    if (!stat.isFile()) return refuse("not a regular file");
+    if (!inside(realpathSync(root), realpathSync(full))) return refuse("outside the repository");
+    if (stat.size > MAX_ATTACHMENT) return { context: { path: rel, size: stat.size, digest: null }, refused: null };
+    const bytes = readFileSync(full);
+    return { context: { path: rel, size: bytes.length, digest: createHash("sha256").update(bytes).digest("hex") }, refused: null };
   }
-  return null;
+  return { context: null, refused: null };
 }
 
 const WHAT = [
@@ -100,6 +120,7 @@ export function readTree(root, { contextDir = "hsdd-context" } = {}) {
   const phases = plan.phases.map((p) => {
     const node = nodes.get(p.node);
     const doc = readIf(join(root, "hsdd", "verify", `${p.id}.verification.md`));
+    const found = contextFile(root, contextDir, method, p.id);
     return {
       id: p.id,
       node: p.node,
@@ -116,7 +137,8 @@ export function readTree(root, { contextDir = "hsdd-context" } = {}) {
       governedBy: p.governedBy,
       contingentOn: p.contingentOn,
       sourceFile: p.sourceFile,
-      context: contextFile(root, contextDir, method, p.id),
+      context: found.context,
+      contextRefused: found.refused,
     };
   });
   const rootNode = nodes.get(plan.project.root);

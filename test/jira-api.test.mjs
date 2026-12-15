@@ -259,3 +259,95 @@ test("close() resolves and leaves nothing listening", async () => {
   await fake.close();
   await assert.rejects(fetch(`${fake.url}/rest/api/3/myself`));
 });
+
+// ---------- the whole-branch review ----------
+
+test("allPages without a total goes on until a page is shorter than the page size", async () => {
+  const entries = Array.from({ length: 110 }, (_, i) => ({ id: String(i), name: `T${i}` }));
+  const asked = [];
+  const get = async (path) => {
+    const url = new URL(path, "http://x");
+    const startAt = Number(url.searchParams.get("startAt"));
+    asked.push(startAt);
+    return { issueTypes: entries.slice(startAt, startAt + 50) };
+  };
+  const types = await createApi({ get }, config).issueTypes();
+  assert.equal(types.length, 110);
+  assert.deepEqual(asked, [0, 50, 100]);
+});
+
+test("allPages: a null or malformed page is an http error with a clear message", async () => {
+  for (const page of [null, "text", [1, 2], { issueTypes: "not a list" }]) {
+    const api = createApi({ get: async () => page }, config);
+    await assert.rejects(api.issueTypes(), (e) => {
+      assert.ok(e instanceof JiraError, String(e));
+      assert.equal(e.code, "http");
+      assert.match(e.message, /page/);
+      return true;
+    }, JSON.stringify(page));
+  }
+});
+
+test("searchLabel escapes the backslash and the double quote of the project and the label in the JQL", async () => {
+  const sent = [];
+  const post = async (path, body) => { sent.push(body.jql); return { issues: [], isLast: true }; };
+  await createApi({ post }, { ...config, project: "ABC" }).searchLabel('hsdd-a"b\\c');
+  await createApi({ post }, { ...config, project: 'A"B\\C' }).searchLabel("hsdd-x");
+  assert.equal(sent[0], 'project = "ABC" AND labels = "hsdd-a\\"b\\\\c"');
+  assert.equal(sent[1], 'project = "A\\"B\\\\C" AND labels = "hsdd-x"');
+});
+
+// A search endpoint that answers from `pages` (a function of the call number), and gives up after `limit` calls.
+const searching = (pages, limit = 150) => {
+  let n = 0;
+  const post = async () => {
+    n += 1;
+    if (n > limit) throw new Error(`the search was called ${n} times`);
+    return pages(n);
+  };
+  return { post, calls: () => n };
+};
+const anIssue = (n) => ({ key: `ABC-${n}`, id: String(n), fields: { summary: `s${n}`, labels: ["hsdd"], issuetype: { name: "Story" } } });
+
+test("searchLabel stops on isLast, on an empty page and on a repeated token", async () => {
+  const last = searching(() => ({ issues: [anIssue(1)], nextPageToken: "more", isLast: true }));
+  assert.deepEqual((await createApi(last, config).searchLabel("hsdd")).map((i) => i.key), ["ABC-1"]);
+  assert.equal(last.calls(), 1);
+  const empty = searching((n) => ({ issues: n === 1 ? [anIssue(1)] : [], nextPageToken: `t${n}` }));
+  assert.deepEqual((await createApi(empty, config).searchLabel("hsdd")).map((i) => i.key), ["ABC-1"]);
+  assert.equal(empty.calls(), 2);
+  const repeated = searching((n) => ({ issues: [anIssue(n)], nextPageToken: "same" }), 5);
+  assert.deepEqual((await createApi(repeated, config).searchLabel("hsdd")).map((i) => i.key), ["ABC-1", "ABC-2"]);
+  assert.equal(repeated.calls(), 2);
+});
+
+test("searchLabel gives up after 100 pages with an http error that says the search did not end", async () => {
+  const endless = searching((n) => ({ issues: [anIssue(n)], nextPageToken: `t${n}` }));
+  await assert.rejects(createApi(endless, config).searchLabel("hsdd"), (e) => {
+    assert.ok(e instanceof JiraError, String(e));
+    assert.equal(e.code, "http");
+    assert.match(e.message, /did not end/);
+    return true;
+  });
+  assert.equal(endless.calls(), 100);
+});
+
+test("a create or an upload answered with an empty body gives its own message, not a TypeError", async () => {
+  const api = createApi({ post: async () => null, upload: async () => null }, config);
+  assert.deepEqual(await api.createIssue({ typeId: "1", summary: "S", description: adf("x"), labels: [] }), { key: undefined, id: undefined });
+  for (const answer of [null, [], [{}], {}]) {
+    const upload = createApi({ upload: async () => answer }, config);
+    await assert.rejects(upload.attach("ABC-1", "f.md", Buffer.from("x")), (e) => {
+      assert.ok(!(e instanceof TypeError), e.message);
+      assert.match(e.message, /JIRA answered the upload without an attachment id/);
+      return true;
+    }, JSON.stringify(answer));
+  }
+});
+
+test("the fake answers 500 with a JSON error when its handler throws, so a wrong test fails and does not hang", withRig({}, async ({ fake }) => {
+  const res = await fetch(`${fake.url}/rest/api/3/issue/%ZZ`, { headers: { Authorization: "Basic eA==" }, signal: AbortSignal.timeout(5000) });
+  assert.equal(res.status, 500);
+  const body = await res.json();
+  assert.ok(Array.isArray(body.errorMessages) && body.errorMessages.length === 1, JSON.stringify(body));
+}));

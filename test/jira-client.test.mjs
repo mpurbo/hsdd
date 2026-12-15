@@ -152,10 +152,10 @@ test("a 400 puts errorMessages and errors into detail", async () => {
   assert.match(e.detail, /bad/);
 });
 
-test("a non-JSON error body gives the first 300 characters as detail", async () => {
+test("a non-JSON error body gives its first 200 characters as detail, marked as cut", async () => {
   const { client } = rig([new Response("x".repeat(500), { status: 500 })]);
   const e = await failure(client.get("/rest/api/3/myself"));
-  assert.equal(e.detail, "x".repeat(300));
+  assert.equal(e.detail, `${"x".repeat(200)}...`);
   assert.equal(e.status, 500);
 });
 
@@ -184,4 +184,121 @@ test("no error message or detail contains the token", async () => {
     assert.ok(!e.message.includes("s3cr3t-tok"), e.message);
     assert.ok(!(e.detail ?? "").includes("s3cr3t-tok"), e.detail);
   }
+});
+
+// ---------- the whole-branch review ----------
+
+const b64 = (s) => Buffer.from(s).toString("base64");
+const CREDENTIAL = b64("f@x.com:s3cr3t-tok");
+const TOKEN_B64 = b64("s3cr3t-tok");
+const leaks = (e) => [e.message, e.detail ?? ""].join("\n");
+const assertNoSecret = (e) => {
+  for (const secret of ["s3cr3t-tok", CREDENTIAL, CREDENTIAL.replace(/=+$/, ""), TOKEN_B64.replace(/=+$/, "")]) {
+    assert.ok(!leaks(e).includes(secret), `${secret} in ${leaks(e)}`);
+  }
+};
+
+test("a server that echoes the Authorization header does not put the credential into the error", async () => {
+  const echo = `POST /rest/api/3/issue HTTP/1.1\nAuthorization: Basic ${CREDENTIAL}\nAccept: application/json\n`;
+  const plain = await failure(rig([new Response(echo, { status: 400 })]).client.post("/rest/api/3/issue", {}));
+  assert.equal(plain.code, "http");
+  assertNoSecret(plain);
+  assert.match(plain.message, /\[token\]/);
+  const asJson = await failure(rig([json(400, { errorMessages: [`bad header Basic ${CREDENTIAL}`], errors: { token: TOKEN_B64 } })]).client.get("/x"));
+  assertNoSecret(asJson);
+  const unpadded = await failure(rig([new Response(`Basic ${CREDENTIAL.replace(/=+$/, "")}`, { status: 400 })]).client.get("/x"));
+  assertNoSecret(unpadded);
+});
+
+test("a token that straddles the cut of the detail leaks no part of itself", async () => {
+  // The detail is cut at 200 characters; before this fix it was cut at 300.
+  const cuts = [...Array.from({ length: 16 }, (_, i) => 185 + i), ...Array.from({ length: 16 }, (_, i) => 285 + i)];
+  for (const at of cuts) {
+    const body = `${"x".repeat(at)}s3cr3t-tok${"y".repeat(400)}`;
+    const e = await failure(rig([new Response(body, { status: 500 })]).client.get("/x"));
+    assert.ok(!e.detail.includes("s3cr3"), `cut at ${at}: ${e.detail}`);
+    assert.ok(!e.message.includes("s3cr3"), `cut at ${at}`);
+  }
+  const credential = `${"x".repeat(190)}${CREDENTIAL}`;
+  const c = await failure(rig([new Response(credential, { status: 500 })]).client.get("/x"));
+  assert.ok(!c.detail.includes(CREDENTIAL.slice(0, 8)), c.detail);
+});
+
+test("JIRA's error text reaches a message on one line, without control characters, each value capped at 200", async () => {
+  const nasty = "bad\u001b[31m red\nsecond line\tand a tab\u0007\u202e";
+  const e = await failure(rig([json(400, { errorMessages: [nasty, "z".repeat(300)], errors: { summary: "w".repeat(300) } })]).client.get("/x"));
+  assert.ok(!/[\u0000-\u001f\u007f-\u009f\u202e]/.test(e.message), JSON.stringify(e.message));
+  assert.ok(e.message.includes("bad [31m red second line and a tab"), e.message);
+  assert.ok(e.message.includes(`${"z".repeat(200)}...`));
+  assert.ok(!e.message.includes("z".repeat(201)));
+  assert.ok(e.message.includes(`summary: ${"w".repeat(200)}...`), e.message);
+  assert.ok(!e.message.includes("w".repeat(201)));
+  const text = await failure(rig([new Response("one\r\ntwo", { status: 502 })]).client.get("/x"));
+  assert.equal(text.detail, "one two");
+});
+
+test("an empty or unparseable Retry-After counts as absent: the default backoff", async () => {
+  for (const header of ["", "  ", "soon"]) {
+    const { sleeps, client } = rig([json(429, {}, { "retry-after": header }), json(200, { ok: 1 })]);
+    assert.deepEqual(await client.get("/rest/api/3/myself"), { ok: 1 });
+    assert.deepEqual(sleeps, [1000], `"${header}"`);
+  }
+});
+
+test("an answer whose body cannot be read is unreachable, like a failed fetch", async () => {
+  const broken = new Response("x", { status: 200 });
+  broken.text = async () => { throw new TypeError("terminated"); };
+  const e = await failure(rig([broken]).client.get("/rest/api/3/myself"));
+  assert.ok(e instanceof JiraError);
+  assert.equal(e.code, "unreachable");
+  assert.match(e.message, /could not reach JIRA at a\.atlassian\.net/);
+});
+
+test("every request has a 60-second timeout, a timeout is unreachable and says so, and redirects are not followed", async () => {
+  const { calls, client } = rig([json(200, {}), json(200, {}), json(200, [{ id: "1" }])]);
+  await client.get("/a");
+  await client.post("/b", {});
+  await client.upload("/c", "f.md", new TextEncoder().encode("x"));
+  for (const { init } of calls) {
+    assert.ok(init.signal instanceof AbortSignal);
+    assert.equal(init.redirect, "manual");
+  }
+  const timeout = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+  const e = await failure(rig([timeout]).client.get("/a"));
+  assert.equal(e.code, "unreachable");
+  assert.match(e.message, /a\.atlassian\.net/);
+  assert.match(e.message, /timed out/);
+  const slow = new Response("x", { status: 200 });
+  slow.text = async () => { throw timeout; };
+  const body = await failure(rig([slow]).client.get("/a"));
+  assert.equal(body.code, "unreachable");
+  assert.match(body.message, /timed out/);
+});
+
+test("a 3xx answer is an http error that names the status and the target host only", async () => {
+  const to = (location) => new Response(null, { status: 302, headers: location ? { location } : {} });
+  const e = await failure(rig([to("https://login.example.com/sso?ticket=abc123#frag")]).client.get("/rest/api/3/myself"));
+  assert.equal(e.code, "http");
+  assert.equal(e.status, 302);
+  assert.match(e.message, /302/);
+  assert.match(e.message, /login\.example\.com/);
+  for (const part of ["sso", "ticket", "abc123", "frag"]) assert.ok(!e.message.includes(part), part);
+  const relative = await failure(rig([to("/other/path?q=1")]).client.get("/x"));
+  assert.match(relative.message, /a\.atlassian\.net/);
+  assert.ok(!relative.message.includes("q=1"));
+  const none = await failure(rig([to(null)]).client.get("/x"));
+  assert.equal(none.code, "http");
+  assert.match(none.message, /302/);
+});
+
+test("an unreachable message names the cause's code and nothing else of the cause", async () => {
+  const cause = Object.assign(new Error("getaddrinfo ENOTFOUND a.atlassian.net s3cr3t-tok"), { code: "ENOTFOUND", hostname: "a.atlassian.net" });
+  const e = await failure(rig([new TypeError("fetch failed", { cause })]).client.get("/x"));
+  assert.equal(e.code, "unreachable");
+  assert.match(e.message, /\(ENOTFOUND\)/);
+  assert.ok(!e.message.includes("getaddrinfo"));
+  const cert = await failure(rig([new TypeError("fetch failed", { cause: { code: "CERT_HAS_EXPIRED" } })]).client.get("/x"));
+  assert.match(cert.message, /CERT_HAS_EXPIRED/);
+  const odd = await failure(rig([new TypeError("fetch failed", { cause: { code: "bad code\nwith a line" } })]).client.get("/x"));
+  assert.ok(!odd.message.includes("bad code"), odd.message);
 });

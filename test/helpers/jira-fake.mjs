@@ -238,7 +238,19 @@ export async function startFake({
     (method === "POST" && (path === "/rest/api/3/issue" || path === "/rest/api/3/issueLink" || /\/attachments$/.test(path))) ||
     (method === "PUT" && /^\/rest\/api\/3\/issue\/[^/]+$/.test(path));
 
-  const server = http.createServer(async (req, res) => {
+  // A throw inside the handler answers 500 with a JSON error, so that a wrong test ends as a failed
+  // assertion and not as a request that never gets an answer.
+  const handle = (inner) => async (req, res) => {
+    try {
+      await inner(req, res);
+    } catch (e) {
+      if (res.headersSent) return res.destroy();
+      res.writeHead(500, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ errorMessages: [`The fake failed: ${e?.message ?? String(e)}`], errors: {} }));
+    }
+  };
+
+  const server = http.createServer(handle(async (req, res) => {
     received++;
     const url = new URL(req.url, "http://fake");
     calls.push({ method: req.method, path: url.pathname });
@@ -265,7 +277,7 @@ export async function startFake({
       return req.socket.destroy();
     }
     send(answer.status, answer.body, answer.headers);
-  });
+  }));
   server.on("connection", (s) => { sockets.add(s); s.on("close", () => sockets.delete(s)); });
 
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
