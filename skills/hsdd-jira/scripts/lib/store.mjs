@@ -53,9 +53,8 @@ function validateConfig(file) {
   return null;
 }
 
-export function readConfig(root) {
-  const path = join(root, CONFIG_PATH);
-  if (!existsSync(path)) return { config: defaults() };
+// The parsed and validated file, or a Stop. Shared by readConfig and writeConfig.
+function loadConfigFile(path) {
   let file;
   try {
     file = JSON.parse(readFileSync(path, "utf8"));
@@ -63,7 +62,15 @@ export function readConfig(root) {
     return stop("config-invalid", `${CONFIG_PATH} is not valid JSON: ${e.message}`);
   }
   const problem = validateConfig(file);
-  if (problem) return stop("config-invalid", `${CONFIG_PATH}: ${problem}.`);
+  return problem ? stop("config-invalid", `${CONFIG_PATH}: ${problem}.`) : { file };
+}
+
+export function readConfig(root) {
+  const path = join(root, CONFIG_PATH);
+  if (!existsSync(path)) return { config: defaults() };
+  const loaded = loadConfigFile(path);
+  if (loaded.error) return loaded;
+  const { file } = loaded;
   const base = defaults();
   return {
     config: {
@@ -80,12 +87,9 @@ export function writeConfig(root, { baseUrl, project }) {
   const path = join(root, CONFIG_PATH);
   let current = {};
   if (existsSync(path)) {
-    try {
-      const parsed = JSON.parse(readFileSync(path, "utf8"));
-      if (isObject(parsed)) current = parsed;
-    } catch {
-      current = {};
-    }
+    const loaded = loadConfigFile(path);
+    if (loaded.error) throw Object.assign(new Error(loaded.error.message), { code: loaded.error.code });
+    current = loaded.file;
   }
   const next = { ...current, baseUrl, project };
   const changed = ["baseUrl", "project"].filter((k) => current[k] !== next[k]);
@@ -146,8 +150,12 @@ export function writeCredentials(env, creds) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   chmodSync(dir, 0o700);
   const { baseUrl, email, token } = creds;
-  writeFileSync(path, `${JSON.stringify({ baseUrl, email, token }, null, 2)}\n`, { mode: 0o600 });
-  chmodSync(path, 0o600);
+  // A new file created with mode 600, then renamed over the target: the token
+  // is never in a file that another user can read.
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify({ baseUrl, email, token }, null, 2)}\n`, { mode: 0o600 });
+  chmodSync(tmp, 0o600);
+  renameSync(tmp, path);
 }
 
 // ---------- connection rules (pure) ----------
@@ -162,6 +170,8 @@ export function normalizeBaseUrl(text) {
   } catch {
     return null;
   }
+  if (url.username || url.password || url.search || url.hash) return null;
+  if (trimmed.includes("?") || trimmed.includes("#")) return null;
   if (url.protocol === "https:") return trimmed;
   if (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname)) return trimmed;
   return null;
@@ -190,10 +200,16 @@ export function resolveConnection(config, creds, env) {
     }
   }
 
-  if (tokenFrom === "file" && baseUrl !== null && present(creds?.baseUrl)) {
+  if (tokenFrom === "file" && baseUrl !== null) {
+    const host = new URL(baseUrl).host;
+    if (!present(creds?.baseUrl)) {
+      return stop(
+        "credentials-host-mismatch",
+        `The stored token is not tied to a host: the credentials file names none. Run login again for ${host}, or set JIRA_API_TOKEN.`,
+      );
+    }
     const stored = normalizeBaseUrl(creds.baseUrl);
     const storedHost = stored ? new URL(stored).host : creds.baseUrl;
-    const host = new URL(baseUrl).host;
     if (storedHost !== host) {
       return stop(
         "credentials-host-mismatch",

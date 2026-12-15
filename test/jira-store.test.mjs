@@ -162,3 +162,44 @@ test("credentials: absent is null; write sets modes 600 and 700, also over an ex
   assert.equal(statSync(path).mode & 0o777, 0o600);
   assert.equal(readCredentials(env).token, "new");
 });
+
+test("writeConfig throws config-invalid and leaves an invalid file untouched", () => {
+  for (const bytes of ["{nope", '["a"]']) {
+    const root = tmp();
+    mkdirSync(join(root, "hsdd/jira"), { recursive: true });
+    const path = join(root, CONFIG_PATH);
+    writeFileSync(path, bytes);
+    assert.throws(() => writeConfig(root, cfg), (e) => e.code === "config-invalid" && e.message.includes(CONFIG_PATH));
+    assert.equal(readFileSync(path, "utf8"), bytes);
+  }
+});
+
+test("a file token with no stored host is credentials-host-mismatch; an env token is exempt", () => {
+  const partial = { email: "f@x.com", token: "ftok" };
+  const r = resolveConnection(cfg, partial, {});
+  assert.equal(r.error.code, "credentials-host-mismatch");
+  assert.match(r.error.message, /names none/);
+  assert.match(r.error.message, /login/);
+  assert.equal(resolveConnection(cfg, partial, { JIRA_API_TOKEN: "e" }).conn.tokenFrom, "env");
+});
+
+test("writeCredentials replaces a 644 file with a 600 file and leaves no temp file", () => {
+  const home = tmp();
+  const env = { HOME: home };
+  writeCredentials(env, creds);
+  const path = credentialsPath(env);
+  chmodSync(path, 0o644);
+  writeCredentials(env, { ...creds, token: "new" });
+  assert.equal(statSync(path).mode & 0o777, 0o600);
+  assert.equal(JSON.parse(readFileSync(path, "utf8")).token, "new");
+  assert.deepEqual(readdirSync(join(home, ".config/hsdd")), ["jira-credentials.json"]);
+});
+
+test("normalizeBaseUrl refuses userinfo, query and fragment, and allows a path", () => {
+  assert.equal(normalizeBaseUrl("https://user:tok@a.atlassian.net"), null);
+  assert.equal(normalizeBaseUrl("https://user@a.atlassian.net"), null);
+  assert.equal(normalizeBaseUrl("https://a.atlassian.net?x=1"), null);
+  assert.equal(normalizeBaseUrl("https://a.atlassian.net/#f"), null);
+  assert.equal(normalizeBaseUrl("https://a.atlassian.net/?"), null);
+  assert.equal(normalizeBaseUrl("https://a.example.com/jira/"), "https://a.example.com/jira");
+});
