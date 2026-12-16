@@ -65,3 +65,13 @@ The four tickets were read back with `GET /rest/api/3/issue/{key}`.
 - `login` typed into a real terminal, without the dialog.
 - A 429 answer, a description over the size limit, a summary of 255 characters, a site in another display language.
 - The walkthrough of the skill text by an agent that has only the skill.
+
+## Addendum: after the fixes
+
+The two findings were fixed after this run, with other small fixes, in the commits that follow `3777bdf`.
+
+- **Finding 1, confirmed on the real site.** The fixed scripts were installed in the same scratch tree and one
+  read-only `plan` ran against the same project. It printed no `unparsed` warning and ended with
+  "nothing to publish". It wrote nothing.
+- **Finding 2 and the other fixes ran against the fake only.** No upload was made with the fixed scripts, so the
+  `text/markdown` type of an attachment and the longer upload timeout are not confirmed on a real site.
