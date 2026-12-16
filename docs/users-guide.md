@@ -2641,7 +2641,7 @@ the plan:
 | `attachment-too-large` | A context file is over 10 MB and is not uploaded. | Attach it by hand. |
 | `context-refused` | A context file is a symbolic link, is not a regular file, or lies outside the repository, so it is not uploaded. The message names the phase, the file and the reason. | Replace it with a regular file inside the repository, then publish again. |
 | `no-attachments` | The run was asked to upload nothing (`--no-attachments`). | Nothing. A later run without that flag attaches the files. |
-| `unparsed` | The script could not read part of a phase record. The message names the file and the line. | Fix the record with `hsdd-phase-plan`. After the fix, the next run publishes what it can now read. |
+| `unparsed` | The script could not read part of a phase record. The message names the file and the line. When the message ends with "phase not published", a section whose title has a digit could not be read as a phase, or a row of the summary table has no section that can be read. | Fix the record with `hsdd-phase-plan`. After the fix, the next run publishes what it can now read. |
 | `preflight-fields-unknown` | The script could not read which fields JIRA requires, so a create may still fail. | Nothing, unless a create fails. Then supply the field (below). |
 
 **When the project requires a field.** Some JIRA projects require a field
@@ -2696,7 +2696,8 @@ is written until you run `/hsdd-jira` for the first time.
 the [v0.18 specification](../spec/hsdd-spec-v0_18.md). This release was
 tested against a stand-in for JIRA, built from Atlassian's published
 description of its API, and in one run against a real JIRA Cloud project,
-which passed. The report of that run, in the HSDD repository, is
+which passed. That run used an earlier build of this release, before its
+last small fixes. The report of that run, in the HSDD repository, is
 `review/2026-12-15-v0_18-jira/live-probe.md`.
 
 ---
@@ -3708,8 +3709,10 @@ Cloud. When you first run it:
 - the first `apply` writes the sidecar, `hsdd/jira/tickets.json`.
 
 Commit `hsdd/jira/`. The release was tested against a stand-in for JIRA,
-and in one run against a real JIRA Cloud project, which passed. Its report
-is `review/2026-12-15-v0_18-jira/live-probe.md` in the HSDD repository.
+and in one run against a real JIRA Cloud project, which passed. That run
+used an earlier build of this release, before its last small fixes. Its
+report is `review/2026-12-15-v0_18-jira/live-probe.md` in the HSDD
+repository.
 [Publishing the phases to JIRA](#publishing-the-phases-to-jira) has the
 steps. The [v0.18 specification](../spec/hsdd-spec-v0_18.md) has the
 rules.

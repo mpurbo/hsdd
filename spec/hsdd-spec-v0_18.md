@@ -150,7 +150,10 @@ the dependencies not linked, or the phase not published. The fix belongs to
 `hsdd-phase-plan`, and the next run after the fix publishes what it can
 then read. A phase heading carries its id or its number, so a level-3
 section under `## Phase Plan` whose title holds no digit, such as
-`### Decisions`, is not a phase section and gives no warning.
+`### Decisions`, is not a phase section and gives no warning. A phase is
+reported as not published in two cases: a section whose title holds a
+digit but cannot be read as a phase, and a row of the summary table that
+has no readable section.
 
 ### 3.3 The Epic
 
@@ -765,22 +768,35 @@ became a rule of this document:
 One run against a real JIRA Cloud project happened on 2026-12-16, with the
 code at `3777bdf`, and it passed. Its report is
 `review/2026-12-15-v0_18-jira/live-probe.md`. It covered the login by the
-dialog, `plan`, `apply`, a second `apply` without a write, the tickets
-found by their label without the sidecar, edits, and the scenario of the
-live suite. It confirmed the direction of a Blocks link, the parent on
-create, the labels, the attachment upload, the description on create and
-on edit, the answers to a create and an edit, and the label search, which
-returned each new ticket within seconds. Its two findings, a false
-`unparsed` warning and the media type of an attachment, are fixed (§3.2,
-§3.6) and tested against the fake only.
+dialog on macOS, `plan`, `apply`, a second `apply` without a write, the
+tickets found by their label without the sidecar, edits, and the scenario
+of the live suite. It confirmed the direction of a Blocks link, the parent
+on create, the labels, the attachment upload, the description on create
+and on edit, the answers to a create and an edit, and the label search,
+which returned each new ticket within seconds. Its two findings are fixed.
+The fix of the false `unparsed` warning (§3.2) makes no JIRA call, and a
+later read-only `plan` on the same site printed no such warning. The media
+type of an attachment (§3.6) and the timeout of an upload (§4.9) are
+tested against the fake only.
 
-Not yet confirmed on a real site: an `apply` interrupted in the middle of
-its run, `login` typed into a real terminal, a 429 answer, a description
-over JIRA's size limit, a site in another display language, and the
-cleanup of the live suite: JIRA answered 403 to each delete, and the token
-of that run may lack the right to delete issues through the API. No test
-runs behind a real proxy. The owner decides whether this run is the
-acceptance before the release is merged (§10.3); until then, every
+Not yet confirmed on a real site:
+
+- an `apply` interrupted in the middle of its run;
+- `login` typed into a real terminal;
+- the token dialog on Linux, and the lack of one on Windows: the run was
+  on macOS;
+- a 429 answer;
+- a summary of 255 characters, and a description over JIRA's size limit;
+- that JIRA lists an issue's attachments in upload order: the run had one
+  file on each Story, and reconcile takes the last file on an issue as the
+  newest (§4.7);
+- a site in another display language;
+- the walkthrough of the skill text by an agent that has only the skill;
+- the cleanup of the live suite: JIRA answered 403 to each delete, and the
+  token of that run may lack the right to delete issues through the API.
+
+No test runs behind a real proxy. The owner decides whether this run is
+the acceptance before the release is merged (§10.3); until then, every
 decision of chapter 9 is `reasoned-only`.
 
 ---

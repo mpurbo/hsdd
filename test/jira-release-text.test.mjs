@@ -258,11 +258,17 @@ test("the evidence states the one live run, what it confirmed and what it has no
     "It confirmed the direction of a Blocks link",
     "the acceptance before the release is merged",
   ]) has(evidence, s);
-  const open = between(evidence, "Not yet confirmed on a real site:", "\n\n");
-  for (const s of ["interrupted", "a real terminal", "a 429 answer", "size limit", "display language", "the cleanup of the live suite"]) has(open, s);
+  has(evidence, "It covered the login by the dialog on macOS");
+  const open = between(evidence, "Not yet confirmed on a real site:", "\nNo test runs behind a real proxy.");
+  for (const s of [
+    "interrupted", "a real terminal", "a 429 answer", "size limit", "display language", "the cleanup of the live suite",
+    "upload order", "the token dialog on Linux", "Windows", "a summary of 255 characters", "an agent that has only the skill",
+  ]) has(open, s);
+  // The fix of the warning makes no JIRA call; only the fixes that do are tested against the fake alone.
+  has(evidence, "The media type of an attachment (§3.6) and the timeout of an upload (§4.9) are tested against the fake only.");
   assert.ok(existsSync(join(ROOT, LIVE_REPORT)), "the report exists");
   has(SPEC.slice(0, SPEC.indexOf("\n---\n")), "One run against a real JIRA Cloud project passed on 2026-12-16 (chapter 8).");
-  for (const s of ["one run against a real JIRA Cloud project, which passed", LIVE_REPORT]) {
+  for (const s of ["one run against a real JIRA Cloud project, which passed", LIVE_REPORT, "an earlier build of this release, before its last small fixes"]) {
     has(between(CHAPTER, "\n### Upgrading from 0.17.0\n", null), s);
     has(UPGRADE, s);
   }
@@ -278,11 +284,14 @@ test("the documents state the upload timeout, the media type, the sections witho
   has(cli, "a repeated page token, and a search that has not ended after 100 pages, are the error `http`");
   const published = specChapter(3, "What Is Published");
   has(published, "is not a phase section and gives no warning");
+  has(published, "a section whose title holds a digit but cannot be read as a phase, and a row of the summary table that has no readable section");
   has(published, "`text/markdown; charset=utf-8`");
   has(published, "changed while `apply` ran");
   const stops = between(CHAPTER, "\n### When the script stops\n", "\n### Behind a proxy\n");
   has(stops.split("\n").find((l) => l.startsWith("| `unreachable` |")) ?? "", "300 seconds for an upload");
   has(stops.split("\n").find((l) => l.startsWith("| `apply-failed` |")) ?? "", "a context file changed while `apply` ran");
+  const unparsed = stops.split("\n").find((l) => l.startsWith("| `unparsed` |")) ?? "";
+  for (const s of ["a section whose title has a digit could not be read as a phase", "a row of the summary table has no section that can be read"]) has(unparsed, s);
   const skill = read("skills/hsdd-jira/SKILL.md");
   has(skill.split("\n").find((l) => l.startsWith("| `unreachable` |")) ?? "", "300 for an upload");
 });
