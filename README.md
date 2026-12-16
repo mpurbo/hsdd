@@ -111,7 +111,7 @@ HSDD ships as agent skills, installable with the [`skills`](https://github.com/v
 CLI (works with Claude Code, Cursor, Codex, and 70+ agents):
 
 ```bash
-# All thirteen HSDD skills (replace with your repo path)
+# All fourteen HSDD skills (replace with your repo path)
 npx skills add mpurbo/hsdd
 
 # Or a single skill
@@ -147,6 +147,7 @@ The skills write their documents to be reviewed by an engineer who has not read 
 | `hsdd-summary` | Render offline HTML reading aids: the plan page (root to phase cards, for a reviewer, a stakeholder or an implementer) and the checkpoint page (the newest progress report and execution plan, for the lead running the sync, each lane's executor, and stakeholders). |
 | `hsdd-auto` | Run HSDD's planning chain unattended: compute the next step, dispatch one fresh subagent per skill invocation, answer or stop on each ask point per the owner's stop policy, gate and commit each step, and record every decision for one review sitting. |
 | `hsdd-seal` | Seal a released tree whose artifacts went stale, by script and with no model in the loop: a plan with a default class per phase, the owner's edit of that class, then retroactive verification docs by delegated sign-off, `Status: dropped` on unbuilt phases, pruned catch-up OpenSpec directories, closed intake records and the campaign document sealed into the archive. |
+| `hsdd-jira` | Publish the open phases of the tree to JIRA Cloud by script: one Epic, one Story per phase, a Blocks link for each dependency, and the phase's context file as an attachment when it exists. `plan` shows the writes first; `apply` computes them again, so it runs right after the plan, writes only after your yes, and creates nothing twice when it runs again. The skill helps only to set up the connection. |
 
 ## How it works
 
@@ -179,6 +180,7 @@ not complete, phases complete.
 hsdd-auto (unattended) -> runs the chain above, records every decision
 hsdd-seal (after release) -> closes the ledger of a stale tree by script
 hsdd-intake sweep (after launch) -> attributes shipped commits, one row each
+hsdd-jira (any time after phase planning) -> publishes the open phases as tickets, by script
 ```
 
 Under the `openspec` method only, run `openspec init` once, at the repo root (the directory that holds `hsdd/`,
@@ -281,6 +283,9 @@ do. Every write is a dry run until `--write`. See the
 - [v0.17 specification](spec/hsdd-spec-v0_17.md): the delta for a new
   project that starts its tree when a little code is already merged; read it
   with v0.10 to v0.15.
+- [v0.18 specification](spec/hsdd-spec-v0_18.md): the delta that adds
+  `hsdd-jira`, which publishes the open phases to JIRA Cloud by script;
+  read it with v0.10 to v0.17.
 - [User's guide](docs/users-guide.md): three worked examples (single-level,
   multi-level and brownfield), then running the project week to week,
   unattended runs, and what to do when a project drifts outside the method.

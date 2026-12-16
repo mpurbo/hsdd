@@ -7,6 +7,81 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-15
+
+A fourteenth skill, `hsdd-jira`, publishes the open phases of a spec tree
+to JIRA Cloud by script: one Epic, one Story per phase, a Blocks link for
+each dependency, and the phase's context file as an attachment when the
+file exists. You see the writes in a dry run before anything is written,
+and a second run creates nothing twice. `apply` computes the plan again and
+does not compare it with the plan you saw, so run it right after its plan.
+The skill only runs the script, and it helps with one thing: the JIRA
+connection on the first run. No existing skill or script changes, and
+`hsdd-auto` is unchanged.
+
+One run against a real JIRA Cloud project passed on 2026-12-16, with the
+code at `3777bdf`. Its report, `review/2026-12-15-v0_18-jira/live-probe.md`,
+says what it confirmed and what it did not cover. The tests run against an
+in-process fake of JIRA written from Atlassian's published OpenAPI file.
+
+Specification: `spec/hsdd-spec-v0_18.md`. Design record:
+`docs/superpowers/specs/2026-12-15-hsdd-jira-design.md`.
+
+### Upgrading from 0.17.0
+
+Reinstall the fourteen skills. No existing artifact is rewritten, and a
+project that never runs `hsdd-jira` sees no change. The first run copies the
+skill's scripts to `hsdd/scripts/jira/`. `login` writes the site and the
+project to `hsdd/jira/config.json`, and the first `apply` writes the sidecar
+`hsdd/jira/tickets.json`; commit both. The token is stored outside the
+repository, in the credentials file: `~/.config/hsdd/jira-credentials.json`
+on macOS and Linux, under the user profile on Windows, or under
+`XDG_CONFIG_HOME` when that variable is set. On macOS and Linux the file has
+mode 600; on Windows it relies on the protection of the user profile. When
+no home directory can be found, the script stops with `credentials-path` and
+writes nothing.
+
+### Added
+
+- **`hsdd-jira`**, the fourteenth skill, and its command `/hsdd-jira`. The
+  skill maps the request to flags, runs `plan`, shows the plan as printed,
+  and runs `apply` with the same flags only after the operator said yes in
+  the same session. On exit code 3 it asks for the missing values and runs
+  the login. After any other stop or error it shows the message and waits,
+  and it runs no command again on its own. It never asks for the token,
+  never edits the sidecar, and never changes a spec to make a run pass.
+- **`jira.mjs login`** stores the connection. The token comes from a native
+  dialog (`--dialog`, the route an agent uses), a hidden prompt on a
+  terminal, or `JIRA_API_TOKEN`, and never from a flag. The token is
+  checked against JIRA before anything is written, and it goes only to the
+  host it was stored for.
+- **`jira.mjs plan`** is the dry run: the Epic, the Epics whose description
+  is rewritten, the Stories to create and to edit, the links, the
+  attachments with their sizes, and the phases skipped and why. It reads
+  JIRA and writes nothing.
+- **`jira.mjs apply`** creates the Epic, the Stories in dependency order,
+  the Blocks links and the attachments, then edits what changed, and saves
+  the sidecar after every call. A rerun after a crash resumes: a pending
+  entry, the label `hsdd-{root id}` and the summary `{phase-id}: {name}`
+  find what an earlier run created, and the run stops with
+  `create-unconfirmed` rather than create a ticket twice.
+- **One Epic per run.** With no flag, the current Epic; `--epic new` with a
+  `--title` starts a later campaign in its own Epic; `--epic KEY` puts the
+  run's Stories under an existing Epic, and that run does not edit it;
+  `--only` restricts the run to some phases or nodes. `--title` names a new
+  Epic only, and it is a usage error when the run would use an existing
+  Epic. The script never edits an Epic that it did not create.
+- **Only open phases get a Story.** A done phase, a dropped phase, a phase
+  of a retired node and a retro phase get none, and the plan says why.
+- **Only a regular file inside the repository is attached.** A context
+  file that is a symbolic link, is not a regular file, or lies outside the
+  repository is not uploaded, and the run warns with `context-refused`.
+- **Tests**: the pure modules with data, the CLI against the fake, the
+  skill's text, the vendored copies of `md.mjs` and `extract-plan.mjs`, and
+  a live suite that is skipped unless `HSDD_TEST_JIRA_PROJECT` is set.
+- **The user's guide** has the chapter "Publishing the phases to JIRA". The
+  README and the interactive guide's skill map list the skill.
+
 ## [0.17.0] - 2026-12-14
 
 A new project can start its tree when a little code is already merged. The

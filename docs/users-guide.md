@@ -18,12 +18,13 @@ a real repository.
 | are starting a new project that already has a little code | [Starting a tree when some code already exists](#starting-a-tree-when-some-code-already-exists) |
 | lead the project once implementation starts | [Running the project](#running-the-project) |
 | want the planning chain to run without you | [Unattended runs](#unattended-runs) |
+| want the phases as tickets in JIRA | [Publishing the phases to JIRA](#publishing-the-phases-to-jira) |
 | have a project that drifted outside the method | [Outside the loop](#outside-the-loop) |
 | are upgrading a project to a newer release | [Upgrading](#upgrading) |
 
 ## Before you start
 
-Install the thirteen skills (see the [README](../README.md)). They are all
+Install the fourteen skills (see the [README](../README.md)). They are all
 you need. A new project builds each phase with the vanilla method, which
 needs only a coding agent that can read and edit files, run commands and
 use git. OpenSpec and superpowers are two other coding methods that you can
@@ -212,11 +213,13 @@ hsdd/scripts/gen-registry.mjs              registry generator (copied from hsdd-
 hsdd/scripts/seams/                        seam extractor (copied from hsdd-adopt; adopted trees only)
 hsdd/scripts/summary/                      hsdd-summary's scripts (copied verbatim)
 hsdd/scripts/auto/                         hsdd-auto's scripts (copied by its first setup step; unattended runs only)
+hsdd/scripts/jira/                         hsdd-jira's scripts (copied verbatim by the skill)
 hsdd/templates/verification.md             verification-doc template, copied from hsdd-config
 hsdd/management/                           management layer (progress reports, execution plans, milestones, intake records, atlas), written only by hsdd-checkpoint, hsdd-milestone and hsdd-intake (intake records)
 hsdd/management/archive/                   sealed milestone documents (closed campaigns)
 hsdd/summary/                              optional reading aids (hsdd-summary): summary.html, checkpoint.html
 hsdd/auto/, hsdd/judgement/                an unattended run's records and its decision ledger (hsdd-auto)
+hsdd/jira/                                 the JIRA site and project key (config.json) and the sidecar (tickets.json) of hsdd-jira
 openspec/                                  config.yaml + one change per phase (OpenSpec method)
 hsdd-context/{phase-id}.md                 generic phase context, written by /hsdd-phase before each phase
 hsdd-context/vanilla/{phase-id}.md         the same context with the Procedure and the Rules, for one coding session (vanilla method)
@@ -2156,6 +2159,549 @@ added. For the strongest memory isolation, start the session with
 
 ---
 
+## Publishing the phases to JIRA
+
+If your team tracks its work in JIRA, `hsdd-jira` writes the tickets for
+you. It reads the phase plans of your tree and publishes each open phase to
+JIRA Cloud as one Story. The Stories of one run go under one Epic. When a
+phase depends on another phase, the two Stories are joined by a Blocks
+link. When the phase's context file exists, it is attached to the Story.
+In this chapter, a ticket is an Epic or a Story in JIRA.
+
+A script does all of this, and no model reads or writes the tickets. The
+skill only runs the script, shows you what it printed, and asks you before
+anything is written. It does one more thing, on the first run: it helps
+you set up the connection to JIRA.
+
+Run it at any time after phase planning, and again whenever the phase
+plan changes. Each run first shows you what it would write, and nothing is
+written in JIRA until you say yes. Running it again never creates a second
+Story for the same phase.
+
+Nothing is ever read back from JIRA into the tree. Closing a Story does
+not make its phase done, and a done phase does not close its Story. A
+phase is done when its verification doc is signed, as before.
+
+### How it works
+
+**The Epic.** One run uses one Epic. On the first run the script creates
+it and names it after your root node, for example "Shop". Later runs put
+new Stories under the same Epic, which is called the current Epic. To
+start another Epic, see [A second Epic](#a-second-epic). The Epic's
+description lists its Stories and is updated when that list changes.
+
+**The Story.** Each open phase gets one Story. Its summary is the phase id
+and the phase name, for example `shop.api.2: Order endpoints`. Its
+description is written from the phase record: the Scope, the
+Verification, the Gate, the review tier and the size, the phases it
+depends on, the contracts it consumes and produces, the ADRs that govern
+it, the open question it waits on, the spec file it comes from, and the
+context file. Every Story and every Epic that the script creates carries
+the labels `hsdd` and `hsdd-{root id}`, for example `hsdd-shop`.
+
+**Which phases get no Story.** A phase gets a Story only when it is open.
+These phases get none, and the plan lists each of them with the reason:
+
+| The phase | Why it gets no Story |
+|-----------|----------------------|
+| is done: its verification doc is signed | The work is finished. |
+| is dropped: its record says `- **Status:** dropped` | The phase will not be built. |
+| belongs to a retired node | The node is no longer part of the system. |
+| is a retro phase: its name ends with `(retro)` | It records code that already exists. Its only remaining step is one test run and a sign-off, which is not a ticket. |
+
+If one of these phases already has a Story, for example from a time when
+it was open, the script leaves the Story alone and warns you with
+`closed-phase-ticket`, so that you can close the Story in JIRA.
+
+A phase that is not planned yet has no record under `## Phase Plan`, so
+the script does not see it.
+
+**The links.** When phase B depends on phase A, the Story of A blocks the
+Story of B. A dependency on a retro phase gets no link, because nothing
+blocks the work. The script never deletes a link. A run against a real
+JIRA site has confirmed this direction.
+
+**The attachment.** A phase's context file is the file that `hsdd-config`
+writes when the phase starts. It holds everything the coding session
+needs: `hsdd-context/vanilla/{phase-id}.md` under the vanilla method,
+`hsdd-context/superpowers/{phase-id}.md` under superpowers, and otherwise
+the generic `hsdd-context/{phase-id}.md`, which is the one OpenSpec uses.
+When the file exists, it is attached to the Story under a name such as
+`shop.api.1.96dabf69.md`. The eight letters and digits after the phase id
+change when the content of the file changes. At the first publish, most
+phases have no context file yet, because `hsdd-config` writes it only when
+the phase starts. The Story then
+says that the context is not attached yet. Publish again after the phase
+has started, and the file is attached. A file larger than 10 MB is not
+uploaded: you get a warning, and you can attach it by hand. Only a regular
+file inside your repository is attached. A context file that is a symbolic
+link, or that lies outside the repository, is not uploaded, and you get
+the warning `context-refused`.
+
+**The sidecar.** The script records which Story belongs to which phase,
+and which Epics it uses, in a file of your repository,
+`hsdd/jira/tickets.json`, which we call the sidecar. `apply` saves it after
+every call to JIRA, so that an interrupted run continues where it stopped.
+Commit the sidecar, together with `hsdd/jira/config.json`, which holds the
+address of your JIRA site and the project key. Do not edit the sidecar by
+hand, except in two cases: when a stop tells you what to change in it, and
+when you move a Story to another Epic (see [A second
+Epic](#a-second-epic)). If the sidecar is lost, the next run finds the
+tickets again by their label and their summary, and writes it again.
+
+Finding the tickets by their label has a limit: JIRA's search can lag
+behind a create. So after an `apply`, wait a minute before you run the
+script from another clone that does not have the new sidecar yet. A run in that minute may not find
+the new tickets and can create second ones. The next run then finds both
+and stops with `duplicate-tickets`.
+
+**Plan and apply.** Every publish has two steps. `plan` is the dry run: it
+reads your tree and JIRA, and prints what it would create, edit, link and
+attach. It writes nothing. `apply` takes the same flags, computes the plan
+again, and does what it says. `apply` does not compare its plan with the
+plan that you saw. If the tree, the sidecar or JIRA changed between the two
+commands, `apply` does what the new plan says, and its output lists every
+write. So run `apply` right after its `plan`, with the same flags. After a
+pull, a branch switch or an edit of a spec, run `plan` again first. The
+skill shows you the plan exactly as the script printed it, and runs
+`apply` only after you say yes.
+
+**The example.** The examples below use a small tree whose root is
+`shop`, with two leaf-parents. `shop.api` has the phases `shop.api.1` to
+`shop.api.4`: `shop.api.3` is dropped, and `shop.api.4` is done.
+`shop.web` has `shop.web.1`, a retro phase, and `shop.web.2`, which
+depends on `shop.api.2`. The JIRA project is `SHOP`. The outputs are the
+script's own, from a run against the stand-in for JIRA that the tests of
+HSDD use.
+
+### The first publish
+
+You need Node 20 or later. Ask your agent:
+
+```text
+/hsdd-jira publish the open phases to JIRA.
+```
+
+The skill copies its scripts to `hsdd/scripts/jira/` and runs the plan.
+The first time, the connection to JIRA is not set up, so the script stops
+with exit code 3 and says what is missing:
+
+```text
+error[not-configured]: missing: baseUrl, project, email, token
+  baseUrl: the JIRA site address, such as https://yourcompany.atlassian.net
+  project: the project key, the part of a ticket key before the dash
+  email: the email address of your Atlassian account
+  token: an API token, created in your Atlassian account settings; never pass it as a flag
+```
+
+The skill asks you for the first three values:
+
+- **The site address**, up to and including `.atlassian.net`, for example
+  `https://yourcompany.atlassian.net`.
+- **The project key**, the letters before the dash of a ticket key: `SHOP` for
+  `SHOP-123`.
+- **Your email address**, the one of your Atlassian account.
+
+**The token.** The fourth value is an API token, a password that a script
+uses instead of yours. Create one at
+`https://id.atlassian.com/manage-profile/security/api-tokens`. Never paste
+the token into the chat. The skill never asks for it. Instead, it runs the
+login with the three values:
+
+```text
+node hsdd/scripts/jira/jira.mjs login --dialog --base-url https://yourcompany.atlassian.net --project SHOP --email dewi@example.com
+```
+
+On macOS, a small window opens on your desktop with the text "Paste the
+JIRA API token. It is stored in your home directory, mode 600." On Linux,
+the window shows only a field for the token, without that text. Paste the
+token there and choose OK. The token goes from that window to the script. It
+never passes through the chat or the command line.
+
+The script checks the token with JIRA before it writes anything. If JIRA
+rejects it, nothing is written. If JIRA accepts it, the script prints your
+name and writes two files, in this order:
+
+- The credentials file, `~/.config/hsdd/jira-credentials.json`, with the
+  site address, your email and the token. It is outside the repository and
+  is never committed. The token in it is sent only to the site it was
+  stored for.
+- `hsdd/jira/config.json` in your repository, with the site address and
+  the project key. Commit it.
+
+If the credentials file cannot be written, the script stops before it
+writes `hsdd/jira/config.json`, so that file stays as it was. The site
+address is stored with its host in lower case, so
+`https://YourCompany.atlassian.net` and `https://yourcompany.atlassian.net`
+are the same site.
+
+If no window can open, for example on Windows or on a Linux machine
+without a display, run the login yourself in your own terminal, from the
+root of the repository that holds `hsdd/`. It asks for each value it does
+not know yet, and for the token without showing what you type:
+
+```bash
+node hsdd/scripts/jira/jira.mjs login
+```
+
+Then tell the agent that you are done. If you end a prompt with Ctrl-C or
+Ctrl-D, the login stops and writes nothing. If you pasted a token into the
+chat by mistake, revoke it on the same Atlassian page and create a new
+one.
+
+**The token is asked for every time.** `login` always asks for the token,
+also when the credentials file already holds a token for the same site.
+The credentials file holds one token. When a second repository publishes
+to the same site, run `login` in that repository with its project key. The
+script takes the site address and your email from the credentials file,
+and asks for the token again. Type the same token, or create a second
+token; the credentials file then holds the token that you typed last, and
+both repositories use it.
+
+**A second person on the same repository.** When `hsdd/jira/config.json`
+is already committed, the login of a colleague asks only for the email and
+the token, because the site address and the project key come from that
+file. The token goes to the site that `hsdd/jira/config.json` names, so
+read that site in the file before you type the token. Pull the latest
+sidecar before you publish. Do not publish at the same time as a
+colleague: two runs at once can each create tickets, and the next run then
+stops with `duplicate-tickets`.
+
+**Where the credentials file is.** The file is in the `.config/hsdd`
+directory of your home directory: `~/.config/hsdd/jira-credentials.json`
+on macOS and Linux, and under your user profile on Windows, for example
+`C:\Users\dewi\.config\hsdd\jira-credentials.json`. If you set the
+variable `XDG_CONFIG_HOME`, the file is in the `hsdd` directory under it
+instead. If the script cannot find your home directory, or
+`XDG_CONFIG_HOME` is not a full path, it stops with `credentials-path` and
+writes nothing. On macOS and Linux, the file has mode 600, so that only
+your user can read it. On Windows, the file relies on the protection of
+your user profile.
+
+**The plan.** The skill runs the plan again and shows it to you. For the
+example tree it reads:
+
+```text
+site: https://yourcompany.atlassian.net project SHOP (Dewi Lestari)
+
+Epic: new "Shop"
+
+Stories to create:
+  shop.api.1: Order types and store
+  shop.api.2: Order endpoints
+  shop.web.2: Checkout page
+
+Links:
+  shop.api.1 blocks shop.api.2
+  shop.api.2 blocks shop.web.2
+
+Skipped:
+  shop.api.3: dropped
+  shop.api.4: done
+  shop.web.1: a retro phase, which gets no ticket
+
+nothing was written; run apply with the same flags
+```
+
+The first line names the site, the project and your account. The Epic is
+new and takes the root's name. Three open phases get a Story, and two
+links join them. No phase has started yet, so nothing is attached. The
+last part lists the phases that get no Story, with the reason. When the
+script has a warning for you, the warning comes before the plan, on a line
+that starts with `warning[`.
+
+**Apply.** If the plan is what you expect, say yes. The skill runs `apply`
+with the same flags and shows what it did:
+
+```text
+Epic: SHOP-1 (created)
+
+Done:
+  shop.api.1: SHOP-2 (created)
+  shop.api.2: SHOP-3 (created, blocked by shop.api.1)
+  shop.web.2: SHOP-4 (created, blocked by shop.api.2)
+
+sidecar: hsdd/jira/tickets.json
+```
+
+The first line names the Epic, and `(created)` says that this run created
+it. Commit `hsdd/jira/`. Under the standalone-spec-repo profile, `hsdd/` is
+a submodule: commit inside it, as for any other HSDD file, then update the
+pointer in the implementation repository.
+
+### Publishing again after the phase plan changed
+
+Publish again whenever the phase plan changes, and whenever a phase has
+started and `hsdd-config` has written its context file. Use the same
+prompt. The script compares the tree with the sidecar and with JIRA, and
+its plan shows only the difference.
+
+In this example, phase `shop.api.1` has started, so its context file
+exists, and `hsdd-phase-plan` has added the phase `shop.api.5` to the node.
+The plan reads:
+
+```text
+site: https://yourcompany.atlassian.net project SHOP (Dewi Lestari)
+
+Epic: SHOP-1 "Shop" (existing)
+
+Epics to edit:
+  SHOP-1 "Shop": the description is rewritten
+
+Stories to create:
+  shop.api.5: Order cancellation
+
+Stories to edit:
+  SHOP-2 shop.api.1: Order types and store
+
+Links:
+  shop.api.2 blocks shop.api.5
+
+Attachments:
+  shop.api.1: shop.api.1.96dabf69.md (72 bytes)
+
+Skipped:
+  shop.api.3: dropped
+  shop.api.4: done
+  shop.web.1: a retro phase, which gets no ticket
+
+nothing was written; run apply with the same flags
+```
+
+The new phase goes under the current Epic, `SHOP-1`, whose description is
+rewritten because its list of Stories changed. Every Epic whose description
+the run rewrites is listed under `Epics to edit`. The Story of `shop.api.1`
+is edited because its description now names the attached file. After your
+yes, `apply` shows:
+
+```text
+Epic: SHOP-1
+
+Done:
+  shop.api.5: SHOP-5 (created, blocked by shop.api.2)
+  shop.api.1: SHOP-2 (attached shop.api.1.96dabf69.md, edited)
+
+Epics edited:
+  SHOP-1: the description is rewritten
+
+sidecar: hsdd/jira/tickets.json
+```
+
+A few things to know when you publish again:
+
+- **The summary and the description belong to the script.** If you
+  change a summary in JIRA, the next run writes the script's summary
+  again. A description that
+  you change is replaced the next time the script edits that Story, for
+  example after the phase's text changed. Write your notes as comments in
+  JIRA; the script never touches comments.
+- **A context file that changed** is attached again under its new name,
+  and the description names the new file. The old attachment stays.
+- **When a phase is done or dropped**, the script leaves its Story alone
+  and warns you with `closed-phase-ticket`, so that you close the Story in
+  JIRA.
+- **When nothing changed**, the plan ends with `nothing to publish`, and
+  `apply` writes nothing.
+
+### A second Epic
+
+One run uses one Epic, and new Stories go under the current Epic. When a
+later campaign starts, you may want its phases in an Epic of their own. In
+this example, the next campaign has added the phase `shop.web.3`, an order
+history page. Say in your prompt that you want a new Epic:
+
+```text
+/hsdd-jira publish the new phases in a new Epic called "Order history".
+```
+
+The skill runs the plan with two flags:
+
+```text
+node hsdd/scripts/jira/jira.mjs plan --epic new --title "Order history"
+```
+
+```text
+site: https://yourcompany.atlassian.net project SHOP (Dewi Lestari)
+
+Epic: new "Order history"
+
+Stories to create:
+  shop.web.3: Order history page
+
+Links:
+  shop.web.2 blocks shop.web.3
+
+Skipped:
+  shop.api.3: dropped
+  shop.api.4: done
+  shop.web.1: a retro phase, which gets no ticket
+
+nothing was written; run apply with the same flags
+```
+
+After `apply`, "Order history" is the current Epic, and later runs without
+a flag put new Stories there. A Story that already exists stays in its
+Epic: the script never moves a published phase to another Epic. To move a
+Story, move it in JIRA, then change the `epic` of its phase in the sidecar
+by hand.
+
+Each new Epic needs its own title. When a run asks for a new Epic with the
+title of an Epic that the script already created, it uses that Epic
+instead of creating a second one, and the plan says so. This is what makes
+a second run of an interrupted `apply --epic new` safe.
+
+`--title` names a new Epic, and nothing else. The script removes the spaces
+at the start and at the end of the title, and a title that is then empty is
+a usage error. `--title` without `--epic new` is a usage error when a
+current Epic exists, because the run would then use the current Epic and
+ignore the title. With `--epic` and the key of an existing Epic, it is a
+usage error too, because that Epic already exists.
+
+There are three other ways to choose the Epic and the phases. Say what
+you want in your prompt, and the skill passes the flag:
+
+- **An Epic that already exists**, created by someone else:
+  `--epic SHOP-42`. The new Stories go under it, and it becomes the
+  current Epic. A run with `--epic SHOP-42` does not change that Epic, and
+  the script never changes an Epic that it did not create.
+- **Some phases only**: `--only shop.api` publishes only the phases of
+  that node and of the nodes under it. A list of phase ids works too,
+  separated by commas.
+- **Two Epics on the first publish**: two runs, each with its own plan and
+  its own yes from you.
+
+  ```text
+  node hsdd/scripts/jira/jira.mjs plan --epic new --title "Order API" --only shop.api
+  node hsdd/scripts/jira/jira.mjs plan --epic new
+  ```
+
+  The second run needs `--epic new`. Without it, the remaining phases
+  would go under "Order API", which is then the current Epic. The second
+  Epic takes the root's name.
+
+### When the script stops
+
+A stop means that the script found something only a person can decide.
+An error means that something failed, for example a call to JIRA or the
+writing of a file. In both cases the script prints a line that starts with
+`error[` and a code. Its exit code is one of these:
+
+- **1**: an error or a stop.
+- **2**: a usage error: the command line was not right.
+- **3**: the connection to JIRA is not configured yet (`not-configured`).
+
+A stop writes nothing. The skill shows you the message as printed and
+waits. It does not fix the cause, and it runs no command again on its own.
+Read the message, fix the cause, then ask for the publish again. For
+example:
+
+```text
+error[ticket-missing]: shop.api.5: its ticket SHOP-5 is no longer in JIRA. Restore the ticket in JIRA, or remove its entry from hsdd/jira/tickets.json.
+```
+
+When a call to JIRA fails in the middle of `apply`, the script stops at
+that call. The sidecar holds every ticket created until then, so the next
+`apply` continues from there.
+
+| Code | What it means | What you do |
+|------|---------------|-------------|
+| `not-configured` | The connection is not set up (exit code 3). | Follow [The first publish](#the-first-publish). The skill helps you. |
+| `credentials-rejected` | JIRA does not accept the token, for example because it expired or was revoked. When the message names `JIRA_API_TOKEN`, the token came from that variable, and a new login does not replace it. | Create a new token. Then ask the agent to set up the JIRA connection again, or run `node hsdd/scripts/jira/jira.mjs login` in your own terminal, from the root of the repository. If the message names `JIRA_API_TOKEN`, set it to the new token in your own terminal before you start the agent, never through the chat, or unset it. |
+| `credentials-host-mismatch` | The stored token belongs to another JIRA site than the one in `hsdd/jira/config.json`, or the credentials file names no site. | Run `node hsdd/scripts/jira/jira.mjs login` in your own terminal, from the root of the repository. It logs you in to the site of `hsdd/jira/config.json`. The credentials file holds the token of one site only, so this replaces the token of the other site. |
+| `credentials-path` | The script found no place for the credentials file: it cannot find your home directory, or `XDG_CONFIG_HOME` is not a full path. Nothing was written. | Set `HOME`, or `XDG_CONFIG_HOME`, to the full path of a directory, in your own terminal or in the shell that you start the agent from. Then ask for the run again. |
+| `missing-value` | The login did not get the site address, the project key or your email. The message names the one that is missing. | Give the value to the agent, or run `node hsdd/scripts/jira/jira.mjs login` in your own terminal, from the root of the repository. It asks for the value. |
+| `token` | The login got no token: the window was closed or left empty, no window could open, you closed the terminal prompt without typing a token, or the login could neither open a window nor ask you in a terminal. | Run `node hsdd/scripts/jira/jira.mjs login` in your own terminal, from the root of the repository. |
+| `config-invalid` | `hsdd/jira/config.json` is not valid JSON, has a key that the script does not know, or has a value of the wrong type, such as a number where a name belongs. `project` must be a JIRA project key: letters, digits and underscore, starting with a letter. `contextDir` must be a relative path inside the repository, without `..`. | Correct the file. |
+| `base-url-invalid` | The site address is not allowed. It must start with `https://`, and it must not hold a user name, a password, a query or a fragment. An address that starts with `http://` is accepted only for a loopback address, such as `localhost`, which is your own machine. | Use the `https` address of your site, up to and including `.atlassian.net`. |
+| `unreachable` | The script could not reach JIRA at the host it names, or JIRA did not answer within 60 seconds, or within 300 seconds for an upload. The message names the error code when there is one. | Check the network. Behind a proxy, see [Behind a proxy](#behind-a-proxy). |
+| `forbidden` | JIRA refused a call because your account lacks a permission in the project. The message carries JIRA's own text, which may or may not name the permission. | Ask your JIRA administrator for the permission. |
+| `http` | JIRA answered a call with an error that has no code of its own, with a redirect, or with a page that the script cannot read. The message gives JIRA's status number and JIRA's own text. | A number of 500 or more is a problem on JIRA's side: ask for the run again later. A number from 400 to 499 means that the request was wrong, and the text says what to correct. A number from 300 to 399 is a redirect, which the script does not follow: check the site address in `hsdd/jira/config.json`. |
+| `no-tree` | There is no `hsdd/spec/` where the script runs. | Run it from the root of the repository that holds `hsdd/`. |
+| `sidecar-invalid` | `hsdd/jira/tickets.json` cannot be read, is not valid JSON, has a `version` that the script does not know, or has a part of the wrong type. The message says which. | Restore the file from git, or repair it by hand. A version that the script does not know was written by another release of `hsdd-jira`: use that release. |
+| `sidecar-site-mismatch` | The sidecar was written for another site or project than the one configured. | Use the site and project of the sidecar, or restore the right sidecar. |
+| `preflight` | Your account cannot see the project, the project has no issue type or link type with the configured name, or JIRA requires a field that the script does not fill. | Check the project key, set the name, or supply the field in `hsdd/jira/config.json` (below). |
+| `epic-invalid` | The key given with `--epic` does not exist or is not an Epic. | Give the key of an existing Epic. |
+| `ticket-missing` | A ticket that the sidecar names is no longer in JIRA. | Restore the ticket in JIRA, or remove its entry from the sidecar. The script never creates it again on its own. |
+| `duplicate-tickets` | Two or more Stories claim the same phase. | Keep one. Remove the label `hsdd-{root id}` from every other Story of that phase, from a closed Story too, because the script finds a closed Story by its label. Then make the sidecar name the one that stays. |
+| `create-unconfirmed` | An earlier run stopped while it created a ticket, and JIRA does not show that ticket yet. | Look in JIRA. If the ticket is there, ask for the run again in a minute. If it is not, remove the `pending` entry from the sidecar. |
+| `apply-failed` | A call to JIRA failed during `apply`, or a context file changed while `apply` ran, so it was not uploaded. | Read the call that the message names, fix the cause, and ask for the publish again. It starts with a new plan. |
+| `write-failed` | The script could not write a file: `hsdd/jira/config.json`, the credentials file or the sidecar. The message names the file and the reason. | Fix the permission of the file or of its directory, then ask for the run again. |
+| `usage` | The command was not right (exit code 2): for example a flag that the command does not take, an id after `--only` that is neither a phase nor a node, a project key that is not a JIRA project key, an empty `--title`, or a `--title` that the run cannot use (see [A second Epic](#a-second-epic)). A project key typed at the prompt of `login` gives this code with exit code 1. | Ask again, with the id, the key or the title corrected as the message says. |
+| `internal` | A fault in the script itself. | Report the message to the maintainers of HSDD. |
+
+A warning never stops a run. It starts with `warning[` and comes before
+the plan:
+
+| Code | What it means | What you do |
+|------|---------------|-------------|
+| `adopted` | The script found a ticket that the sidecar did not know, and recorded it for its phase. | Check that it is the right ticket. |
+| `orphan-ticket` | A ticket or another issue in JIRA carries the label `hsdd-{root id}` but matches no phase of the tree, or its phase was removed from the tree. | Close or relabel it in JIRA if it is not needed. The script leaves it alone. |
+| `closed-phase-ticket` | A phase that gets no Story already has one: the phase is done, dropped or a retro phase, or its node is retired. | Close the Story in JIRA, if it is still open. |
+| `link-stale` | JIRA shows a Blocks link between two of the script's tickets that the tree does not have. | Remove it in JIRA if it is wrong. The script never deletes a link. |
+| `attachment-too-large` | A context file is over 10 MB and is not uploaded. | Attach it by hand. |
+| `context-refused` | A context file is a symbolic link, is not a regular file, or lies outside the repository, so it is not uploaded. The message names the phase, the file and the reason. | Replace it with a regular file inside the repository, then publish again. |
+| `no-attachments` | The run was asked to upload nothing (`--no-attachments`). | Nothing. A later run without that flag attaches the files. |
+| `unparsed` | The script could not read part of a phase record. The message names the file and the line. When the message ends with "phase not published", a section whose title has a digit could not be read as a phase, or a row of the summary table has no section that can be read. | Fix the record with `hsdd-phase-plan`. After the fix, the next run publishes what it can now read. |
+| `preflight-fields-unknown` | The script could not read which fields JIRA requires, so a create may still fail. | Nothing, unless a create fails. Then supply the field (below). |
+
+**When the project requires a field.** Some JIRA projects require a field
+that the script does not fill, such as a component or a team. The
+`preflight` stop names each such field with its id. Add it to
+`hsdd/jira/config.json` under `extraFields`, for the Epic, the Story or
+both. Each value is sent as it is written, with one exception. A value
+that is exactly `"{summary}"` becomes the summary of the ticket.
+`{summary}` inside a longer text is sent as written. The field ids below
+are examples: use the ids that the stop names.
+
+```json
+{
+  "baseUrl": "https://yourcompany.atlassian.net",
+  "project": "SHOP",
+  "extraFields": {
+    "epic": { "customfield_10011": "{summary}" },
+    "story": { "components": [{ "name": "Backend" }] }
+  }
+}
+```
+
+The same file also takes `epicType`, `storyType` and `linkType` when your
+project names its issue types or its link type differently, `labels` for
+labels of your own, and `contextDir` when the context files are not under
+`hsdd-context/`.
+
+### Behind a proxy
+
+If your network reaches the internet only through a proxy, the script may
+stop with `unreachable` even though your browser opens JIRA. The script
+uses Node's built-in `fetch`, which may ignore the proxy settings of your
+shell, such as `HTTPS_PROXY`. On a Node version that supports it, also set
+`NODE_USE_ENV_PROXY=1`, so that Node uses those settings:
+
+```bash
+export HTTPS_PROXY=http://proxy.example.com:8080
+export NODE_USE_ENV_PROXY=1
+```
+
+Set both where the agent runs its commands, for example in the shell that
+you start the agent from, and in your own terminal for the login. The
+tests of HSDD do not check which Node versions support the setting. If
+the script still stops with `unreachable`, look up `NODE_USE_ENV_PROXY`
+in the documentation of your Node version.
+
+### Upgrading from 0.17.0
+
+Reinstall the fourteen skills. Nothing in your tree changes, and nothing
+is written until you run `/hsdd-jira` for the first time.
+[Upgrading](#upgrading) has the note for this release. The rules are in
+the [v0.18 specification](../spec/hsdd-spec-v0_18.md). This release was
+tested against a stand-in for JIRA, built from Atlassian's published
+description of its API, and in one run against a real JIRA Cloud project,
+which passed. That run used an earlier build of this release, before its
+last small fixes. The report of that run, in the HSDD repository, is
+`review/2026-12-15-v0_18-jira/live-probe.md`.
+
+---
+
 ## Outside the loop
 
 Five situations recur on real projects, and the loop above does not name
@@ -3146,6 +3692,30 @@ Upgrades are additive: reinstall the skills, and nothing already written is
 rewritten. Each release's entry in the [changelog](../CHANGELOG.md) has the
 full list of changes. The notes below say what changes for a project in
 flight, newest release first.
+
+### From 0.17.0 to 0.18.0
+
+Reinstall the fourteen skills. No existing document is rewritten, and a
+project that never runs `hsdd-jira` sees no change. The release adds one
+skill, `hsdd-jira`, which publishes the open phases of your tree to JIRA
+Cloud. When you first run it:
+
+- it copies its scripts to `hsdd/scripts/jira/`;
+- the login writes your email and the token to the credentials file,
+  outside the repository: `~/.config/hsdd/jira-credentials.json` on macOS
+  and Linux, under your user profile on Windows, or under `XDG_CONFIG_HOME`
+  when you set it; then it writes the site and the project to
+  `hsdd/jira/config.json`;
+- the first `apply` writes the sidecar, `hsdd/jira/tickets.json`.
+
+Commit `hsdd/jira/`. The release was tested against a stand-in for JIRA,
+and in one run against a real JIRA Cloud project, which passed. That run
+used an earlier build of this release, before its last small fixes. Its
+report is `review/2026-12-15-v0_18-jira/live-probe.md` in the HSDD
+repository.
+[Publishing the phases to JIRA](#publishing-the-phases-to-jira) has the
+steps. The [v0.18 specification](../spec/hsdd-spec-v0_18.md) has the
+rules.
 
 ### From 0.16.0 to 0.17.0
 

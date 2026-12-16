@@ -492,13 +492,14 @@ const UPGRADE_EFFECTS = [
   "the first checkpoint after the upgrade files it as a finding whose step removes it",
 ];
 
-test("the README's hsdd-intake row names both modes and the count stays thirteen", () => {
+// The count is the present one: v0.13 kept it at thirteen, and v0.18 made it fourteen with hsdd-jira.
+test("the README's hsdd-intake row names both modes and the count is the present fourteen", () => {
   for (const s of ["Request mode", "Sweep mode", "answer a request below the line with a node and a trailer", "sweep the shipped commits after launch", "A PRD is never a root."]) {
     assert.ok(README_ROW.includes(s), s);
   }
-  assert.ok(README.includes("All thirteen HSDD skills"));
-  assert.ok(!/fourteen/i.test(README));
-  assert.equal(tableRows(section(README, "## The skill set")).length, 14, "the header and thirteen skills");
+  assert.ok(README.includes("All fourteen HSDD skills"));
+  assert.ok(!/thirteen/i.test(README));
+  assert.equal(tableRows(section(README, "## The skill set")).length, 15, "the header and fourteen skills");
 });
 
 test("the README's workflow block, small-changes section and documents list", () => {
