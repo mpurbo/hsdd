@@ -42,6 +42,8 @@ const CHAPTER = between(GUIDE, "\n## Publishing the phases to JIRA\n", "\n## Out
 const UPGRADE = between(GUIDE, "\n### From 0.17.0 to 0.18.0\n", "\n### From 0.16.0 to 0.17.0\n");
 const SKILL_MAP_ROW = GUIDE_JS.split("\n").find((l) => l.trim().startsWith('["hsdd-jira", ')) ?? "";
 const specChapter = (n, title) => between(SPEC, `\n## ${n}. ${title}\n`, `\n## ${n + 1}. `);
+// The report of the one run against a real JIRA Cloud project.
+const LIVE_REPORT = "review/2026-12-15-v0_18-jira/live-probe.md";
 
 // The flags of each command, as the specification's CLI table states them.
 const FLAGS = {
@@ -76,7 +78,7 @@ test("the README's workflow block and documents list name the release", () => {
 test("the changelog has the 0.18.0 entry between Unreleased and 0.17.0", () => {
   assert.ok(ENTRY.length > 0, "the entry");
   assert.ok(CHANGELOG.indexOf("## [Unreleased]") < CHANGELOG.indexOf("## [0.18.0]"));
-  for (const s of ["### Upgrading from 0.17.0", "Reinstall the fourteen skills.", "Specification: `spec/hsdd-spec-v0_18.md`.", "### Added", "`hsdd-jira`", "No run against a live JIRA site has happened yet."]) has(ENTRY, s);
+  for (const s of ["### Upgrading from 0.17.0", "Reinstall the fourteen skills.", "Specification: `spec/hsdd-spec-v0_18.md`.", "### Added", "`hsdd-jira`", "One run against a real JIRA Cloud project passed on 2026-12-16", LIVE_REPORT]) has(ENTRY, s);
   assert.ok(between(ENTRY, "### Upgrading from 0.17.0\n", "\n### ").includes("Reinstall the fourteen skills."), "the sentence is in the upgrade part");
 });
 
@@ -142,7 +144,7 @@ test("the guide's dialog, terminal login and links say what holds on every syste
   has(first, "On macOS, a small window opens");
   has(first, "On Linux, the window shows only a field for the token");
   has(first, "from the root of the repository that holds `hsdd/`");
-  has(between(CHAPTER, "\n### How it works\n", "\n### The first publish\n"), "The direction of the link has not yet been checked on a live site.");
+  has(between(CHAPTER, "\n### How it works\n", "\n### The first publish\n"), "A run against a real JIRA site has confirmed this direction.");
   has(between(CHAPTER, "## Publishing", "\n### How it works\n"), "In this chapter, a ticket is an Epic or a Story in JIRA.");
   has(CHAPTER, "a second Story for the same phase");
   assert.ok(!CHAPTER.includes("except when a stop tells you to"), "the sidecar's hand edits are named");
@@ -212,7 +214,9 @@ test("the specification is v0.18.0, has its ten chapters and names the fourteent
 
 test("the specification names every code an operator can meet, and the --title rule", () => {
   const cli = specChapter(4, "The CLI");
-  for (const c of ["token", "missing-value", "credentials-path", "write-failed", "internal", "http", "usage"]) assert.ok(cli.includes(`\`${c}\``), c);
+  for (const c of ["token", "missing-value", "credentials-path", "write-failed", "internal", "http", "usage", "not-configured"]) assert.ok(cli.includes(`\`${c}\``), c);
+  has(cli.split("\n").find((l) => l.startsWith("| 3 |")) ?? "", "`not-configured`");
+  has(cli, "the output of exit code 3, `error[not-configured]`, adds one line for each missing value");
   const reconcile = between(cli, "\n### 4.7 Reconcile\n", "\n### 4.8 ");
   for (const s of ["retired", "retro", "`closed-phase-ticket`"]) has(reconcile.split("\n").find((l) => l.includes("closed-phase-ticket")) ?? "", s);
   const title = specChapter(3, "What Is Published").split("\n").find((l) => l.startsWith("| `--title TEXT` |")) ?? "";
@@ -245,17 +249,42 @@ test("every command line of the release text parses and uses only its command's 
   }
 });
 
-test("the evidence says plainly that no live run has happened", () => {
+test("the evidence states the one live run, what it confirmed and what it has not", () => {
   const evidence = specChapter(8, "Evidence (informative)");
   for (const s of [
-    "No run against a live JIRA site has happened yet.",
+    "One run against a real JIRA Cloud project happened on 2026-12-16, with the code at `3777bdf`, and it passed.",
+    `\`${LIVE_REPORT}\``,
     "Atlassian's published OpenAPI file",
-    "The direction of a Blocks link is not confirmed.",
+    "the direction of a Blocks link",
     "the acceptance before the release is merged",
   ]) has(evidence, s);
-  for (const text of [SPEC, ENTRY, CHAPTER, UPGRADE]) {
-    assert.ok(!/live (run|suite|acceptance) (has )?passed|passed against (a|the) (live|real)/i.test(text), "no claim that a live run passed");
+  const open = between(evidence, "Not yet confirmed on a real site:", "\n\n");
+  for (const s of ["interrupted", "a real terminal", "a 429 answer", "size limit", "display language", "the cleanup of the live suite"]) has(open, s);
+  assert.ok(existsSync(join(ROOT, LIVE_REPORT)), "the report exists");
+  has(SPEC.slice(0, SPEC.indexOf("\n---\n")), "One run against a real JIRA Cloud project passed on 2026-12-16 (chapter 8).");
+  for (const s of ["one run against a real JIRA Cloud project, which passed", LIVE_REPORT]) {
+    has(between(CHAPTER, "\n### Upgrading from 0.17.0\n", null), s);
+    has(UPGRADE, s);
   }
+  for (const [name, text] of Object.entries({ SPEC, ENTRY, CHAPTER, UPGRADE })) {
+    assert.ok(!/No run against a live JIRA site has happened|not yet been checked on a live site/.test(text), `${name} says no live run happened`);
+    assert.ok(!/acceptance (has )?passed|release (is|was|has been) accepted/i.test(text), `${name} claims the acceptance`);
+  }
+});
+
+test("the documents state the upload timeout, the media type, the sections without a phase number and a context file that changes during apply", () => {
+  const cli = specChapter(4, "The CLI");
+  has(cli, "Every request has a timeout of 60 seconds, and an upload one of 300 seconds.");
+  has(cli, "a repeated page token, and a search that has not ended after 100 pages, are the error `http`");
+  const published = specChapter(3, "What Is Published");
+  has(published, "is not a phase section and gives no warning");
+  has(published, "`text/markdown; charset=utf-8`");
+  has(published, "changed while `apply` ran");
+  const stops = between(CHAPTER, "\n### When the script stops\n", "\n### Behind a proxy\n");
+  has(stops.split("\n").find((l) => l.startsWith("| `unreachable` |")) ?? "", "300 seconds for an upload");
+  has(stops.split("\n").find((l) => l.startsWith("| `apply-failed` |")) ?? "", "a context file changed while `apply` ran");
+  const skill = read("skills/hsdd-jira/SKILL.md");
+  has(skill.split("\n").find((l) => l.startsWith("| `unreachable` |")) ?? "", "300 for an upload");
 });
 
 test("no added text holds an em dash or the banned phrase", () => {

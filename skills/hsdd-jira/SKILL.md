@@ -106,7 +106,7 @@ After any stop or error, show the message as printed and wait; run no command ag
 | `credentials-host-mismatch` | Runs `login` for this site, or sets `JIRA_API_TOKEN` for it in their own shell before starting the agent, never through the chat. |
 | `config-invalid` | Fixes `hsdd/jira/config.json`: an unknown key is an error, `project` must be a JIRA project key, and `contextDir` a relative path inside the repository. |
 | `base-url-invalid` | Uses an `https` address (`http` only for localhost). |
-| `unreachable` | Checks the network; the message may name a timeout of 60 seconds or an error code. Behind a proxy, sets `NODE_USE_ENV_PROXY=1`. |
+| `unreachable` | Checks the network; the message may name a timeout (60 seconds, 300 for an upload) or an error code. Behind a proxy, sets `NODE_USE_ENV_PROXY=1`. |
 | `forbidden` | Gets the permission in the project that the account lacks; the message names it when JIRA does. |
 | `http` | Reads the status in the message; a 5xx is on JIRA's side and may pass, so they ask again later; a 4xx names what to correct; a 3xx is a redirect, which the script does not follow: checks the base URL. |
 | `usage` | Exit code 2: fixes the flag, `--only` id, empty `--title`, `--title` with `--epic KEY`, `--title` without `--epic new` when a current Epic exists, or project key the message names. |

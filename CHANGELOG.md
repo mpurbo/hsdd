@@ -19,9 +19,10 @@ The skill only runs the script, and it helps with one thing: the JIRA
 connection on the first run. No existing skill or script changes, and
 `hsdd-auto` is unchanged.
 
-No run against a live JIRA site has happened yet. The tests run against an
-in-process fake of JIRA written from Atlassian's published OpenAPI file. A
-live run on a test project is the acceptance before the release is merged.
+One run against a real JIRA Cloud project passed on 2026-12-16, with the
+code at `3777bdf`. Its report, `review/2026-12-15-v0_18-jira/live-probe.md`,
+says what it confirmed and what it did not cover. The tests run against an
+in-process fake of JIRA written from Atlassian's published OpenAPI file.
 
 Specification: `spec/hsdd-spec-v0_18.md`. Design record:
 `docs/superpowers/specs/2026-12-15-hsdd-jira-design.md`.

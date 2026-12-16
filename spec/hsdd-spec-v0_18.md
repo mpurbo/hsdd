@@ -21,9 +21,9 @@ record `docs/superpowers/specs/2026-12-15-hsdd-jira-design.md`, whose
 rulings and calls chapter 9 separates; and the implementation, tested
 against an in-process fake of JIRA written from Atlassian's published
 OpenAPI file. Where the implementation states a rule more exactly than the
-design record, this document follows the implementation. No run against a
-live JIRA site has happened yet (chapter 8). This document and the seven
-named above are the whole input for implementing the release.
+design record, this document follows the implementation. One run against a
+real JIRA Cloud project passed on 2026-12-16 (chapter 8). This document and
+the seven named above are the whole input for implementing the release.
 **Supersedes (in part):** v0.10.0 §1.5's skill count (thirteen, as
 v0.12.0 §7.3 left it, becomes fourteen), its table and its chain diagram
 (one row and one line added), §14.1's layout tree (paths added), §15.1's
@@ -148,7 +148,9 @@ run. Each one is the warning `unparsed`, which names the file, the line and
 the effect: a field left out of the description, a review tier left out,
 the dependencies not linked, or the phase not published. The fix belongs to
 `hsdd-phase-plan`, and the next run after the fix publishes what it can
-then read.
+then read. A phase heading carries its id or its number, so a level-3
+section under `## Phase Plan` whose title holds no digit, such as
+`### Decisions`, is not a phase section and gives no warning.
 
 ### 3.3 The Epic
 
@@ -259,8 +261,12 @@ file exists, nothing is uploaded and the description says so. The operator
 then uploads the file by hand, or runs `apply` again once `hsdd-config` has
 written it.
 
-The file is uploaded as `{phase-id}.{digest8}.md`, where `digest8` is the
-first eight hex characters of the SHA-256 of its bytes. A file whose name
+The file is uploaded with the media type `text/markdown; charset=utf-8` as
+`{phase-id}.{digest8}.md`, where `digest8` is the first eight hex
+characters of the SHA-256 of its bytes. `apply` reads the file again for
+the upload; when its SHA-256 is no longer the one of the plan, because the
+file changed while `apply` ran, nothing is uploaded and the run stops with
+`error[apply-failed]`, which says to run `plan` again. A file whose name
 is already on the issue is not uploaded again. A changed file is uploaded
 under its new name, the description is edited to name it, and the old
 attachment stays. A recorded attachment stays current when a later run
@@ -305,17 +311,17 @@ an edit of a spec. A check that would close this gap is deferred (§9.3).
 | 0 | Success. A warning never changes the exit code. |
 | 1 | An error or a stop. Nothing further is written. |
 | 2 | A usage error. |
-| 3 | The connection is not configured. The output names each missing value. |
+| 3 | The connection is not configured: the error `not-configured`. The output names each missing value. |
 
 The plan, the result of `apply` and the result of `login` go to stdout.
 Every diagnostic goes to stderr, as `error[code]: message` or
-`warning[code]: message`; the output of exit code 3 adds one line for each
-missing value, and a plan's warnings come before its text. With
-`--json`, stdout carries exactly one JSON object, also on failure. On
-failure the object has `ok: false` and the code under `error`, with the
-`message`, or with the `missing` values for exit code 3; a run stopped by
-findings also lists them under `errors`. The token never appears in any
-output.
+`warning[code]: message`; the output of exit code 3, `error[not-configured]`,
+adds one line for each missing value, and a plan's warnings come before
+its text. With `--json`, stdout carries exactly one JSON object, also on
+failure. On failure the object has `ok: false` and the code under `error`,
+with the `message`, or with the `missing` values for exit code 3; a run
+stopped by findings also lists them under `errors`. The token never
+appears in any output.
 
 ### 4.3 Files
 
@@ -461,9 +467,9 @@ Both run the same steps up to the first write:
    read directly. A search on the label `hsdd-{root id}` in the project
    finds what the sidecar lacks, and the parent of a found issue is read
    when the search did not return it. Every page has a shape the CLI
-   checks, and a search ends on its last page, on an empty page or on a
-   repeated page token; a search that has not ended after 100 pages is the
-   error `http`.
+   checks, and a search ends on its last page or on an empty page; a
+   repeated page token, and a search that has not ended after 100 pages, are
+   the error `http`, since a partial result could miss a Story.
 5. **Reconcile** the tree, the sidecar and what JIRA holds into a list of
    actions, warnings and stops (§4.7). This step is pure.
 6. **Check the required fields** of each issue type the run will create. A
@@ -529,15 +535,15 @@ Each value of the message is then put on one line, without control
 characters, and cut at 200 characters; the same holds for every summary and
 type name from JIRA that a message or the plan shows. The CLI does not
 follow redirects: a 3xx answer is `http`, naming the status and the target
-host only. Every request has a timeout of 60 seconds. A site that cannot be
-reached, a request that timed out and an answer whose body cannot be read
-are `unreachable`: the message names the host, then that the request timed
-out or the error code of the cause (such as `ENOTFOUND`) when there is one,
-and says that behind a proxy `NODE_USE_ENV_PROXY=1` is needed where the
-Node version supports it, since Node's built-in `fetch` may ignore
-`HTTPS_PROXY`. A failure of a write during `apply` ends the run with
-`error[apply-failed]`, exit 1, the phase and the call named, and the
-sidecar holding every key created so far.
+host only. Every request has a timeout of 60 seconds, and an upload one of
+300 seconds. A site that cannot be reached, a request that timed out and an
+answer whose body cannot be read are `unreachable`: the message names the
+host, then that the request timed out or the error code of the cause (such
+as `ENOTFOUND`) when there is one, and says that behind a proxy
+`NODE_USE_ENV_PROXY=1` is needed where the Node version supports it, since
+Node's built-in `fetch` may ignore `HTTPS_PROXY`. A failure of a write
+during `apply` ends the run with `error[apply-failed]`, exit 1, the phase
+and the call named, and the sidecar holding every key created so far.
 
 The other errors, each with exit 1, are `write-failed`, when `login` cannot
 write `config.json` or the credentials file, or `apply` cannot write the
@@ -754,24 +760,28 @@ became a rule of this document:
 | Run through a symbolic link to its directory, the CLI printed nothing and exited 0. | The CLI compares real paths to know that it was run. |
 | A run with no Epic line could rewrite an Epic's description that the plan did not show. | The Epic edits are a part of their own in the plan and in the output of `apply` (§4.10). |
 
-### 8.2 What no test has shown yet
+### 8.2 The live run, and what no test has shown yet
 
-No run against a live JIRA site has happened yet. Every endpoint path and
-every answer shape the CLI relies on rests on Atlassian's published OpenAPI
-file and on the fake written from it. The direction of a Blocks link is not
-confirmed. The CLI sends the blocker as `inwardIssue` and reads the issues
-an issue blocks under `outwardIssue`; that is the author's information, not
-Atlassian's documentation, and both sides of the assumption sit in one
-function so that a correction is one change. Three smaller assumptions wait
-on the same run: that JIRA lists an issue's attachments in upload order,
-that it accepts a description as long as the longest phase text, and how
-long its search lags a create. The token dialog and the hidden prompt have
-not run on a real desktop or terminal, and no test runs behind a real
-proxy.
+One run against a real JIRA Cloud project happened on 2026-12-16, with the
+code at `3777bdf`, and it passed. Its report is
+`review/2026-12-15-v0_18-jira/live-probe.md`. It covered the login by the
+dialog, `plan`, `apply`, a second `apply` without a write, the tickets
+found by their label without the sidecar, edits, and the scenario of the
+live suite. It confirmed the direction of a Blocks link, the parent on
+create, the labels, the attachment upload, the description on create and
+on edit, the answers to a create and an edit, and the label search, which
+returned each new ticket within seconds. Its two findings, a false
+`unparsed` warning and the media type of an attachment, are fixed (§3.2,
+§3.6) and tested against the fake only.
 
-A live run on the owner's test project is the acceptance before the
-release is merged (§10.3). Until it has run, every decision of chapter 9
-is `reasoned-only`.
+Not yet confirmed on a real site: an `apply` interrupted in the middle of
+its run, `login` typed into a real terminal, a 429 answer, a description
+over JIRA's size limit, a site in another display language, and the
+cleanup of the live suite: JIRA answered 403 to each delete, and the token
+of that run may lack the right to delete issues through the API. No test
+runs behind a real proxy. The owner decides whether this run is the
+acceptance before the release is merged (§10.3); until then, every
+decision of chapter 9 is `reasoned-only`.
 
 ---
 
@@ -823,8 +833,8 @@ The owner has not commented on them; each is open to his correction.
 | Item | Why not now |
 |------|-------------|
 | Freezing the sidecar's shape and the keys of `config.json` in v0.10.0 §15.3. | After the live acceptance, which may still change the client. |
-| Passing the sidecar's issue ids to the search for read-after-write consistency. | The live run shows whether the search lag matters in practice; the pending entry already covers a crash. |
-| Cutting a description that is longer than JIRA accepts. | JIRA's limit is not confirmed; the live run shows it. |
+| Passing the sidecar's issue ids to the search for read-after-write consistency. | In the one live run the search returned each new ticket within seconds (§8.2); the pending entry already covers a crash. |
+| Cutting a description that is longer than JIRA accepts. | JIRA's limit is not confirmed: the one live run sent no description over it (§8.2). |
 | Transitions, comments, sprints, story points and assignees. | The CLI issues GET, POST and PUT only. Each of these is the team's own use of JIRA. |
 | A step of `hsdd-auto` that publishes. | Publishing needs the operator's go-ahead on a plan, which an unattended run cannot give. |
 | JIRA Data Center and Server. | A second authentication and a second API version; no project has asked. |

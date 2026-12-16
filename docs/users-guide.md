@@ -2218,9 +2218,8 @@ the script does not see it.
 
 **The links.** When phase B depends on phase A, the Story of A blocks the
 Story of B. A dependency on a retro phase gets no link, because nothing
-blocks the work. The script never deletes a link. The direction of the link
-has not yet been checked on a live site. If JIRA shows the Story of B
-blocking the Story of A, please report it to the maintainers of HSDD.
+blocks the work. The script never deletes a link. A run against a real
+JIRA site has confirmed this direction.
 
 **The attachment.** A phase's context file is the file that `hsdd-config`
 writes when the phase starts. It holds everything the coding session
@@ -2614,7 +2613,7 @@ that call. The sidecar holds every ticket created until then, so the next
 | `token` | The login got no token: the window was closed or left empty, no window could open, you closed the terminal prompt without typing a token, or the login could neither open a window nor ask you in a terminal. | Run `node hsdd/scripts/jira/jira.mjs login` in your own terminal, from the root of the repository. |
 | `config-invalid` | `hsdd/jira/config.json` is not valid JSON, has a key that the script does not know, or has a value of the wrong type, such as a number where a name belongs. `project` must be a JIRA project key: letters, digits and underscore, starting with a letter. `contextDir` must be a relative path inside the repository, without `..`. | Correct the file. |
 | `base-url-invalid` | The site address is not allowed. It must start with `https://`, and it must not hold a user name, a password, a query or a fragment. An address that starts with `http://` is accepted only for a loopback address, such as `localhost`, which is your own machine. | Use the `https` address of your site, up to and including `.atlassian.net`. |
-| `unreachable` | The script could not reach JIRA at the host it names, or JIRA did not answer within 60 seconds. The message names the error code when there is one. | Check the network. Behind a proxy, see [Behind a proxy](#behind-a-proxy). |
+| `unreachable` | The script could not reach JIRA at the host it names, or JIRA did not answer within 60 seconds, or within 300 seconds for an upload. The message names the error code when there is one. | Check the network. Behind a proxy, see [Behind a proxy](#behind-a-proxy). |
 | `forbidden` | JIRA refused a call because your account lacks a permission in the project. The message carries JIRA's own text, which may or may not name the permission. | Ask your JIRA administrator for the permission. |
 | `http` | JIRA answered a call with an error that has no code of its own, with a redirect, or with a page that the script cannot read. The message gives JIRA's status number and JIRA's own text. | A number of 500 or more is a problem on JIRA's side: ask for the run again later. A number from 400 to 499 means that the request was wrong, and the text says what to correct. A number from 300 to 399 is a redirect, which the script does not follow: check the site address in `hsdd/jira/config.json`. |
 | `no-tree` | There is no `hsdd/spec/` where the script runs. | Run it from the root of the repository that holds `hsdd/`. |
@@ -2625,7 +2624,7 @@ that call. The sidecar holds every ticket created until then, so the next
 | `ticket-missing` | A ticket that the sidecar names is no longer in JIRA. | Restore the ticket in JIRA, or remove its entry from the sidecar. The script never creates it again on its own. |
 | `duplicate-tickets` | Two or more Stories claim the same phase. | Keep one. Remove the label `hsdd-{root id}` from every other Story of that phase, from a closed Story too, because the script finds a closed Story by its label. Then make the sidecar name the one that stays. |
 | `create-unconfirmed` | An earlier run stopped while it created a ticket, and JIRA does not show that ticket yet. | Look in JIRA. If the ticket is there, ask for the run again in a minute. If it is not, remove the `pending` entry from the sidecar. |
-| `apply-failed` | A call to JIRA failed during `apply`. | Read the call that the message names, fix the cause, and ask for the publish again. It starts with a new plan. |
+| `apply-failed` | A call to JIRA failed during `apply`, or a context file changed while `apply` ran, so it was not uploaded. | Read the call that the message names, fix the cause, and ask for the publish again. It starts with a new plan. |
 | `write-failed` | The script could not write a file: `hsdd/jira/config.json`, the credentials file or the sidecar. The message names the file and the reason. | Fix the permission of the file or of its directory, then ask for the run again. |
 | `usage` | The command was not right (exit code 2): for example a flag that the command does not take, an id after `--only` that is neither a phase nor a node, a project key that is not a JIRA project key, an empty `--title`, or a `--title` that the run cannot use (see [A second Epic](#a-second-epic)). A project key typed at the prompt of `login` gives this code with exit code 1. | Ask again, with the id, the key or the title corrected as the message says. |
 | `internal` | A fault in the script itself. | Report the message to the maintainers of HSDD. |
@@ -2696,7 +2695,9 @@ is written until you run `/hsdd-jira` for the first time.
 [Upgrading](#upgrading) has the note for this release. The rules are in
 the [v0.18 specification](../spec/hsdd-spec-v0_18.md). This release was
 tested against a stand-in for JIRA, built from Atlassian's published
-description of its API. No run against a live JIRA site has happened yet.
+description of its API, and in one run against a real JIRA Cloud project,
+which passed. The report of that run, in the HSDD repository, is
+`review/2026-12-15-v0_18-jira/live-probe.md`.
 
 ---
 
@@ -3706,8 +3707,9 @@ Cloud. When you first run it:
   `hsdd/jira/config.json`;
 - the first `apply` writes the sidecar, `hsdd/jira/tickets.json`.
 
-Commit `hsdd/jira/`. No run against a live JIRA site has happened yet:
-the release was tested against a stand-in for JIRA.
+Commit `hsdd/jira/`. The release was tested against a stand-in for JIRA,
+and in one run against a real JIRA Cloud project, which passed. Its report
+is `review/2026-12-15-v0_18-jira/live-probe.md` in the HSDD repository.
 [Publishing the phases to JIRA](#publishing-the-phases-to-jira) has the
 steps. The [v0.18 specification](../spec/hsdd-spec-v0_18.md) has the
 rules.
