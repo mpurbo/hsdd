@@ -26,6 +26,7 @@ state right after `hsdd-phase-plan`. The coding method of the tree is `superpowe
 | `plan` with the sidecar moved away | the Epic and the three Stories were found by their labels; nothing to publish |
 | one phase renamed, `plan`, `apply` | two Stories edited (the renamed one and the one that names it as a dependency) and the Epic description rewritten |
 | the name restored, `apply` | the same three edits back; the sidecar equals the one after the first `apply` |
+| `HSDD_TEST_JIRA_PROJECT=… node --test test/jira-live.test.mjs` | the live scenario passed in 13 seconds: plan, apply, parents, the link, one attachment, a second apply without a write, the label search, and a sidecar rebuilt with the same keys after it was deleted. The cleanup did not work: JIRA answered 403 to each DELETE, so the four tickets of the suite stay until the owner removes them |
 
 No output of any step showed the token or the credential.
 
@@ -45,6 +46,7 @@ The four tickets were read back with `GET /rest/api/3/issue/{key}`.
 - **Create and edit answers.** Create answered with a key and an id, and edit answered without a body, as the
   client expects.
 - **Search.** `POST /rest/api/3/search/jql` by label found all four tickets a few minutes after they were created.
+  In the live suite the search returned every created key within its first polls, seconds after the creates.
 
 ## Findings
 
@@ -57,10 +59,9 @@ The four tickets were read back with `GET /rest/api/3/issue/{key}`.
 
 ## Not covered by this run
 
-- The automated live suite (`test/jira-live.test.mjs`). It deletes the tickets it creates, so it needs an account
-  that may delete issues in the project.
 - An `apply` interrupted after the Epic and run again at once, which is the case the pending entry exists for.
-  The measured lag of the search right after a create belongs to the same check.
+- The cleanup of the live suite. The token of this run may not delete issues through the API, although the
+  account may delete them in the browser. The suite reports each ticket it could not delete and does not fail.
 - `login` typed into a real terminal, without the dialog.
 - A 429 answer, a description over the size limit, a summary of 255 characters, a site in another display language.
 - The walkthrough of the skill text by an agent that has only the skill.
