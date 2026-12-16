@@ -255,7 +255,7 @@ test("the evidence states the one live run, what it confirmed and what it has no
     "One run against a real JIRA Cloud project happened on 2026-12-16, with the code at `3777bdf`, and it passed.",
     `\`${LIVE_REPORT}\``,
     "Atlassian's published OpenAPI file",
-    "the direction of a Blocks link",
+    "It confirmed the direction of a Blocks link",
     "the acceptance before the release is merged",
   ]) has(evidence, s);
   const open = between(evidence, "Not yet confirmed on a real site:", "\n\n");

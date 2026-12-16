@@ -261,6 +261,61 @@ test("a JSON error body without errorMessages or errors leaks no escaped token e
   assert.match(e.detail, /gateway saw \[token\] and \[token\]/);
 });
 
+// ---------- round 2 of the fixes after the live run ----------
+
+// The = sign of a secret as JSON, HTML and a URL write it, with the case variants of each.
+const EQ_FORMS = ["\\u003d", "\\u003D", "&#61;", "&#x3d;", "&#x3D;", "%3D", "%3d"];
+
+// The runs of six characters of the token as typed hold every part of an escaped form but the escape
+// itself, which an escaped base64 padding next to "[token]" may show without leaking anything.
+test("an error body that does not parse leaks no escaped form of the token, wherever the cut falls", async () => {
+  for (const form of EQ_FORMS) {
+    const token = EQ.token.replace("=", form);
+    const credential = EQ_CREDENTIAL.replace(/=/g, form);
+    for (let at = 160; at < 200; at += 3) {
+      // JSON cut off in the middle, so it does not parse and is cut as raw text.
+      const truncated = `{"errorMessages":["${"x".repeat(at)}${token} and ${credential}${"y".repeat(300)}`;
+      const t = await failure(rig([new Response(truncated, { status: 400 })], EQ).client.get("/x"));
+      assert.equal(t.code, "http");
+      assertNoPartOf(t, EQ.token, EQ_CREDENTIAL);
+      assert.ok(!leaks(t).includes(token), form);
+    }
+    const html = `<html><body><p>Bad request for ${token}</p><pre>Authorization: Basic ${credential}</pre></body></html>`;
+    const h = await failure(rig([new Response(html, { status: 502, headers: { "content-type": "text/html" } })], EQ).client.get("/x"));
+    assert.equal(h.status, 502);
+    assertNoPartOf(h, EQ.token, EQ_CREDENTIAL);
+    assert.ok(!leaks(h).includes(token), form);
+    assert.match(h.detail, /Bad request for \[token\]/, form);
+  }
+});
+
+test("an error body nested too deep to be shown is still a JiraError with the status", async () => {
+  const deep = (n) => `${"[".repeat(n)}${"]".repeat(n)}`;
+  // JSON.parse takes both; JSON.stringify fails on the first and String() on the value of the second.
+  for (const body of [deep(10000), `{"errorMessages":[${deep(5000)}]}`, `{"errors":{"summary":${deep(5000)}}}`]) {
+    const e = await failure(rig([new Response(body, { status: 400, headers: { "content-type": "application/json" } })]).client.get("/x"));
+    assert.ok(e instanceof JiraError, String(e));
+    assert.equal(e.code, "http");
+    assert.equal(e.status, 400);
+    assert.equal(e.detail, "an error body that cannot be shown");
+    assert.equal(e.message, "JIRA answered 400: an error body that cannot be shown");
+  }
+});
+
+test("a client built without a timer gives each request an AbortSignal of its own", async () => {
+  const seen = [];
+  const fetch = async (url, init) => { seen.push(init.signal); return json(200, {}); };
+  const client = createClient(conn, { fetch, sleep: async () => {} });
+  await client.get("/a");
+  await client.upload("/b", "f.md", new TextEncoder().encode("x"));
+  assert.equal(seen.length, 2);
+  for (const signal of seen) {
+    assert.ok(signal instanceof AbortSignal);
+    assert.equal(signal.aborted, false);
+  }
+  assert.notEqual(seen[0], seen[1]);
+});
+
 test("JIRA's error text reaches a message on one line, without control characters, each value capped at 200", async () => {
   const nasty = "bad\u001b[31m red\nsecond line\tand a tab\u0007\u202e";
   const e = await failure(rig([json(400, { errorMessages: [nasty, "z".repeat(300)], errors: { summary: "w".repeat(300) } })]).client.get("/x"));

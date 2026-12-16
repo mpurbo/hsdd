@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -135,15 +135,21 @@ test("a phase section that cannot be read says phase not published", () => {
 
 test("a section under the Phase Plan whose title holds no digit, such as Decisions, is not a phase section and gives no warning", () => {
   const root = jiraTree();
-  edit(root, "hsdd/spec/shop.api.md", (s) => `${s}
+  const plain = jiraTree();
+  try {
+    edit(root, "hsdd/spec/shop.api.md", (s) => `${s}
 ### Decisions
 
 - Orders stay in memory until the export phase.
 - The audit trail is append-only.
 `);
-  const t = readTree(root);
-  assert.deepEqual(t.warnings, []);
-  assert.deepEqual(t.phases.map((p) => p.id), readTree(jiraTree()).phases.map((p) => p.id));
+    const t = readTree(root);
+    assert.deepEqual(t.warnings, []);
+    assert.deepEqual(t.phases.map((p) => p.id), readTree(plain).phases.map((p) => p.id));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(plain, { recursive: true, force: true });
+  }
 });
 
 test("the meeting-rooms tutorial tree, whose node specs carry a Decisions section, reads with no warning", () => {
@@ -151,6 +157,49 @@ test("the meeting-rooms tutorial tree, whose node specs carry a Decisions sectio
   const t = readTree(template);
   assert.ok(t.phases.length > 0);
   assert.deepEqual(t.warnings, []);
+});
+
+// ---------- a row of the summary table with no readable section ----------
+
+const ROW_4 = "| shop.api.4 | Order audit | spot-check | ~3 files, <= 3 tasks | shop.api.1 |\n";
+const tableOnlyWarnings = (t) => t.warnings.filter((w) => w.code === "unparsed" && /in the summary table/.test(w.message));
+
+test("a row of the summary table with no section warns that its phase is not published", () => {
+  const root = jiraTree();
+  try {
+    edit(root, "hsdd/spec/shop.api.md", (s) => s.replace(ROW_4, `${ROW_4}| shop.api.5 | Order refunds | gate-only | ~2 files, <= 2 tasks | shop.api.2 |\n`));
+    const row = readFileSync(join(root, "hsdd/spec/shop.api.md"), "utf8").split("\n").findIndex((l) => l.startsWith("| shop.api.5 |")) + 1;
+    const t = readTree(root);
+    assert.deepEqual(t.warnings, tableOnlyWarnings(t), JSON.stringify(t.warnings));
+    assert.equal(t.warnings.length, 1);
+    assert.equal(t.warnings[0].message,
+      `hsdd/spec/shop.api.md:${row}: the phase shop.api.5 is in the summary table, but no section of it can be read; phase not published`);
+    assert.ok(!t.phases.some((p) => p.id === "shop.api.5"));
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("a phase heading without a digit, whose row is in the summary table, warns through its row", () => {
+  const root = jiraTree();
+  try {
+    edit(root, "hsdd/spec/shop.api.md", (s) => s.replace("### shop.api.4: Order audit", "### Fourth: Order audit"));
+    const t = readTree(root);
+    const ws = tableOnlyWarnings(t);
+    assert.equal(t.warnings.length, 1, JSON.stringify(t.warnings));
+    assert.equal(ws.length, 1);
+    assert.match(ws[0].message, /^hsdd\/spec\/shop\.api\.md:\d+: the phase shop\.api\.4 is in the summary table, .*; phase not published$/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("every tutorial tree reads with no warning, so none has a row of its summary table without a section", () => {
+  const tutorials = fileURLToPath(new URL("../docs/tutorial", import.meta.url));
+  const dirs = (dir) => readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(dir, e.name));
+  const trees = dirs(tutorials).flatMap(dirs).filter((d) => existsSync(join(d, "hsdd", "spec")));
+  assert.equal(trees.length, 5, trees.join(", "));
+  for (const tree of trees) {
+    const t = readTree(tree);
+    assert.ok(t.phases.length > 0, tree);
+    assert.deepEqual(t.warnings, [], tree);
+  }
 });
 
 test("isSignedDoc and droppedIds agree with hsdd-seal on the seal fixture", () => {

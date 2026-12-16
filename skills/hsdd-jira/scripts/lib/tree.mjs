@@ -103,6 +103,13 @@ const notAPhaseSection = (u) => {
   return title !== undefined && !/\d/.test(title);
 };
 
+// A row of a node's summary table that has no readable section, and that no section warning above
+// covers: its phase is not published, so it warns. A heading without a digit lands here.
+const tableOnlyWarnings = (node) => (node.tableOnly ?? []).map((row) => ({
+  code: "unparsed",
+  message: `${node.sourceFile}${row.line ? `:${row.line}` : ""}: the phase ${row.id} is in the summary table, but no section of it can be read; phase not published`,
+}));
+
 const stateOf = (phase, node, signed, dropped) => {
   if (node?.status === "retired") return "retired";
   if (dropped) return "dropped";
@@ -156,6 +163,9 @@ export function readTree(root, { contextDir = "hsdd-context" } = {}) {
     method,
     phases,
     nodeIds: plan.nodes.map((n) => n.id),
-    warnings: plan.unparsed.filter((u) => u.path.startsWith("/phases") && !notAPhaseSection(u)).map(warningOf),
+    warnings: [
+      ...plan.unparsed.filter((u) => u.path.startsWith("/phases") && !notAPhaseSection(u)).map(warningOf),
+      ...plan.nodes.flatMap(tableOnlyWarnings),
+    ],
   };
 }

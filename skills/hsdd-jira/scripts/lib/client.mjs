@@ -32,11 +32,13 @@ const waitMs = (res, attempt) => {
 const codeOf = (status) =>
   status === 401 ? "credentials-rejected" : status === 403 ? "forbidden" : "http";
 
+const UNSHOWN = "an error body that cannot be shown";
+
 // JIRA's error text, each value on one line and capped (render.mjs, oneLine). Each value parsed from
 // JSON is redacted before the cap cuts it: parsing restores a token that the JSON text held escaped
 // (an = sign written as a Unicode escape), and a cut token cannot be matched any more. JSON without
 // errorMessages or errors is written again without escapes, redacted and cut; only text that is not
-// JSON is used as it came.
+// JSON is used as it came. JSON nested too deep to be written again or turned into text gives a fixed text.
 const detailOf = (text, redact) => {
   const clean = (v) => oneLine(redact(v));
   let body;
@@ -45,16 +47,24 @@ const detailOf = (text, redact) => {
   } catch {
     return oneLine(text);
   }
-  if (body !== null && typeof body === "object") {
-    const messages = Array.isArray(body.errorMessages) ? body.errorMessages.map(clean) : [];
-    const fields = body.errors && typeof body.errors === "object"
-      ? Object.entries(body.errors).map(([k, v]) => `${clean(k)}: ${clean(v)}`)
-      : [];
-    const joined = [...messages, ...fields].join("; ");
-    if (joined) return joined;
+  try {
+    if (body !== null && typeof body === "object") {
+      const messages = Array.isArray(body.errorMessages) ? body.errorMessages.map(clean) : [];
+      const fields = body.errors && typeof body.errors === "object"
+        ? Object.entries(body.errors).map(([k, v]) => `${clean(k)}: ${clean(v)}`)
+        : [];
+      const joined = [...messages, ...fields].join("; ");
+      if (joined) return joined;
+    }
+    return clean(JSON.stringify(body));
+  } catch {
+    return UNSHOWN;
   }
-  return clean(JSON.stringify(body));
 };
+
+// The forms in which an answer may write the = sign of a secret: a JSON escape, an HTML character
+// reference and URL encoding, each in both cases.
+const EQ_FORMS = ["=", "\\u003d", "\\u003D", "&#61;", "&#x3d;", "&#x3D;", "%3D", "%3d"];
 
 // The code of a failed connection, such as ENOTFOUND or CERT_HAS_EXPIRED; nothing else of the cause.
 const causeCode = (e) => {
@@ -70,9 +80,13 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
   const host = base.host;
   // The token reaches no message in any form the wire or a server could hold: as typed, as the base64
   // credential of the header, and as base64 of the token alone. Without its padding, a base64 form also
-  // matches when the padding is cut off or escaped.
+  // matches when the padding is cut off or escaped. An = sign inside a secret is also tried in each of
+  // its escaped forms, for an answer that is cut as raw text.
   const secrets = conn.token
-    ? [conn.token, credential, Buffer.from(conn.token).toString("base64")].map((s) => s.replace(/=+$/, "")).filter((s) => s !== "")
+    ? [...new Set([conn.token, credential, Buffer.from(conn.token).toString("base64")]
+      .map((s) => s.replace(/=+$/, ""))
+      .filter((s) => s !== "")
+      .flatMap((s) => EQ_FORMS.map((form) => s.split("=").join(form))))]
     : [];
   const redact = (s) => secrets.reduce((text, secret) => text.split(secret).join("[token]"), String(s));
 
