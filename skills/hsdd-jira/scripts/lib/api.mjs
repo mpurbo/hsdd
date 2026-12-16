@@ -94,8 +94,9 @@ export function createApi(client, { project, linkType }) {
       return bean === null ? null : normalize(bean);
     },
 
-    // Ends on the last page (isLast, or no next token), on an empty page and on a token seen before;
-    // a search that has not ended after 100 pages is an error.
+    // Ends on the last page (isLast, or no next token) and on an empty page. A page token the search
+    // returned before is an error, as is a search that has not ended after 100 pages: a partial result
+    // could miss a labelled Story, and the run would create a second one.
     async searchLabel(label) {
       const jql = `project = ${jqlString(project)} AND labels = ${jqlString(label)}`;
       const out = [];
@@ -108,7 +109,10 @@ export function createApi(client, { project, linkType }) {
         if (!Array.isArray(issues)) throw malformed("the label search");
         out.push(...issues.map(normalize));
         nextPageToken = page.nextPageToken;
-        if (page.isLast === true || issues.length === 0 || !nextPageToken || seen.has(nextPageToken)) return out;
+        if (page.isLast === true || issues.length === 0 || !nextPageToken) return out;
+        if (seen.has(nextPageToken)) {
+          throw new JiraError("http", `the label search for ${label} repeated a page: JIRA returned a page token it had returned before, so the search cannot be read to its end`);
+        }
         seen.add(nextPageToken);
       }
       throw new JiraError("http", `the label search for ${label} did not end after ${MAX_PAGES} pages`);

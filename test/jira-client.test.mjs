@@ -7,10 +7,12 @@ const conn = { baseUrl: "https://a.atlassian.net", project: "PAY", email: "f@x.c
 const json = (status, body, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 
-// A fetch stub that answers from a queue and records every call.
-function rig(answers) {
+// A fetch stub that answers from a queue and records every call, and a timer that records each
+// timeout a request is built with and never fires.
+function rig(answers, connection = conn) {
   const calls = [];
   const sleeps = [];
+  const timeouts = [];
   const queue = [...answers];
   const fetch = async (url, init) => {
     calls.push({ url, init });
@@ -19,7 +21,8 @@ function rig(answers) {
     return next;
   };
   const sleep = async (ms) => { sleeps.push(ms); };
-  return { calls, sleeps, client: createClient(conn, { fetch, sleep }) };
+  const timeoutSignal = (ms) => { timeouts.push(ms); return new AbortController().signal; };
+  return { calls, sleeps, timeouts, client: createClient(connection, { fetch, sleep, timeoutSignal }) };
 }
 
 const failure = async (p) => { try { await p; } catch (e) { return e; } assert.fail("expected a rejection"); };
@@ -224,6 +227,40 @@ test("a token that straddles the cut of the detail leaks no part of itself", asy
   assert.ok(!c.detail.includes(CREDENTIAL.slice(0, 8)), c.detail);
 });
 
+// An obviously fake token with an = sign inside, as real tokens may have, and an email that gives the
+// credential base64 padding. The encoder of escapedJson writes each = sign as a Unicode escape, as some JSON libraries do.
+const EQ = { ...conn, email: "fx@x.com", token: "NOT-A-REAL-SECRET-0123456789=ABCDEF01" };
+const EQ_CREDENTIAL = b64(`${EQ.email}:${EQ.token}`);
+const escapedJson = (status, value) =>
+  new Response(JSON.stringify(value).replace(/=/g, "\\u003d"), { status, headers: { "content-type": "application/json" } });
+// Every run of six characters of a secret: a message that holds none of them holds no part of it longer than five.
+const sixes = (s) => Array.from({ length: s.length - 5 }, (_, i) => s.slice(i, i + 6));
+const assertNoPartOf = (e, ...secrets) => {
+  for (const secret of secrets) {
+    for (const part of sixes(secret)) assert.ok(!leaks(e).includes(part), `"${part}" of a secret in ${leaks(e)}`);
+  }
+};
+
+test("a JSON error value with escaped = signs leaks no part of the token or the credential, wherever the cut falls", async () => {
+  assert.match(EQ.token, /.=./);
+  assert.match(EQ_CREDENTIAL, /=$/);
+  // Each value is over 200 characters, and the secret straddles the cut at 200 for most offsets.
+  for (let at = 130; at < 200; at++) {
+    const value = (secret) => `${"x".repeat(at)}${secret}${"y".repeat(300)}`;
+    const body = { errorMessages: [value(EQ.token)], errors: { [value(EQ.token)]: value(EQ_CREDENTIAL) } };
+    const e = await failure(rig([escapedJson(400, body)], EQ).client.get("/x"));
+    assert.equal(e.code, "http");
+    assertNoPartOf(e, EQ.token, EQ_CREDENTIAL);
+  }
+});
+
+test("a JSON error body without errorMessages or errors leaks no escaped token either", async () => {
+  const e = await failure(rig([escapedJson(502, { message: `gateway saw ${EQ.token} and ${EQ_CREDENTIAL}` })], EQ).client.get("/x"));
+  assert.equal(e.status, 502);
+  assertNoPartOf(e, EQ.token, EQ_CREDENTIAL);
+  assert.match(e.detail, /gateway saw \[token\] and \[token\]/);
+});
+
 test("JIRA's error text reaches a message on one line, without control characters, each value capped at 200", async () => {
   const nasty = "bad\u001b[31m red\nsecond line\tand a tab\u0007\u202e";
   const e = await failure(rig([json(400, { errorMessages: [nasty, "z".repeat(300)], errors: { summary: "w".repeat(300) } })]).client.get("/x"));
@@ -254,7 +291,7 @@ test("an answer whose body cannot be read is unreachable, like a failed fetch", 
   assert.match(e.message, /could not reach JIRA at a\.atlassian\.net/);
 });
 
-test("every request has a 60-second timeout, a timeout is unreachable and says so, and redirects are not followed", async () => {
+test("every request has a timeout, a timeout is unreachable and says so, and redirects are not followed", async () => {
   const { calls, client } = rig([json(200, {}), json(200, {}), json(200, [{ id: "1" }])]);
   await client.get("/a");
   await client.post("/b", {});
@@ -273,6 +310,26 @@ test("every request has a 60-second timeout, a timeout is unreachable and says s
   const body = await failure(rig([slow]).client.get("/a"));
   assert.equal(body.code, "unreachable");
   assert.match(body.message, /timed out/);
+});
+
+test("an upload is bounded at 300 seconds and every other request at 60, and a timeout names its own bound", async () => {
+  const { timeouts, client } = rig([json(200, {}), json(201, {}), json(200, {}), json(200, [{ id: "1" }]), json(200, {})]);
+  await client.get("/a");
+  await client.post("/b", {});
+  await client.put("/c", {});
+  await client.upload("/d", "f.md", new TextEncoder().encode("x"));
+  await client.get("/e");
+  assert.deepEqual(timeouts, [60000, 60000, 60000, 300000, 60000]);
+  const timeout = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+  const upload = await failure(rig([timeout]).client.upload("/d", "f.md", new TextEncoder().encode("x")));
+  assert.equal(upload.code, "unreachable");
+  assert.match(upload.message, /timed out after 300 seconds/);
+  const get = await failure(rig([timeout]).client.get("/a"));
+  assert.match(get.message, /timed out after 60 seconds/);
+  // The retry of an upload gets its own 300 seconds.
+  const retried = rig([json(429, {}, { "retry-after": "1" }), json(200, [{ id: "1" }])]);
+  await retried.client.upload("/d", "f.md", new TextEncoder().encode("x"));
+  assert.deepEqual(retried.timeouts, [300000, 300000]);
 });
 
 test("a 3xx answer is an http error that names the status and the target host only", async () => {

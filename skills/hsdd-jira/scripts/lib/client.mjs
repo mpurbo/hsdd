@@ -15,6 +15,9 @@ const MAX_RETRIES = 3;
 const MAX_WAIT_MS = 30000;
 const BACKOFF_MS = [1000, 2000, 4000];
 const TIMEOUT_MS = 60000;
+// An upload may be 10 MiB on a slow line.
+const UPLOAD_TIMEOUT_MS = 300000;
+const MARKDOWN = "text/markdown; charset=utf-8";
 const PROXY_HINT = "Check the network. Behind a proxy, set NODE_USE_ENV_PROXY=1 if your Node version supports it.";
 
 const defaultSleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -29,20 +32,28 @@ const waitMs = (res, attempt) => {
 const codeOf = (status) =>
   status === 401 ? "credentials-rejected" : status === 403 ? "forbidden" : "http";
 
-// JIRA's error text, each value on one line and capped (render.mjs, oneLine).
-const detailOf = (text) => {
+// JIRA's error text, each value on one line and capped (render.mjs, oneLine). Each value parsed from
+// JSON is redacted before the cap cuts it: parsing restores a token that the JSON text held escaped
+// (an = sign written as a Unicode escape), and a cut token cannot be matched any more. JSON without
+// errorMessages or errors is written again without escapes, redacted and cut; only text that is not
+// JSON is used as it came.
+const detailOf = (text, redact) => {
+  const clean = (v) => oneLine(redact(v));
+  let body;
   try {
-    const body = JSON.parse(text);
-    if (body !== null && typeof body === "object") {
-      const messages = Array.isArray(body.errorMessages) ? body.errorMessages.map(oneLine) : [];
-      const fields = body.errors && typeof body.errors === "object"
-        ? Object.entries(body.errors).map(([k, v]) => `${oneLine(k)}: ${oneLine(v)}`)
-        : [];
-      const joined = [...messages, ...fields].join("; ");
-      if (joined) return joined;
-    }
-  } catch { /* not JSON: fall through to the raw text */ }
-  return oneLine(text);
+    body = JSON.parse(text);
+  } catch {
+    return oneLine(text);
+  }
+  if (body !== null && typeof body === "object") {
+    const messages = Array.isArray(body.errorMessages) ? body.errorMessages.map(clean) : [];
+    const fields = body.errors && typeof body.errors === "object"
+      ? Object.entries(body.errors).map(([k, v]) => `${clean(k)}: ${clean(v)}`)
+      : [];
+    const joined = [...messages, ...fields].join("; ");
+    if (joined) return joined;
+  }
+  return clean(JSON.stringify(body));
 };
 
 // The code of a failed connection, such as ENOTFOUND or CERT_HAS_EXPIRED; nothing else of the cause.
@@ -52,7 +63,7 @@ const causeCode = (e) => {
 };
 const timedOut = (e) => e?.name === "TimeoutError" || e?.cause?.name === "TimeoutError";
 
-export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSleep } = {}) {
+export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSleep, timeoutSignal = (ms) => AbortSignal.timeout(ms) } = {}) {
   const credential = Buffer.from(`${conn.email}:${conn.token}`).toString("base64");
   const auth = "Basic " + credential;
   const base = new URL(conn.baseUrl);
@@ -65,21 +76,21 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
     : [];
   const redact = (s) => secrets.reduce((text, secret) => text.split(secret).join("[token]"), String(s));
 
-  const unreachable = (e) => {
+  const unreachable = (e, timeoutMs) => {
     const code = causeCode(e);
-    const why = timedOut(e) ? `: the request timed out after ${TIMEOUT_MS / 1000} seconds` : code ? ` (${code})` : "";
+    const why = timedOut(e) ? `: the request timed out after ${timeoutMs / 1000} seconds` : code ? ` (${code})` : "";
     return new JiraError("unreachable", `could not reach JIRA at ${host}${why}. ${PROXY_HINT}`);
   };
 
-  // Each attempt has its own timeout. Redirects are not followed: a redirect is an error that names
-  // the status and the host it points to, never the full address.
-  async function send(path, init, { retry503 = true } = {}) {
+  // Each attempt has its own timeout: 60 seconds, 300 for an upload. Redirects are not followed: a
+  // redirect is an error that names the status and the host it points to, never the full address.
+  async function send(path, init, { retry503 = true, timeoutMs = TIMEOUT_MS } = {}) {
     for (let attempt = 0; ; attempt++) {
       let res;
       try {
-        res = await fetch(conn.baseUrl + path, { ...init, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
+        res = await fetch(conn.baseUrl + path, { ...init, redirect: "manual", signal: timeoutSignal(timeoutMs) });
       } catch (e) {
-        throw unreachable(e);
+        throw unreachable(e, timeoutMs);
       }
       if ((res.status === 429 || (res.status === 503 && retry503)) && attempt < MAX_RETRIES) {
         await sleep(waitMs(res, attempt));
@@ -97,8 +108,8 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
     }
   };
 
-  async function request(path, init, { allow404 = false, retry503 = true } = {}) {
-    const res = await send(path, init, { retry503 });
+  async function request(path, init, { allow404 = false, retry503 = true, timeoutMs = TIMEOUT_MS } = {}) {
+    const res = await send(path, init, { retry503, timeoutMs });
     if (res.status >= 300 && res.status < 400) {
       try { await res.body?.cancel(); } catch { /* the body is not needed */ }
       throw new JiraError("http", `JIRA answered ${res.status}, a redirect to ${redirectTarget(res)}. hsdd-jira does not follow redirects: check the base URL.`, { status: res.status });
@@ -107,13 +118,13 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
     try {
       text = await res.text();
     } catch (e) {
-      throw unreachable(e);
+      throw unreachable(e, timeoutMs);
     }
     if (res.status === 404 && allow404) return null;
     if (!res.ok) {
-      // The whole body is redacted before it is parsed or cut, and the detail again after parsing,
-      // for a token that the JSON text held in an escaped form.
-      const detail = redact(detailOf(redact(text)));
+      // The whole body is redacted before it is parsed, each parsed value before it is cut, and the
+      // detail again at the end.
+      const detail = redact(detailOf(redact(text), redact));
       const what = res.status === 401 ? "JIRA rejected the credentials"
         : res.status === 403 ? "JIRA refused the request"
         : `JIRA answered ${res.status}`;
@@ -139,15 +150,17 @@ export function createClient(conn, { fetch = globalThis.fetch, sleep = defaultSl
     get: (path, opts = {}) => request(path, { method: "GET", headers: jsonHeaders }, opts),
     post: withBody("POST"),
     put: withBody("PUT"),
+    // A .md file goes up as Markdown in UTF-8, so JIRA can show it as text; any other file without a
+    // type of its own.
     upload: (path, filename, bytes, opts = {}) => {
       const form = new FormData();
-      form.append("file", new Blob([bytes]), filename);
+      form.append("file", new Blob([bytes], filename.endsWith(".md") ? { type: MARKDOWN } : {}), filename);
       // No Content-Type: fetch sets multipart/form-data with its boundary.
       return request(path, {
         method: "POST",
         headers: { Authorization: auth, Accept: "application/json", "X-Atlassian-Token": "no-check" },
         body: form,
-      }, opts);
+      }, { ...opts, timeoutMs: UPLOAD_TIMEOUT_MS });
     },
   };
 }

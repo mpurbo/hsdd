@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, chmodSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, chmodSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { inTempHome } from "./helpers/jira-sandbox.mjs";
 import { join } from "node:path";
@@ -190,11 +190,13 @@ test("resolveConnection is never reached with credentials read from a relative p
 
 test("with HOME unset, writeCredentials creates no .config directory in the working directory", () => inTempHome(({ cwd, stray }) => {
   const home = tmp();
-  assert.throws(() => writeCredentials({}, creds, () => ""), (e) => e.code === "credentials-path");
-  assert.equal(existsSync(join(cwd, ".config")), false);
-  writeCredentials({}, creds, () => home);
-  assert.deepEqual(stray(), []);
-  assert.deepEqual(readCredentials({}, () => home), creds);
+  try {
+    assert.throws(() => writeCredentials({}, creds, () => ""), (e) => e.code === "credentials-path");
+    assert.equal(existsSync(join(cwd, ".config")), false);
+    writeCredentials({}, creds, () => home);
+    assert.deepEqual(stray(), []);
+    assert.deepEqual(readCredentials({}, () => home), creds);
+  } finally { rmSync(home, { recursive: true, force: true }); }
 }));
 
 test("credentials: absent is null; write sets modes 600 and 700, also over an existing file", () => {

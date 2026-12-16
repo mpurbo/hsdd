@@ -94,6 +94,15 @@ const warningOf = (u) => {
   return { code: "unparsed", message: `${u.file}:${u.line}: ${u.reason}; ${what}` };
 };
 
+// The extractor reports every level-3 section with a bullet list under the Phase Plan that is not a
+// phase. A phase heading carries its id or its number, so a section whose title holds no digit, such
+// as "Decisions", is not a phase section and gives no warning. A reason that quotes no title is kept.
+const notAPhaseSection = (u) => {
+  if (u.path !== "/phases/-") return false;
+  const title = /^the phase section "(.*)" could not be read/s.exec(u.reason)?.[1];
+  return title !== undefined && !/\d/.test(title);
+};
+
 const stateOf = (phase, node, signed, dropped) => {
   if (node?.status === "retired") return "retired";
   if (dropped) return "dropped";
@@ -147,6 +156,6 @@ export function readTree(root, { contextDir = "hsdd-context" } = {}) {
     method,
     phases,
     nodeIds: plan.nodes.map((n) => n.id),
-    warnings: plan.unparsed.filter((u) => u.path.startsWith("/phases")).map(warningOf),
+    warnings: plan.unparsed.filter((u) => u.path.startsWith("/phases") && !notAPhaseSection(u)).map(warningOf),
   };
 }

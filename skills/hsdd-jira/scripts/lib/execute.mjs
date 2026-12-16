@@ -6,6 +6,7 @@
 // Every stop and warning is an object literal whose code is a string literal: the
 // skill's text test collects the codes from the sources by that form.
 
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { JiraError } from "./client.mjs";
 import { digest } from "./adf.mjs";
@@ -191,10 +192,16 @@ const STEPS = {
       : { ...s, links: [...s.links, { from: a.from, to: a.to }] }),
   },
 
+  // The bytes uploaded are the bytes planned: the file is read again here, and a file whose digest is
+  // not the action's is not uploaded.
   attach: {
     call: async (a, s, { api, root, readFile }) => {
       const key = keyOfPhase(s, a.phase);
-      return api.attach(key, a.filename, await readFile(join(root, a.path)));
+      const bytes = await readFile(join(root, a.path));
+      if (createHash("sha256").update(bytes).digest("hex") !== a.digest) {
+        throw new Error(`the context file ${a.path} changed while apply ran, so it was not uploaded; run plan again`);
+      }
+      return api.attach(key, a.filename, bytes);
     },
     record: (a, s, { id }) => {
       const record = s.phases[a.phase];

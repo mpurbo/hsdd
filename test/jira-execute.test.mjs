@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { createClient, JiraError } from "../skills/hsdd-jira/scripts/lib/client.mjs";
 import { createApi } from "../skills/hsdd-jira/scripts/lib/api.mjs";
@@ -18,6 +19,7 @@ const TOKEN = "sekrit-token-4c1e9a";
 const LABELS = ["hsdd", "hsdd-shop"];
 const CREATE = "/rest/api/3/issue";
 
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const codes = (list) => list.map((w) => w.code);
 const names = (message, ...words) => words.forEach((w) => assert.ok(message.includes(w), `"${message}" should name ${w}`));
 
@@ -368,6 +370,34 @@ test("an upload of a changed context file marks the phase's earlier attachment n
   ]);
 }));
 
+test("a context file replaced between the plan and the upload is not uploaded, and the run stops at that step", withRig({}, async (r) => {
+  const ctx = r.tree.phases.find((p) => p.id === "shop.api.2").context;
+  const { result, executed } = await apply(r, { before: () => write(r.root, ctx.path, "# Current Phase: shop.api.2, edited during apply\n") });
+  const attaches = result.actions.filter((a) => a.kind === "attach");
+  assert.deepEqual(attaches.map((a) => [a.phase, a.digest]), [["shop.api.2", ctx.digest], ["shop.web.2", attaches[1].digest]]);
+  assert.equal(executed.error.action, attaches[0]);
+  names(executed.error.message, "shop.api.2", `the upload of ${attaches[0].filename} failed`, ctx.path, "changed while apply ran", "run plan again");
+  assert.deepEqual(r.fake.calls.filter((c) => c.path.endsWith("/attachments")), [], "nothing is uploaded");
+  assert.deepEqual(Object.values(r.fake.state.issues).flatMap((i) => i.attachments), []);
+  assert.deepEqual(executed.sidecar.phases["shop.api.2"].attachments, []);
+  assert.deepEqual(executed.done.map((a) => a.kind), result.actions.slice(0, result.actions.indexOf(attaches[0])).map((a) => a.kind));
+  assert.deepEqual(readSidecar(r.root), executed.sidecar);
+}));
+
+test("the upload sends the bytes it read, after checking them against the planned digest", async () => {
+  const sidecar = { ...emptySidecar(), phases: { "shop.api.2": storyRecord("ABC-3") } };
+  const bytes = Buffer.from("# Current Phase: shop.api.2\n");
+  const attach = { kind: "attach", phase: "shop.api.2", path: "x.md", filename: "shop.api.2.abcd1234.md", digest: sha256(bytes), size: bytes.length };
+  const sent = [];
+  const api = { attach: async (key, filename, b) => { sent.push([key, filename, Buffer.from(b).toString()]); return { id: "30001" }; } };
+  const { executed } = await stubbed({ actions: [attach], sidecar, api, readFile: () => bytes });
+  assert.equal(executed.error, null);
+  assert.deepEqual(sent, [["ABC-3", "shop.api.2.abcd1234.md", "# Current Phase: shop.api.2\n"]]);
+  const other = await stubbed({ actions: [attach], sidecar, api, readFile: () => Buffer.from("something else\n") });
+  names(other.executed.error.message, "x.md", "changed while apply ran");
+  assert.equal(sent.length, 1, "the changed bytes are not sent");
+});
+
 // ---------- preflight ----------
 
 test("missingFields lists the required fields with no default that neither the CLI nor extraFields sets", () => {
@@ -510,7 +540,7 @@ test("a create answered with an empty body keeps its pending entry and says JIRA
 
 test("an upload answered with an empty body says so, and that the next run finds the file by its name", async () => {
   const sidecar = { ...emptySidecar(), phases: { "shop.api.2": storyRecord("ABC-3") } };
-  const attach = { kind: "attach", phase: "shop.api.2", path: "x.md", filename: "shop.api.2.abcd1234.md", digest: "d", size: 1 };
+  const attach = { kind: "attach", phase: "shop.api.2", path: "x.md", filename: "shop.api.2.abcd1234.md", digest: sha256("x"), size: 1 };
   const api = createApi({ upload: async () => null }, { ...DEFAULTS, project: "ABC" });
   const { executed } = await stubbed({ actions: [attach], sidecar, api: { attach: api.attach }, readFile: () => Buffer.from("x") });
   names(executed.error.message, "shop.api.2", "the upload of shop.api.2.abcd1234.md", "without an attachment id", "by its name");

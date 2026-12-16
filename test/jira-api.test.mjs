@@ -188,6 +188,16 @@ test("attach stores the bytes under the issue and the Issue lists the attachment
   assert.deepEqual((await api.issue(key)).attachments, [{ id, filename: "context.md" }]);
 }));
 
+test("attach sends a .md file as text/markdown in UTF-8, and a file of any other name without a type of its own", withRig({}, async ({ api, fake }) => {
+  const { key } = await api.createIssue({ typeId: await typeId(api, "Story"), summary: "a", description: adf("a"), labels: [] });
+  await api.attach(key, "shop.api.2.abcd1234.md", Buffer.from("# Current Phase\n"));
+  await api.attach(key, "notes.txt", Buffer.from("plain\n"));
+  const [md, other] = fake.state.issues[key].attachments;
+  assert.equal(md.mimeType, "text/markdown; charset=utf-8");
+  // fetch names application/octet-stream for a part whose Blob has no type: what JIRA stored in the live run.
+  assert.equal(other.mimeType, "application/octet-stream");
+}));
+
 test("searchLabel follows every page of 120 issues, in creation order, in the project", withRig({}, async ({ api, fake }) => {
   const story = await typeId(api, "Story");
   for (let i = 0; i < 120; i++) {
@@ -309,17 +319,32 @@ const searching = (pages, limit = 150) => {
 };
 const anIssue = (n) => ({ key: `ABC-${n}`, id: String(n), fields: { summary: `s${n}`, labels: ["hsdd"], issuetype: { name: "Story" } } });
 
-test("searchLabel stops on isLast, on an empty page and on a repeated token", async () => {
+test("searchLabel stops on isLast and on an empty page", async () => {
   const last = searching(() => ({ issues: [anIssue(1)], nextPageToken: "more", isLast: true }));
   assert.deepEqual((await createApi(last, config).searchLabel("hsdd")).map((i) => i.key), ["ABC-1"]);
   assert.equal(last.calls(), 1);
   const empty = searching((n) => ({ issues: n === 1 ? [anIssue(1)] : [], nextPageToken: `t${n}` }));
   assert.deepEqual((await createApi(empty, config).searchLabel("hsdd")).map((i) => i.key), ["ABC-1"]);
   assert.equal(empty.calls(), 2);
-  const repeated = searching((n) => ({ issues: [anIssue(n)], nextPageToken: "same" }), 5);
-  assert.deepEqual((await createApi(repeated, config).searchLabel("hsdd")).map((i) => i.key), ["ABC-1", "ABC-2"]);
-  assert.equal(repeated.calls(), 2);
 });
+
+// A partial result could miss a labelled Story, and the run would create a second one.
+const repeatedPage = (e) => {
+  assert.ok(e instanceof JiraError, String(e));
+  assert.equal(e.code, "http");
+  assert.match(e.message, /the label search for hsdd repeated a page/);
+  return true;
+};
+
+test("a page token the label search already returned is an http error, not a partial result", withRig({ searchRepeatsPage: true }, async ({ api, fake }) => {
+  await api.createIssue({ typeId: await typeId(api, "Story"), summary: "a", description: adf("a"), labels: ["hsdd"] });
+  const before = fake.calls.length;
+  await assert.rejects(api.searchLabel("hsdd"), repeatedPage);
+  assert.equal(fake.calls.slice(before).length, 2);
+  const repeated = searching((n) => ({ issues: [anIssue(n)], nextPageToken: "same" }), 5);
+  await assert.rejects(createApi(repeated, config).searchLabel("hsdd"), repeatedPage);
+  assert.equal(repeated.calls(), 2);
+}));
 
 test("searchLabel gives up after 100 pages with an http error that says the search did not end", async () => {
   const endless = searching((n) => ({ issues: [anIssue(n)], nextPageToken: `t${n}` }));

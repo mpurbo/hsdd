@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { readTree, isSignedDoc, droppedIds } from "../skills/hsdd-jira/scripts/lib/tree.mjs";
 import { MAX_ATTACHMENT } from "../skills/hsdd-jira/scripts/lib/desired.mjs";
 import { parseVerificationDoc, droppedPhaseIds } from "../skills/hsdd-seal/scripts/lib/scan.mjs";
@@ -124,9 +125,32 @@ test("an unparsed dependsOn says dependencies not linked", () => {
 
 test("a phase section that cannot be read says phase not published", () => {
   const root = jiraTree();
-  edit(root, "hsdd/spec/shop.api.md", (s) => s.replace("### shop.api.4: Order audit", "### Fourth: Order audit"));
+  // A dash where the colon belongs: the heading holds the phase number, so it is a phase section.
+  edit(root, "hsdd/spec/shop.api.md", (s) => s.replace("### shop.api.4: Order audit", "### shop.api.4 - Order audit"));
   const t = readTree(root);
-  assert.ok(t.warnings.some((w) => w.code === "unparsed" && /phase not published/.test(w.message)), JSON.stringify(t.warnings));
+  const ws = t.warnings.filter((w) => w.code === "unparsed" && /phase not published/.test(w.message));
+  assert.equal(ws.length, 1, JSON.stringify(t.warnings));
+  assert.match(ws[0].message, /hsdd\/spec\/shop\.api\.md:\d+: the phase section "shop\.api\.4 - Order audit"/);
+});
+
+test("a section under the Phase Plan whose title holds no digit, such as Decisions, is not a phase section and gives no warning", () => {
+  const root = jiraTree();
+  edit(root, "hsdd/spec/shop.api.md", (s) => `${s}
+### Decisions
+
+- Orders stay in memory until the export phase.
+- The audit trail is append-only.
+`);
+  const t = readTree(root);
+  assert.deepEqual(t.warnings, []);
+  assert.deepEqual(t.phases.map((p) => p.id), readTree(jiraTree()).phases.map((p) => p.id));
+});
+
+test("the meeting-rooms tutorial tree, whose node specs carry a Decisions section, reads with no warning", () => {
+  const template = fileURLToPath(new URL("../docs/tutorial/meeting-rooms/template", import.meta.url));
+  const t = readTree(template);
+  assert.ok(t.phases.length > 0);
+  assert.deepEqual(t.warnings, []);
 });
 
 test("isSignedDoc and droppedIds agree with hsdd-seal on the seal fixture", () => {

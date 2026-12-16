@@ -25,6 +25,8 @@ export async function startFake({
   linkTypes = ["Blocks", "Relates"],
   required = {},
   searchLag = 0,
+  // A broken search that ignores the page token: every page is the first one again, with the same token.
+  searchRepeatsPage = false,
 } = {}) {
   const typeList = types.map((name, i) => ({ id: String(20001 + i), name }));
   const linkTypeList = linkTypes.map((name, i) => ({
@@ -84,7 +86,7 @@ export async function startFake({
     req.on("end", () => resolve(Buffer.concat(chunks)));
   });
 
-  // The one part named "file" of a multipart/form-data body.
+  // The one part named "file" of a multipart/form-data body, with the media type the part names (null when it names none).
   const parseMultipart = (body, contentType) => {
     const m = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType ?? "");
     if (!m) return null;
@@ -100,7 +102,8 @@ export async function startFake({
       const disposition = /content-disposition:[^\r\n]*/i.exec(head)?.[0] ?? "";
       if (/name="file"/.test(disposition)) {
         const filename = /filename="([^"]*)"/.exec(disposition)?.[1] ?? "";
-        return { filename, bytes: Buffer.from(body.subarray(headEnd + 4, next - 2)) };
+        const type = /^content-type:\s*([^\r\n]*)$/im.exec(head)?.[1].trim() ?? null;
+        return { filename, type, bytes: Buffer.from(body.subarray(headEnd + 4, next - 2)) };
       }
       at = next;
     }
@@ -207,7 +210,7 @@ export async function startFake({
       if (!issue) return { ...notFoundIssue, write: true };
       const part = parseMultipart(body, req.headers["content-type"]);
       if (!part) return { status: 400, body: { errorMessages: ["No file part named file."], errors: {} }, write: true };
-      const attachment = { id: String(30000 + ++attachmentCounter), filename: part.filename, size: part.bytes.length, bytes: part.bytes };
+      const attachment = { id: String(30000 + ++attachmentCounter), filename: part.filename, mimeType: part.type, size: part.bytes.length, bytes: part.bytes };
       issue.attachments.push(attachment);
       return { status: 200, body: [{ id: attachment.id, filename: attachment.filename, size: attachment.size }], write: true };
     }
@@ -218,10 +221,10 @@ export async function startFake({
         (i) => i.fields.project.key === project && (i.fields.labels ?? []).includes(label) && visibleToSearch(i),
       );
       const size = Math.min(body.maxResults ?? 50, 100);
-      const offset = body.nextPageToken ? Number(Buffer.from(body.nextPageToken, "base64").toString()) : 0;
+      const offset = body.nextPageToken && !searchRepeatsPage ? Number(Buffer.from(body.nextPageToken, "base64").toString()) : 0;
       const slice = matching.slice(offset, offset + size);
       const fieldsParam = Array.isArray(body.fields) ? body.fields.join(",") : null;
-      const more = offset + size < matching.length;
+      const more = searchRepeatsPage || offset + size < matching.length;
       return {
         status: 200,
         body: {
