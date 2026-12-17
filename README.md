@@ -143,7 +143,7 @@ The skills write their documents to be reviewed by an engineer who has not read 
 | `hsdd-adopt` | Bring an existing codebase into the tree: script-extracted seams, as-built node specs with an `## Observed surface` section, and `v0` contracts describing current behavior. Brownfield's entry point. |
 | `hsdd-intake` | Request mode: classify an incoming change request (PRD, RFC, ticket, incident), detect collisions with open intakes, route it into the existing tree, write the routing record and hand off; answer a request below the line with a node and a trailer. Sweep mode: sweep the shipped commits after launch into a dated record, one row per commit. A PRD is never a root. |
 | `hsdd-checkpoint` | Run the weekly (or context-triggered) evidence pass across the spec repo and every implementation repo, emitting a progress report, a revised execution plan, a regenerated atlas, and ticked milestone gates. One pass, four views; every finding becomes a plan step or an explicit waiver. |
-| `hsdd-milestone` | Generate a campaign's stakeholder milestone document once every leaf-parent in its scope is phase-planned. Each checkpoint is a demo and a gate; externally-gated work sits in a contingent tail outside the launch gate. Re-baseline the document when the dates move. |
+| `hsdd-milestone` | Generate a campaign's milestone document for stakeholders once every leaf-parent in its scope is phase-planned. Each milestone is a demo and a gate, and the launch window gives an optimistic, a base and a pessimistic date. A phase that waits on an external answer stays outside the launch gate, with what ships without it. Re-baseline the document when the dates move. |
 | `hsdd-summary` | Render offline HTML reading aids: the plan page (root to phase cards, for a reviewer, a stakeholder or an implementer) and the checkpoint page (the newest progress report and execution plan, for the lead running the sync, each lane's executor, and stakeholders). |
 | `hsdd-auto` | Run HSDD's planning chain unattended: compute the next step, dispatch one fresh subagent per skill invocation, answer or stop on each ask point per the owner's stop policy, gate and commit each step, and record every decision for one review sitting. |
 | `hsdd-seal` | Seal a released tree whose artifacts went stale, by script and with no model in the loop: a plan with a default class per phase, the owner's edit of that class, then retroactive verification docs by delegated sign-off, `Status: dropped` on unbuilt phases, pruned catch-up OpenSpec directories, closed intake records and the campaign document sealed into the archive. |
@@ -286,6 +286,10 @@ do. Every write is a dry run until `--write`. See the
 - [v0.18 specification](spec/hsdd-spec-v0_18.md): the delta that adds
   `hsdd-jira`, which publishes the open phases to JIRA Cloud by script;
   read it with v0.10 to v0.17.
+- [v0.19 specification](spec/hsdd-spec-v0_19.md): the delta that writes
+  the progress report, the execution plan and the milestone document from
+  templates, writes the atlas by script, and says that a phase "waits on"
+  an open question; read it with v0.10 to v0.18.
 - [User's guide](docs/users-guide.md): three worked examples (single-level,
   multi-level and brownfield), then running the project week to week,
   unattended runs, and what to do when a project drifts outside the method.

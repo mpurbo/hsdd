@@ -212,6 +212,7 @@ hsdd/adr/{nnn}-{title}.md + INDEX.md       cross-cutting decisions (hsdd-adr, re
 hsdd/scripts/gen-registry.mjs              registry generator (copied from hsdd-contract)
 hsdd/scripts/seams/                        seam extractor (copied from hsdd-adopt; adopted trees only)
 hsdd/scripts/summary/                      hsdd-summary's scripts (copied verbatim)
+hsdd/scripts/checkpoint/                   the script that writes the atlas (copied verbatim by hsdd-checkpoint's first run)
 hsdd/scripts/auto/                         hsdd-auto's scripts (copied by its first setup step; unattended runs only)
 hsdd/scripts/jira/                         hsdd-jira's scripts (copied verbatim by the skill)
 hsdd/templates/verification.md             verification-doc template, copied from hsdd-config
@@ -1400,7 +1401,7 @@ Billing's section might read:
 - confirm `auth-token@v1` consumers: [acme.backend.billing.2]
 - request `auth-token@v1`: which fixture do consumers mock against?
   - assumption: `hsdd/contract/fixture/auth-token/`
-  - contingent phases: acme.backend.billing.2
+  - waiting phases: acme.backend.billing.2
 ```
 
 A planner may find that its node relies on a fact from a sibling that no
@@ -1921,18 +1922,51 @@ repo, then writes four outputs:
 
 - a dated **progress report**: what is actually done, velocity, ranked
   blockers, and a findings register;
-- a dated **execution plan** that supersedes last week's: a plan graph of the
-  week's shape; a section for each sync the week depends on, with its entry
-  criteria, the decisions it settles, its exit criteria and what it unblocks
-  per lane; step tables where every step carries a detail block; external
-  tracks; and append-only guardrails;
-- a regenerated **atlas**, `hsdd/management/atlas.md`, with the tree and its
-  phase status, the contract graph and the ADR coverage map;
+- a dated **execution plan** that supersedes last week's: a legend of the
+  codes the plan uses; a plan graph of the week's shape; a section for each
+  sync the week depends on, with its entry criteria, the decisions it
+  settles, its exit criteria and what it unblocks per lane; step tables
+  where every step carries a detail block; external tracks; and append-only
+  guardrails;
+- the **atlas**, `hsdd/management/atlas.md`: the tree with the status of
+  each phase, the contract graph and the ADR coverage;
 - ticked **milestone gates**.
 
 Pass the repo paths in the prompt. They differ per machine, and the skill asks
 if you leave them out. Every finding becomes a plan step or an explicit
 waiver: the review compiles into next week's work, it never just advises.
+
+The progress report and the execution plan are written from templates in
+the skill, as the milestone document is. Their headings, labels and fixed
+sentences are the same every week, and the agent writes only the parts
+that need judgment. The header of each file is a list, with one field on
+each line. The header of a progress report names the report that it
+supersedes and the commit of every repository that the pass reviewed. When
+the tree lives in its own spec repo, the item of each implementation repo
+also gives the commit that its `hsdd/` submodule points at:
+
+```markdown
+# acme · Progress report (2026-10-30)
+
+- **Date:** 2026-10-30
+- **Supersedes:** [2026-10-23-progress.md](2026-10-23-progress.md)
+- **Mode:** full
+- **Repo baselines:**
+  - `acme-spec@4f2a9c1` (branch `main`)
+  - `acme-be@b81d3e0` (branch `main`, `hsdd` at `4f2a9c1`)
+  - `acme-fe@9c0e7a2` (branch `main`, `hsdd` at `4f2a9c1`)
+- **Companion docs:** [2026-10-30-execution-plan.md](2026-10-30-execution-plan.md) · [atlas.md](atlas.md)
+```
+
+The atlas has no part that needs judgment, so no agent writes any of it.
+A script writes the whole file. The checkpoint fetches the spec repo's main
+branch, then runs
+`node hsdd/scripts/checkpoint/atlas.mjs --date YYYY-MM-DD` and passes the
+path of each other implementation repo with `--repo`. The first checkpoint
+of a project copies the script to `hsdd/scripts/checkpoint/`. Do not edit
+the atlas: the next checkpoint overwrites it. Something in the atlas that
+looks wrong is a finding in the progress report, and its fix goes in the
+tree.
 
 The plan is written for its readers, not its author. Agent-run steps (🤖/🤝)
 carry the exact prompt to paste and a *Validate:* line. Human-only steps (👤)
@@ -1961,12 +1995,13 @@ derived and never edited:
   > `/hsdd-summary` render the plan page.
 
 - **The checkpoint page** (`checkpoint.html`): the newest progress report
-  and execution plan laid out for the sync. The lead sees the read, the
-  gates and their movement, the syncs, the plan graph, the blockers, and
-  how long each finding has been carried; each executor picks a lane and
-  works its steps in order, copying prompts from the page; stakeholders see
-  the verdict and the milestones in plain words. Once `hsdd/summary/`
-  exists, every checkpoint renders it at step 7, before the commit lands.
+  and execution plan laid out for the sync. The lead sees the sentence that
+  opens the progress report, the gates and their movement, the syncs, the
+  plan graph, the blockers, and how long each finding has been carried;
+  each executor picks a lane and works its steps in order, copying prompts
+  from the page; stakeholders see the verdict and the milestones in plain
+  words. Once `hsdd/summary/` exists, every checkpoint renders it at step
+  7, before the commit lands.
 
 `/hsdd-summary` check lists any page or prose that has gone stale.
 
@@ -1981,19 +2016,166 @@ not parsed.
 ### Milestones
 
 Once every leaf-parent in the campaign's scope is phase-planned, which is
-the first moment total scope is computable, generate the stakeholder
-document:
+the first moment the total scope can be counted, generate the milestone
+document for the stakeholders:
 
 > `/hsdd-milestone` generate the milestone document.
 
-Each milestone is a **demo** (something a stakeholder can watch work) plus a
-**gate** (yes/no checkboxes). Externally-gated phases go to the **contingent
-tail**: excluded from the launch gate, each with a pre-agreed degradation path,
-so an external team's silence is a plan rather than a slip. The weekly
-checkpoint ticks the gates. `hsdd-milestone` runs again only to re-baseline,
-on a gate red two checkpoints running or a scope change the dates cannot
-absorb, and a re-baseline states the old window and the new one together, so
-slips stay visible.
+The document is `hsdd/management/{date}-milestones.md`. It holds the
+milestones of one campaign, the launch window, and the phases that wait on
+an external answer. Each milestone has a target date, a **demo** and a
+**gate**. The demo is what a stakeholder can see working at the target
+date. The gate is a list of boxes, one for each phase that the milestone
+adds. `hsdd-milestone` writes the document from a template, so its
+headings, labels and fixed sentences are the same in every campaign. The
+document does not explain how milestones work. This section does.
+
+**When a box is ticked.** A box is ticked when the verification doc of its
+phase is merged to the spec repo's main branch. The document says so in
+one fixed sentence, with the name of your main branch: "A box is ticked
+when the verification document of its phase is merged to `main`." Nobody
+ticks a box by hand, and `hsdd-milestone` never ticks one. The weekly
+checkpoint, `hsdd-checkpoint`, ticks the boxes from the same evidence that
+it counts in the progress report. A gate can also hold a line for a
+decision that your own organization must make before a phase of the gate
+can start, such as a product decision or a legal sign-off. This decision
+line names the open question, the person who decides, and the date by
+which they must decide for the milestone to keep its target. Its box is
+ticked when that open question is marked `RESOLVED` in its spec.
+
+**The slip tolerance.** The `Launch window` section gives a slip tolerance
+in days. A milestone is late when it missed its target date by more than
+the slip tolerance of the milestone document. When `hsdd-milestone` writes
+the first document of a campaign, it asks you for the number of days. A
+document that replaces an older one keeps the slip tolerance of the older
+one.
+
+**The three launch cases.** The launch gate is the set of milestones that
+must be met before the launch, from M1 to the last one. The `Launch window`
+section names them and counts their phases, and its table gives three
+launch dates. The base case is the launch date at the rate used for
+planning in the newest progress report. The document names that rate, in
+PE per manday, in its `Rate` item. The optimistic case and the pessimistic
+case are the earliest and the latest launch date that the same evidence
+supports, and each row says what its case assumes. Before the first
+progress report there is no measured rate, so the document uses the rate
+that the phase plans assume, and the optimistic and the pessimistic dates
+lie further from the base date. Week 1 is the week that holds the
+document's date.
+
+**When the dates need a new plan.** Every weekly checkpoint compares the
+gates with their target dates and writes the result in the progress
+report's `Milestone gate status` section. The section ends with two lines:
+
+- `Late for two reports in a row` lists the milestones that were late in
+  this report and in the previous one. Until two progress reports have
+  checked the current milestone document, the line reads "cannot be
+  checked before the second report".
+- `Dates need a new plan` reads `yes` for one of two reasons: a milestone
+  is on the line above, or the phase totals moved because the scope
+  changed. The line gives the reason and tells you to run `hsdd-milestone`.
+
+When you run `hsdd-milestone` again, it checks whether the dates still
+hold. If they do, it changes the gates in the same file and adds a line to
+the change log that says why the dates hold. If they do not, it writes a
+new dated document. The new document links the old one in its `Supersedes`
+item, and its `Launch window` section gives the previous base date beside
+the new one and says why it moved, so that the slip stays visible. You can
+also run `hsdd-milestone` yourself when you learn of a slip or a change of
+scope before a report shows it.
+
+**When the last box is ticked.** The campaign is over. The checkpoint that
+ticks the last box seals the document: it adds `- **Sealed:** {date}` as
+the last item of the header, adds a line to the change log, and moves the
+file to `hsdd/management/archive/`. Nobody ticks or edits a sealed document
+again. A project has one unsealed milestone document at a time, so run
+`hsdd-milestone` to write the document of the next campaign. When
+`hsdd-seal` closes a released tree, it seals the document in the same way.
+
+**Phases that wait on an external answer.** A phase waits on an external
+answer when its Dependencies line names an open question that has `ext:`
+in the `Waits on` column of its spec's table of open questions, and that
+question is not resolved. The project cannot promise a date that another
+organization controls, so such a phase is outside the launch gate. The
+document lists it in the section `Waiting on an external answer`, with the
+question it waits on and who answers it, when it can start, its estimate,
+and what ships without it. What ships without it is the fallback that the
+stakeholders accept in advance, so that a late answer does not move the
+launch. A phase that waits on a decision of your own organization stays in
+its gate, with the decision line described above, because someone in your
+organization can be asked to decide.
+
+A milestone document for a small campaign of the acme example, as
+`hsdd-milestone` writes it:
+
+```markdown
+# acme · Milestones (2026-11-02)
+
+- **Date:** 2026-11-02
+- **Campaign:** Merchant onboarding, first release
+- **Basis:** [2026-10-30-progress.md](2026-10-30-progress.md)
+- **Rate:** 0.3 PE per manday, the rate used for planning in the Basis report
+- **Companion docs:** [2026-10-30-execution-plan.md](2026-10-30-execution-plan.md) · [atlas.md](atlas.md)
+
+## Launch window
+
+- **Launch gate:** M1 to M2, 6 phases.
+- **Slip tolerance:** 3 days. A milestone that misses its target by more than this is late.
+
+| Case | Week | Date | Assumes |
+|---|---|---|---|
+| Optimistic | 5 | 2026-12-04 | Every full-review phase passes its first review. |
+| Base | 6 | 2026-12-11 | The team keeps the rate used for planning. |
+| Pessimistic | 7 | 2026-12-18 | Two full-review phases need a second review each. |
+
+## Milestones
+
+A box is ticked when the verification document of its phase is merged to `main`.
+
+| Milestone | Target | Phases |
+|---|---|---:|
+| M1: A merchant signs up and gets a token | week 3 (2026-11-20) | 4 |
+| M2: A merchant pays the first invoice | week 6 (2026-12-11) | 2 |
+| Waiting on an external answer | after its answer | 1 |
+| **Total** | | **7** |
+
+### M1: A merchant signs up and gets a token
+
+- **Target:** week 3 (2026-11-20)
+- **Demo:** On staging, a merchant signs up through the API and receives a
+  token. The billing API accepts the token.
+
+**Gate:**
+
+- [ ] `acme.backend.auth.1` Types + auth-token contract
+- [ ] `acme.backend.auth.2` Token issuance (provider X)
+- [ ] `acme.backend.auth.3` Session store
+- [ ] `acme.backend.auth.4` Auth API + wiring
+- [ ] OQ2 how long a token lives: the product lead decides by 2026-11-13
+
+### M2: A merchant pays the first invoice
+
+- **Target:** week 6 (2026-12-11)
+- **Demo:** On staging, a merchant pays the first invoice with a test card
+  and sees it marked as paid.
+
+**Gate:**
+
+- [ ] `acme.backend.billing.1` Invoice model
+- [ ] `acme.backend.billing.2` Invoice payment
+
+## Waiting on an external answer
+
+These phases are outside the launch gate. Each one starts when its answer arrives.
+
+| Phase | Waits on | Starts when | Estimate | What ships without it |
+|---|---|---|---:|---|
+| `acme.backend.billing.3` Bank payouts | OQ-B5, the bank | The bank gives the billing team access to its test system. | 1 PE | The finance team pays merchants by hand. Merchants see the payout date on their billing page. |
+
+## Change log
+
+- 2026-11-02: created from [2026-10-30-progress.md](2026-10-30-progress.md).
+```
 
 ### Open questions
 
@@ -2002,16 +2184,19 @@ spec (`OQ{n}` at the root, `OQ-B3`-style in nodes, prefixes declared in
 `conventions.md`) with a status table (`OPEN` / `PARTIAL` / `RESOLVED (date)`);
 every other artifact cites the ID. Each question also has a detail
 subsection in the owning spec, headed with its id, a colon and a title:
-`### OQ-B3: Retry window`. Phase plans mark contingent phases
-`contingent (OQ-…)`, and both the milestone tail and the checkpoint's health
-pass are built from those markers. A plan that goes ahead on an assumed
-answer marks the Scope item that depends on it `(assumed, OQ-B3)`, so that
-reconcile finds the item when the real answer arrives. When an ADR or a
-contract settles a question, the skill that writes it marks the question
-`RESOLVED (date)` in the owning spec and adds one paragraph to its detail
-subsection that opens "Resolved on {date}" and says who decided and where
-the answer is. An ID that is cited but never defined, the
-classic `OQ-B3` phantom, is a finding, not a typo.
+`### OQ-B3: Retry window`. The table's `Waits on` column names who answers
+the question, and `ext:` in that column marks an answer from outside your
+organization. A phase that cannot start before a question is answered is a
+**waiting phase**, and its Dependencies line says `waits on OQ-B3`. The
+milestone document's `Waiting on an external answer` section and the
+checkpoint's health pass are built from those markers. A plan that goes
+ahead on an assumed answer marks the Scope item that depends on it
+`(assumed, OQ-B3)`, so that reconcile finds the item when the real answer
+arrives. When an ADR or a contract settles a question, the skill that
+writes it marks the question `RESOLVED (date)` in the owning spec and adds
+one paragraph to its detail subsection that opens "Resolved on {date}" and
+says who decided and where the answer is. An ID that is cited but never
+defined, the classic `OQ-B3` phantom, is a finding, not a typo.
 
 ### Multi-repo projects
 
@@ -3692,6 +3877,47 @@ Upgrades are additive: reinstall the skills, and nothing already written is
 rewritten. Each release's entry in the [changelog](../CHANGELOG.md) has the
 full list of changes. The notes below say what changes for a project in
 flight, newest release first.
+
+### From 0.18.0 to 0.19.0
+
+Reinstall the fourteen skills. No existing document is rewritten. The
+release changes how the four management files are written: the progress
+report, the execution plan and the milestone document come from templates,
+a script writes the atlas, and the header of each file is a list. It also
+changes the words for a phase that waits on an open question. Copy the
+scripts once:
+
+- Copy `hsdd-checkpoint`'s `scripts/` directory to
+  `hsdd/scripts/checkpoint/`. It holds the script that writes the atlas. If
+  you do not copy it, the first checkpoint after the upgrade copies it and
+  commits it with its documents.
+- As after any release, copy again each of these directories that your
+  project has, from the skill it came from: `hsdd/scripts/summary/`,
+  `hsdd/scripts/seal/`, `hsdd/scripts/sweep/` and `hsdd/scripts/jira/`.
+  Each holds a file that this release changes.
+
+What you already have stays as it is, and the skills and scripts still read
+it:
+
+- A management file written before 0.19.0 keeps its header of
+  `**Field:** value` lines and its sections. The checkpoint page reads both
+  forms, a new document may supersede an older one, and the checkpoint
+  ticks and seals an older milestone document in the form it has.
+- A phase plan written before 0.19.0 marks a waiting phase
+  `contingent (OQ-id)`. A plan written from 0.19.0 on marks it
+  `waits on OQ-id`. Both are read, and an older plan is not rewritten. The
+  label in a `request` entry of the pending-governance section changes in
+  the same way, from `contingent phases:` to `waiting phases:`, and both
+  labels are read.
+
+New documents use the new forms from the next checkpoint and the next run
+of `hsdd-milestone`. The next checkpoint overwrites
+`hsdd/management/atlas.md` with the script's output; do not edit it. In a
+new milestone document, the phases that wait on an external answer are in
+the section `Waiting on an external answer`.
+[Milestones](#milestones) explains what the milestone document no longer
+says about itself, and the
+[v0.19 specification](../spec/hsdd-spec-v0_19.md) has the rules.
 
 ### From 0.17.0 to 0.18.0
 

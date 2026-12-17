@@ -83,7 +83,7 @@ const GLOSSARY = [
   ["stable", "Stable contract", "A contract with at least one executable validation artifact, a schema or a fixtures directory. The producer's gate replays it and consumers test against the same fixtures."],
   ["registry", "Registry", "The INDEX.md files for contracts and ADRs. A script generates them from frontmatter; nobody, human or agent, edits them by hand."],
   ["adr", "ADR", "Architecture Decision Record: a cross-cutting, durable decision kept as its own file, such as hsdd/adr/001-auth-provider.md, so the registry and phase contexts can find it by id. A decision inside one node stays a D{n} in that node's spec."],
-  ["oq", "Open question (OQ)", "A decision that cannot be made yet. It is defined once, in the spec that owns it (OQ3 at the root, OQ-B3 in a node), and cited everywhere else by id. Phases that wait on it are marked contingent."],
+  ["oq", "Open question (OQ)", "A decision that cannot be made yet. It is defined once, in the spec that owns it (OQ3 at the root, OQ-B3 in a node), and cited everywhere else by id. A phase that waits on it names it in its Dependencies, in the form waits on OQ-B3."],
   ["sources", "Sources", "The input documents (PRD, RFC, design, ticket) that govern a node. Sources trickle down at every split, so a later step reads the original rather than a summary of a summary."],
   ["tier", "Review tier", "How much human attention a phase gets at its gate, set by risk: gate-only, spot-check, or full-review. The tier also sets how many artifacts the coding cycle writes."],
   ["freeze", "Governance freeze", "During phase planning, contracts, ADRs, conventions.md and the registries are read-only, at the root and in every worktree. Planners write the changes they need into their own plan file, as data."],
@@ -102,8 +102,8 @@ const GLOSSARY = [
   ["intake", "Intake record", "The dated record hsdd-intake writes for each change request before any handoff: class, landing nodes, contracts, promotions, collisions, routing. Never superseded; records accumulate, one per request."],
   ["backfill", "Backfill", "The finding filed when commits ship with no phase and no sweep row, such as a hotfix. Its step is a sweep over the unswept range, and a retro row in that sweep is what earns a retro phase, with a verification doc marked retroactive."],
   ["checkpoint", "Checkpoint", "hsdd-checkpoint: one evidence pass over the spec repo and every implementation repo, usually weekly, producing a progress report, an execution plan, the atlas, and ticked milestone gates."],
-  ["atlas", "Atlas", "hsdd/management/atlas.md: a regenerated bird's-eye view of the tree with phase status, the contract graph, and ADR coverage. Derived only; if it disagrees with the artifacts, the atlas is wrong."],
-  ["milestone", "Milestone", "A stakeholder checkpoint: a demo someone can watch work, plus a gate of yes/no checkboxes. Work that waits on outside parties goes to a contingent tail outside the launch gate."],
+  ["atlas", "Atlas", "hsdd/management/atlas.md: a bird's-eye view of the tree with phase status, the contract graph, and ADR coverage. A script writes the whole file at every checkpoint, and nobody edits it. If it disagrees with the artifacts, the fix goes in the tree."],
+  ["milestone", "Milestone", "A stakeholder checkpoint: a demo someone can watch work, plus a gate of yes/no checkboxes. A phase that waits on an external answer is listed outside the launch gate, under Waiting on an external answer."],
   ["reading-aid", "Reading aid", "An optional offline HTML page rendered by hsdd-summary over the canonical files: the plan page for reviewers and the checkpoint page for the weekly sync. Derived, never edited."],
   ["segment", "Run and segment", "An unattended run is one hsdd-auto effort on one branch, configured by hsdd/auto/run.yaml. A segment is one stretch of it, opened by one owner instruction (the first /hsdd-auto, an intake, or an answer to STOP.md), with one mode, one stop policy and one report."],
   ["orchestrator", "Orchestrator", "The agent session that runs hsdd-auto. It launches one fresh subagent per step, answers stops as the owner's stand-in or ends the run, reviews each step, and runs the scripts that gate, commit and record. It never runs a planning skill in its own context."],
@@ -702,13 +702,13 @@ ${body}</pre></div>`;
   if (!reconciled) {
     return `${gov}<div class="cols">
       ${wt("plan-auth", "hsdd/spec/acme.backend.auth.md", "- confirm `auth-token@v1` produced_by:\n    [acme.backend.auth.2]\n- amend `auth-token@v1`: expired tokens\n    return 401, never 403")}
-      ${wt("plan-billing", "hsdd/spec/acme.backend.billing.md", "- confirm `auth-token@v1` consumers:\n    [acme.backend.billing.2]\n- request `auth-token@v1`: which fixture\n    do consumers mock against?\n  - assumption: the fixtures in\n      hsdd/contract/fixture/auth-token/\n  - contingent phases:\n      acme.backend.billing.2")}
+      ${wt("plan-billing", "hsdd/spec/acme.backend.billing.md", "- confirm `auth-token@v1` consumers:\n    [acme.backend.billing.2]\n- request `auth-token@v1`: which fixture\n    do consumers mock against?\n  - assumption: the fixtures in\n      hsdd/contract/fixture/auth-token/\n  - waiting phases:\n      acme.backend.billing.2")}
     </div>`;
   }
   return `${flow([["k-impl", "Merge both plan branches", "clean: they touched different files", "1"], ["k-process", "hsdd-reconcile drains", "at the root, once", "2"], ["k-gate", "You resolve each request", "the fixture question", "3"], ["k-done", "Governance updated", "contract stable, registry regenerated", "4"]])}
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Entry</th><th>What reconcile does</th></tr></thead><tbody>
       <tr><td class="mono">confirm</td><td>finalizes the contract's produced_by and consumers phase ids</td></tr>
-      <tr><td class="mono">request</td><td>asks you; contingent phases wait until it is resolved</td></tr>
+      <tr><td class="mono">request</td><td>asks you; the phases it lists wait until it is resolved</td></tr>
       <tr><td class="mono">amend</td><td>adds the guarantee to the contract body; a breaking change goes to you and bumps the version</td></tr>
       <tr><td class="mono">note</td><td>a fact for conventions.md; dropped if the registry already says it</td></tr>
     </tbody></table></div>${gov}`;
@@ -1086,7 +1086,7 @@ function checkpointView() {
     <div class="cards">
       <div class="card"><h3>Progress report</h3><p>What is actually done, with evidence. Velocity per lane, ranked blockers, a findings register, an honest verdict.</p></div>
       <div class="card"><h3>Execution plan</h3><p>This week's steps. Agent steps carry the exact prompt to paste; human steps carry why, what to do, and when it is done.</p></div>
-      <div class="card"><h3>Atlas</h3><p>The tree with phase status, the contract graph, and ADR coverage. Regenerated whole every time.</p></div>
+      <div class="card"><h3>Atlas</h3><p>The tree with phase status, the contract graph, and ADR coverage. Written whole by a script at every checkpoint; nobody edits it.</p></div>
       <div class="card"><h3>Milestone gates</h3><p>Ticked from the same evidence, never from claims.</p></div>
     </div>
     <div class="verdict neutral">Every finding becomes a plan step or an explicit waiver. The review compiles into next week's work; it never just advises. When new context lands mid-week, a scoped checkpoint issues a revised plan the same day.</div>`;
@@ -1112,11 +1112,11 @@ function loopView() {
 
 function milestoneView() {
   return `<div class="ms">
-    <div class="ms-card"><span class="eyebrow">M1 · base Nov 6 · window Nov 4-12</span><h3>Demo: a merchant signs up on web and receives a token</h3><ul><li><span class="box">[x]</span>acme.backend.auth.1-4 done</li><li><span class="box">[x]</span>auth-token@v1 replay green</li><li><span class="box">[ ]</span>acme.web.signup.2 done</li></ul></div>
+    <div class="ms-card"><span class="eyebrow">M1 · base Nov 6 · window Nov 4-12</span><h3>Demo: a merchant signs up on web and receives a token</h3><ul><li><span class="box">[x]</span>acme.backend.auth.1-4 done</li><li><span class="box">[x]</span>acme.web.signup.1 done</li><li><span class="box">[ ]</span>acme.web.signup.2 done</li></ul></div>
     <div class="ms-card"><span class="eyebrow">M2 · base Nov 27 · window Nov 24-Dec 5</span><h3>Demo: a merchant pays the first invoice</h3><ul><li><span class="box">[ ]</span>acme.backend.billing.1-3 done</li><li><span class="box">[ ]</span>acme.web.billing.1 done</li></ul></div>
-    <div class="ms-card tail"><span class="eyebrow">Contingent tail · outside the launch gate</span><h3>Bank payout rails</h3><ul><li>Waits on: the bank's sandbox (OQ-B3)</li><li>Degradation path: manual payouts at launch</li></ul></div>
+    <div class="ms-card tail"><span class="eyebrow">Waiting on an external answer · outside the launch gate</span><h3>Bank payout rails</h3><ul><li>Waits on: the bank's sandbox (OQ-B3)</li><li>What ships without it: manual payouts at launch</li></ul></div>
   </div>
-  <div class="verdict neutral">Each milestone is a demo someone can watch work plus yes/no gate items. The checkpoint ticks the gates. A gate red at two checkpoints in a row, or a scope change the dates cannot absorb, triggers a re-baseline that states the old window and the new one together.</div>`;
+  <div class="verdict neutral">Each milestone is a demo someone can watch work plus yes/no gate items. The weekly checkpoint ticks a box when the phase's verification doc is merged to main. The dates need a new plan when a milestone is late in two progress reports in a row, or when the phase totals move. The new document states the previous window beside the new one.</div>`;
 }
 
 // ---------------------------------------------------------------- chapter: begin
@@ -1480,7 +1480,7 @@ const CHAPTERS = [
         ${deeper([spec("§3.6", "36-context-isolation-the-payoff")])}` },
       { title: "Decisions that span nodes become ADRs", visual: adrView, body: () => `
         <p>A decision that affects several nodes and outlives any one of them, such as the auth provider, becomes an ${t("adr", "ADR")} file. Phase contexts then receive only its Decision and Consequences.</p>
-        <p>A decision that cannot be made yet becomes an ${t("oq", "open question")} with an id. Phases that wait on it are marked contingent. When the question waits on an outside party, the milestone document moves those phases to a contingent tail outside the launch gate.</p>
+        <p>A decision that cannot be made yet becomes an ${t("oq", "open question")} with an id. A phase that waits on it names it in its Dependencies, in the form waits on OQ-B3. When the question waits on an outside party, the milestone document lists those phases under Waiting on an external answer, outside the launch gate.</p>
         ${deeper([spec("§4", "4-adrs-and-open-questions")])}` },
     ],
   },
@@ -1607,7 +1607,7 @@ const CHAPTERS = [
         ${key("Management documents cite; they never define. A decision made in a sync lands in a spec, a contract, or an ADR, or it does not exist.")}` },
       { title: "Milestones for stakeholders", visual: milestoneView, body: () => `
         <p>Once every leaf-parent in a campaign is phase-planned, total scope is computable and ${c("hsdd-milestone")} writes the stakeholder document. Each ${t("milestone", "milestone")} is a demo plus a gate.</p>
-        <p>Work that waits on an outside party sits in a contingent tail with a pre-agreed fallback, so another team's silence is a plan rather than a slip.</p>
+        <p>Work that waits on an outside party is listed under Waiting on an external answer, with what ships without it, so a late answer does not move the launch.</p>
         <p>Optional ${t("reading-aid", "reading aids")} render the plan and the checkpoint as offline HTML pages for reviewers and the weekly sync.</p>
         ${deeper([spec("§12", "12-management-layer"), guide("Running the project", "running-the-project")])}` },
     ],
