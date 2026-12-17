@@ -248,6 +248,11 @@ The checkpoint ticks the gates.
 - 2026-09-01: generated
 `;
 
+export const MILESTONES_V19 = MILESTONES.replace(
+  "**Date:** 2026-09-01 · **Audience:** stakeholders\n**Campaign:** release train 2.4\n**Basis:** no progress report yet\n",
+  "- **Date:** 2026-09-01\n- **Campaign:** release train 2.4\n- **Basis:** none. No progress report exists yet.\n",
+).replace("## How to read this", "## Launch window");
+
 export const RELEASE_AT = "2026-09-15T10:00:00+07:00";
 export const CATCHUP_AT = "2026-10-25T10:00:00+07:00";
 

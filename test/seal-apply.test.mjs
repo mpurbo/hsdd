@@ -176,7 +176,7 @@ test("opsPrune honours the owner removing a directory from the plan", () => {
 });
 
 // Task 7: the close step
-import { MILESTONES } from "./helpers/seal-fixture.mjs";
+import { MILESTONES, MILESTONES_V19 } from "./helpers/seal-fixture.mjs";
 import { writeFileSync } from "node:fs";
 import { closeIntake, tickMilestone, opsClose } from "../skills/hsdd-seal/scripts/lib/close.mjs";
 
@@ -240,6 +240,21 @@ test("tickMilestone seals when every gate with known phases is ticked", () => {
   assert.ok(r.text.indexOf("- **Sealed:** 2026-11-03") < r.text.indexOf("\n## "));
   const again = tickMilestone(r.text, { done: DONE, dropped: DROPPED, today: "2026-11-03", release: "2.4.0", phaseIds: MS_IDS });
   assert.equal(again.text, r.text);
+});
+
+test("tickMilestone adds the Sealed line as the last item of a list header, with no blank line before it", () => {
+  const text = MILESTONES_V19.replace(/^- \[ \] .*acme\.api\.10.*\n/m, "");
+  const r = tickMilestone(text, { done: DONE, dropped: DROPPED, today: "2026-11-03", release: "2.4.0", phaseIds: MS_IDS });
+  assert.equal(r.sealed, true);
+  assert.ok(r.text.includes("- **Basis:** none. No progress report exists yet.\n- **Sealed:** 2026-11-03\n\n## Launch window"));
+  assert.equal(tickMilestone(r.text, { done: DONE, dropped: DROPPED, today: "2026-11-03", release: "2.4.0", phaseIds: MS_IDS }).text, r.text);
+});
+
+test("tickMilestone puts the Sealed item after the nested lines of a list header", () => {
+  const nested = MILESTONES_V19.replace("- **Basis:**", "- **Companion docs:**\n  - [a.md](a.md)\n  - [b.md](b.md)\n- **Basis:**") .replace("- **Basis:** none. No progress report exists yet.\n", "- **Basis:** none. No progress report exists yet.\n- **Repo baselines:**\n  - `acme@abc1234`\n");
+  const text = nested.replace(/^- \[ \] .*acme\.api\.10.*\n/m, "");
+  const r = tickMilestone(text, { done: DONE, dropped: DROPPED, today: "2026-11-03", release: "2.4.0", phaseIds: MS_IDS });
+  assert.ok(r.text.includes("  - `acme@abc1234`\n- **Sealed:** 2026-11-03\n\n## Launch window"));
 });
 
 test("tickMilestone keeps a gate open when it names a phase that is neither done nor dropped", () => {

@@ -77,7 +77,9 @@ export function tickMilestone(text, { done, dropped, today, release, phaseIds })
     const first = headings(ls).find((h) => h.level === 2);
     let at = first ? first.line : ls.length;
     while (at > 0 && !ls[at - 1].trim()) at--;
-    ls.splice(at, 0, "", `- **Sealed:** ${today}`);
+    const last = at > 0 ? ls[at - 1] : "";
+    const inList = /^(?:[-*] |\s+\S)/.test(last);
+    ls.splice(at, 0, ...(inList ? [] : [""]), `- **Sealed:** ${today}`);
   }
   return { text: finish(ls), sealed, open, absorbed };
 }
