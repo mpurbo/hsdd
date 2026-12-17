@@ -63,6 +63,7 @@ test("the specification is v0.19.0 and has its chapters", () => {
   assert.match(s, /^\*\*Version:\*\* 0\.19\.0$/m);
   for (const h of ["## 1. What 0.19 Changes and Why", "## 2. The Header of a Management File", "## 3. The Document Shapes", "## 4. Writing Rules", "## 5. The Atlas Script", "## 6. Reading the Two Forms", "## 7. The Word for a Phase That Waits", "## 8. Skill Deltas", "## 9. Compatibility and Upgrade", "## 10. Rulings and Calls"]) assert.ok(s.includes(`\n${h}\n`), h);
   // The two blocks that the atlas script and the two skills are built from.
-  has(specBlock("### 3.4 Atlas"), "- main branch: `{ref}@{sha}`");
+  // The exact line, with its indentation: the item is the last of the nested Baselines list.
+  assert.ok(specBlock("### 3.4 Atlas").split("\n").includes("  - main branch: `{ref}@{sha}`"), "the main branch item of 3.4");
   assert.ok(specBlock("### 4.1 Writing a Management File").startsWith("## Writing a Management File\n"), "the block of 4.1");
 });

@@ -3,13 +3,13 @@
 - **Date:** {date}
 - **Campaign:** «write: the name of the campaign, one line»
 - **Basis:** [{progress-file}]({progress-file})
-- **Rate:** {rate} PE per week, observed in the Basis report
+- **Rate:** {rate} PE per manday, observed in the Basis report
 - **Companion docs:** [{plan-file}]({plan-file}) · [atlas.md](atlas.md)
 - **Supersedes:** [{old-file}]({old-file})
 
 <!-- variants of the header lines
 Basis, when no progress report exists:   - **Basis:** none. No progress report exists yet.
-Rate, when no rate was observed:         - **Rate:** {rate} PE per week, assumed from the phase plans
+Rate, when no rate was observed:         - **Rate:** {rate} PE per manday, assumed from the phase plans
 Supersedes:                              written only when the dates moved and this document replaces an older one
 -->
 

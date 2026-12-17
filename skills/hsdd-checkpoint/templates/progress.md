@@ -28,9 +28,9 @@ the main risk»
 | **Waiting on an external answer** | {count} |
 | **Claimed, not verified** | {count} |
 | **Dropped** | {count}: {phase-ids} |
-| **Observed rate** | {lane}: {rate} PE per week · {lane}: {rate} PE per week |
+| **Observed rate** | {lane}: {rate} PE per manday · {lane}: {rate} PE per manday |
 | **Remaining effort** | {pe} PE |
-| **Expected finish** | {date}, or the reason there is no date |
+| **Expected finish** | {date, or the reason there is no date} |
 | **Grandfathered contracts** | {count} (previous: {count}) · set source: {source} |
 
 ## Milestone gate status
@@ -62,9 +62,9 @@ A phase is done when its verification document is merged to `{main-branch}` and 
 
 ## Velocity
 
-| Lane | Phases done | PE done | Weeks | Observed rate | Rate used for planning |
+| Lane | Phases done | PE done | Mandays | Observed rate | Rate used for planning |
 |---|---:|---:|---:|---:|---:|
-| {lane} | {count} | {pe} | {weeks} | {rate} | {rate} |
+| {lane} | {count} | {pe} | {mandays} | {rate} | {rate} |
 
 - **Left out of the rate:** {count} retro phases.
 - «write: one item per reason that the rate may be wrong, one sentence each. No item when there is none.»

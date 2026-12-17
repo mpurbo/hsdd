@@ -4,6 +4,7 @@
 - **Baselines:**
   - `{repo}@{sha}` (branch `{branch}`)
   - `{repo}@{sha}` (branch `{branch}`)
+  - main branch: `{ref}@{sha}`
 
 This file is generated. Do not edit it. To refresh it, run a checkpoint.
 

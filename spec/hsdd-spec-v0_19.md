@@ -21,8 +21,8 @@
 report, execution plan, milestone document and atlas; his direction of the
 same day (a template per document, with the text that is the same in every
 document fixed, and the templates confirmed by him before they are built);
-the four drafts he confirmed, kept in
-`review/2026-12-17-management-templates/`; his words "Let's render atlas by
+the four drafts in `review/2026-12-17-management-templates/`, which he
+confirmed on 2026-12-17, before the changes that §10.2 lists; his words "Let's render atlas by
 script"; his ruling on one word (§1.1); and the design record
 `docs/superpowers/specs/2026-12-17-readable-management-files-design.md`,
 whose rulings and calls chapter 10 separates. This document is written
@@ -83,8 +83,9 @@ fine, I just want the document generated (from now on) avoids that word."
   shows one field per line.
 - **Three templates** (§3.1 to §3.3): one file for the progress report, one
   for the execution plan and one for the milestone document. A template
-  holds the fixed text that the owner confirmed, a slot for each value that
-  the tree gives, and a note for each part that the model writes.
+  holds the fixed text, which the owner confirmed in draft (§10.2), a slot
+  for each value that the tree gives, and a note for each part that the
+  model writes.
 - **The atlas is written by a script** (§3.4, chapter 5). It has no part
   that needs judgement, so no model writes any of it.
 - **Rules for the written parts** (chapter 4): one section, the same in
@@ -143,7 +144,7 @@ record.
 
 ### 2.1 The form
 
-The header of a management file is a list directly under the title. Each
+The header of a management file is the list that follows the title. Each
 item holds one field: the field's name in bold with its colon, then the
 value.
 
@@ -151,7 +152,9 @@ value.
 - A field with several values holds them as a nested list, one value per
   item. `Repo baselines` is such a field, and so is the atlas's
   `Baselines`: one repository per item.
-- The header ends at the first `## ` heading.
+- The header ends at the first line that is neither a list item, nor an
+  indented continuation of one, nor blank. In the atlas that line is the
+  fixed line under the list (§3.4).
 
 A header in the v0.18 form:
 
@@ -225,7 +228,7 @@ A template holds four kinds of text:
 
 | In the template | What it is | In the document |
 |-----------------|------------|-----------------|
-| `{name}` | A slot: a value read from the tree or from the evidence pass. A slot that starts with `diagram:` is a Mermaid diagram of what the slot describes. | The value, and nothing around it. |
+| `{name}` | A slot: a value read from the tree, or from what the run read and counted. A slot that starts with `diagram:` is a Mermaid diagram of what the slot describes. | The value, and nothing around it. |
 | `«write: ...»` | A written part. The note inside the marks gives its content and its limit. | The text that the model writes. The note and the marks are not copied. |
 | `<!-- ... -->` | A comment. It gives another form of a line, or says when a line or a section is written. | Nothing. A comment is never copied. |
 | Everything else | Fixed text. | The same text, word for word. |
@@ -233,8 +236,8 @@ A template holds four kinds of text:
 The block in each of §3.1 to §3.3 is the template, and the template file is
 that block byte for byte with one newline at its end.
 `test/management-text.test.mjs` holds each file equal to its block. The
-fixed text is the owner's: it changes only when he confirms the change, and
-then here first.
+fixed text is the owner's. A change to it is made here first and needs his
+confirmation, and §10.2 lists the changes that still wait for it.
 
 The atlas has no template file. The block of §3.4 is the shape of what the
 script of chapter 5 writes.
@@ -278,9 +281,9 @@ the main risk»
 | **Waiting on an external answer** | {count} |
 | **Claimed, not verified** | {count} |
 | **Dropped** | {count}: {phase-ids} |
-| **Observed rate** | {lane}: {rate} PE per week · {lane}: {rate} PE per week |
+| **Observed rate** | {lane}: {rate} PE per manday · {lane}: {rate} PE per manday |
 | **Remaining effort** | {pe} PE |
-| **Expected finish** | {date}, or the reason there is no date |
+| **Expected finish** | {date, or the reason there is no date} |
 | **Grandfathered contracts** | {count} (previous: {count}) · set source: {source} |
 
 ## Milestone gate status
@@ -312,9 +315,9 @@ A phase is done when its verification document is merged to `{main-branch}` and 
 
 ## Velocity
 
-| Lane | Phases done | PE done | Weeks | Observed rate | Rate used for planning |
+| Lane | Phases done | PE done | Mandays | Observed rate | Rate used for planning |
 |---|---:|---:|---:|---:|---:|
-| {lane} | {count} | {pe} | {weeks} | {rate} | {rate} |
+| {lane} | {count} | {pe} | {mandays} | {rate} | {rate} |
 
 - **Left out of the rate:** {count} retro phases.
 - «write: one item per reason that the rate may be wrong, one sentence each. No item when there is none.»
@@ -348,10 +351,8 @@ What differs from v0.18 (v0.10.0 §12.3):
   `Repo baselines`.
 - **Bottom line.** The section opens with one sentence that has no label.
   Reports in the field label that sentence `**The one-sentence read:**`.
-  The table has ten rows with fixed labels in a fixed order. A phase is either
-  done or `Claimed, not verified`; no row says "code-complete". Dropped
-  phases have a row. The rate is stated in PE per week, where v0.10.0
-  §12.3 says PE per manday.
+  The table has ten rows with fixed labels in a fixed order. The table
+  below says what each row counts.
 - **Milestone gate status.** The table has three columns and lists only
   the items that are not met. It has no Movement column, because the
   checkpoint page computes the movement from the previous report. The
@@ -366,6 +367,18 @@ What differs from v0.18 (v0.10.0 §12.3):
 - **Blockers.** The section holds the one word `None.` when there is no
   blocker.
 - **Verdict.** At most three sentences.
+
+What each row of the Bottom line counts:
+
+| Row | What it counts |
+|-----|----------------|
+| Phases planned | Every phase that is not dropped. |
+| Phases done | The phases that meet the rule for done in step 3 of `hsdd-checkpoint`'s process. v0.18 calls this row code-complete. |
+| Phases remaining | Planned minus done. It includes the phases that are in progress, waiting or claimed. |
+| Waiting on an external answer | Of the remaining phases, those that wait on an open question that is marked `ext:` and is not resolved. |
+| Claimed, not verified | Of the remaining phases, those that are reported done and do not meet the rule for done. |
+| Dropped | The number and the ids of the dropped phases. They are in no other row. |
+| Observed rate, Remaining effort, Expected finish, Grandfathered contracts | The rules of v0.18 for the observed velocity per lane, the calibrated remaining effort, the calendar outlook and the grandfathered-contracts row, unchanged. The rate stays in PE per manday. |
 
 What was kept, because the checkpoint page reads it:
 
@@ -587,13 +600,13 @@ What was kept, because the checkpoint page reads it:
 - **Date:** {date}
 - **Campaign:** «write: the name of the campaign, one line»
 - **Basis:** [{progress-file}]({progress-file})
-- **Rate:** {rate} PE per week, observed in the Basis report
+- **Rate:** {rate} PE per manday, observed in the Basis report
 - **Companion docs:** [{plan-file}]({plan-file}) · [atlas.md](atlas.md)
 - **Supersedes:** [{old-file}]({old-file})
 
 <!-- variants of the header lines
 Basis, when no progress report exists:   - **Basis:** none. No progress report exists yet.
-Rate, when no rate was observed:         - **Rate:** {rate} PE per week, assumed from the phase plans
+Rate, when no rate was observed:         - **Rate:** {rate} PE per manday, assumed from the phase plans
 Supersedes:                              written only when the dates moved and this document replaces an older one
 -->
 
@@ -767,8 +780,9 @@ What was kept:
 
 - The filename `hsdd/management/atlas.md`, with no date, and the rule that
   each checkpoint overwrites the file whole.
-- The `Node` and `Done` columns of the summary table, which the checkpoint
-  page reads (§6.2).
+- The `Node` and `Done` columns of the summary table. The checkpoint page
+  reads them, and in a v0.18 atlas also the `Live` and `Planned` columns.
+  §6.2 says what it takes from the table of this section in their place.
 - The three parts: the tree, the contracts and the ADR coverage.
 - The rule for `done` (§5.4), the `Retired` list, and the marks
   `(as-built)` and `(promoted)` after a node's id.
@@ -795,9 +809,10 @@ reading.
 Each document that you write has a template file. A template holds four
 kinds of text:
 
-- **A slot** is a name in braces: `{date}`, `{phase-id}`. Its value is in
-  the tree or in the evidence of this run. A slot that starts with
-  `diagram:` is a Mermaid diagram of what the slot describes.
+- **A slot** is a name in braces: `{date}`, `{phase-id}`. You take its
+  value from the tree, or from what you read and counted in this run. A
+  slot that starts with `diagram:` is a Mermaid diagram of what the slot
+  describes.
 - **A written part** is a note in guillemets: `«write: one sentence»`. You
   write the text. The note says what the text holds and how long it may be.
 - **A comment** is `<!-- ... -->`. It gives another form of a line, or says
@@ -823,11 +838,11 @@ Rules:
   the one word `None.` under it.
 - **Add nothing about the method.** Do not define a milestone, a gate, a
   phase or any other word of HSDD. Do not say which skill writes, ticks or
-  seals what. Do not say how the document was made or what this skill did.
-  The reader knows the method, and the fixed text already holds the little
-  that a document says about it. The rest of this skill is written for
-  you: copy none of its sentences into a document, in its words or in your
-  own.
+  seals what. Do not say how the document was made, or who or what made
+  it. The reader knows the method, and the fixed text already holds the
+  little that a document says about it. The instructions around this
+  section are written for you: copy none of their sentences into a
+  document, in their words or in your own.
 - **State a fact once, and only a fact the reader lacks.** No sentence
   repeats a header field, a table, a diagram or another section. No
   sentence states what the conventions or a spec already hold: which team
@@ -849,8 +864,8 @@ Rules:
     checked**, and the sentence says until when: "cannot be checked before
     the second report".
   - Dates that no longer hold **need a new plan**: "the dates need a new
-    plan". This skill calls that operation a re-baseline. A document does
-    not.
+    plan". The instructions call that operation a re-baseline. A document
+    does not.
 
   Write these words also when a phase plan or an older document uses
   another word for the same thing.
@@ -858,10 +873,11 @@ Rules:
 Before, the `Current state` of an execution plan:
 
 > One web team owns every node in this tree (single-team in
-> `hsdd/conventions.md`), and the acme billing team is external. This skill
-> counted 3 of 37 phases as done. Work runs in two lanes with the same
-> people: the first lane merges the evidence of the retro phases, then the
-> second lane builds the other phases. OQ-B3 unanswered, checkout blocked.
+> `hsdd/conventions.md`), and the acme billing team is external. The
+> checkpoint counted 3 of 37 phases as done. Work runs in two lanes with
+> the same people: the first lane merges the evidence of the retro phases,
+> then the second lane builds the other phases. OQ-B3 unanswered, checkout
+> blocked.
 
 After:
 
@@ -969,10 +985,17 @@ A warning is printed to standard error and never changes the exit code.
   item states the main ref and its commit.
 - **Verification documents:** the files `verify/{phase-id}.verification.md`
   in the tree of the main ref of the spec repository, read through git, and
-  the same files in the working tree.
-- **Started work:** in each repository, a file `hsdd-context/{phase-id}.md`
-  or `hsdd-context/{method}/{phase-id}.md`, and an entry for the phase
-  under `openspec/changes/` that is not archived.
+  the same files in the working tree. The path is relative to `hsdd/`, so
+  from the project root it is `hsdd/verify/...`. This holds whether or not
+  `hsdd/` is a submodule, and wherever the project root sits in its git
+  repository.
+- **Started work:** a file `hsdd-context/{phase-id}.md` or
+  `hsdd-context/{method}/{phase-id}.md`, and an entry for the phase under
+  `openspec/changes/` that is not archived. The script looks for both in
+  the project root and in each `--repo` directory. How an entry under
+  `openspec/changes/` is matched to a phase id is left to the builder of
+  the script, who takes the rule from `hsdd-config` and records it in a
+  comment of the script and in its test.
 
 ### 5.4 The status of a phase
 
@@ -1069,15 +1092,19 @@ form, and each has a fixture in the v0.18 form that must still pass.
   value`) as well as from a paragraph line (`**Field:** value`). A nested
   list under a field with no value is that field's value, with the items
   joined by ` · `. A header that holds both forms is read whole (§2.4).
-- **The atlas.** The summary table of §3.4 is read: when the table has no
-  `Live` column, the count of live phases of a node is its `Phases` column.
-  The script of chapter 5 writes no warning sign in the `Done` cell, so
-  the page shows no warning for an atlas that the script wrote.
+- **The atlas.** The summary table of §3.4 is read. When the table has no
+  `Live` column, the count of live phases of a node is its `Phases` cell,
+  and what remains is the number `Phases` minus `Done`, written as a
+  string. When the table has a `Live` column, the extractor does what it
+  does today: the live count is the `Live` cell, and what remains is the
+  text of the `Planned` cell. The script of chapter 5 writes no warning
+  sign in the `Done` cell, so the page shows no warning for an atlas that
+  the script wrote.
 - **Waivers.** The table is read with a `Reason` column as well as with a
   `Disposition` column.
 
-Nothing else in the extractor changes, because the templates keep the
-forms it reads (chapter 3). These differences need no code:
+The extractor changes in these three places only. The templates keep
+every other form it reads (chapter 3). These differences need no code:
 
 - `Mode` for `Method`, and `Date` for `Created`. No script reads any of
   these fields by its name.
@@ -1198,19 +1225,36 @@ Documents that exist keep the word: phase plans in existing trees, the
 tutorials' recorded files, the specifications of earlier releases and past
 changelog entries. No skill rewrites a marker in a phase plan that exists.
 
-### 7.5 The sentence about older plans, and the guard
+### 7.5 The sentences about older plans, and the guard
 
-A skill that tells an agent how to read a phase plan says once that an
-older plan uses the other form. It carries this sentence, on one line:
+No `SKILL.md` holds the word, and there is no exception. A skill that
+tells an agent how to read a phase plan must still say that an older plan
+is written differently, and it says so without printing the old marker.
 
+A skill that reads the Dependencies line of a phase carries this sentence
+once:
+
+```markdown
+In a phase plan written before v0.19 another word stands before the id of
+the open question. A Dependencies entry that names an open-question id is a
+wait, whichever word stands before the id.
 ```
-A phase plan written before v0.19 says `contingent (OQ-id)` for `waits on OQ-id`, and `contingent phases:` for `waiting phases:`. Read both.
+
+A skill that reads a `request` entry carries this sentence once:
+
+```markdown
+In a `request` entry written before v0.19 the sub-item that lists the
+phases has another label. Read the sub-item that lists phase ids as
+`waiting phases:`, whichever label it has.
 ```
+
+These sentences are for an agent. The rule of the scripts is that of §7.3
+and does not change.
 
 A test fails when the word, or a word that starts with "contingen",
 appears in any of these places:
 
-- a `SKILL.md`, except a line that is equal to the sentence above;
+- a `SKILL.md`;
 - a template file under `skills/`;
 - a string that a script prints into a document or a page. An identifier
   of §7.4 is not such a string.
@@ -1252,8 +1296,8 @@ pins in a skill stays word for word.
   document. It opens with the paragraph below, and then keeps, for each
   document, only the rules that decide content and that the template
   cannot show.
-  - Progress report: which phases each row of the Bottom line counts; the
-    grandfathered-contracts row and its set source; that the gate status
+  - Progress report: what each row of the Bottom line counts, as the table
+    of §3.1 states it; the grandfathered-contracts row and its set source; that the gate status
     section is the record that the next report compares with; the velocity
     rule for retro phases (v0.17.0 chapter 5).
   - Execution plan: a row of the Legend table is written only for a code
@@ -1273,7 +1317,7 @@ pins in a skill stays word for word.
 - **Anti-Rationalization.** The row about patching last week's atlas
   answers: run the script.
 - **Words.** Each use of the old word is replaced as §7.2 says, and the
-  skill carries the sentence of §7.5 once.
+  skill carries the first sentence of §7.5 once.
 
 The opening paragraph of `## Document Shapes`:
 
@@ -1298,8 +1342,8 @@ and copy no comment. `## Writing a Management File` above gives the rules.
 - **Process, step 5.** The step keeps its two rules: the `ext:` mark
   decides which phases leave the launch gate, and a phase that waits on a
   decision of the project's own organisation stays in the gate with an
-  owner and a date. It names the section `Waiting on an external answer`, and carries
-  the sentence of §7.5.
+  owner and a date. It names the section `Waiting on an external answer`,
+  and carries the first sentence of §7.5.
 - **Process, step 6.** A document that replaces an older one carries
   `Supersedes`, `Previous window` and `Why it moved` (§3.3).
 - **Findings This Skill Produces.** A finding is a line of the change log
@@ -1317,9 +1361,9 @@ and copy no comment. `## Writing a Management File` above gives the rules.
 
 | Skill | Edit |
 |-------|------|
-| `hsdd-phase-plan` | The Dependencies marker and the label of a `request` entry (§7.2); "a wait" and "a waiting phase" in its rules, its checklist and its tables; the row of its unattended table reads "A wait on a question with no minted id"; the sentence of v0.14.0 §6.3 as §7.2 gives it; the section of a milestone document by its new name; the sentence of §7.5 once. |
-| `hsdd-reconcile` | The label of a `request` entry and "waiting phases" in its steps and its table (§7.2); the sentence of §7.5 once. |
-| `hsdd-config` | "waiting phases" in the reconcile check, the quality gate and the table (§7.2); the sentence of §7.5 once. |
+| `hsdd-phase-plan` | The Dependencies marker and the label of a `request` entry (§7.2); "a wait" and "a waiting phase" in its rules, its checklist and its tables; the row of its unattended table reads "A wait on a question with no minted id"; the sentence of v0.14.0 §6.3 as §7.2 gives it; the section of a milestone document by its new name; both sentences of §7.5, once each. |
+| `hsdd-reconcile` | The label of a `request` entry and "waiting phases" in its steps and its table (§7.2); the second sentence of §7.5 once. |
+| `hsdd-config` | "waiting phases" in the reconcile check, the quality gate and the table (§7.2); the second sentence of §7.5 once. |
 | `hsdd-summary` | "waiting phases" in the list of what the plan page checks (§7.2). |
 
 `hsdd-seal`, `hsdd-auto`, `hsdd-intake` and `hsdd-jira` are searched for a
@@ -1401,7 +1445,7 @@ nothing. §15.3 reads with them as its exceptions.
 | The header of a management file is a list (chapter 2). | The field names stay, except the two below. The extractor of the checkpoint page and `hsdd-seal` read both forms, and a fixture in each form gives the same model (§6.2, §6.3). |
 | `Method` becomes `Mode`, and the plan's date field is `Date` (§3.1, §3.2). | No script reads any of these fields by its name. |
 | The sections of the three written documents (§3.1 to §3.3): headings renamed, added or removed, and tables with fixed columns. | Every heading, column and form that a script reads is kept, and chapter 3 lists them after each template. |
-| The atlas (§3.4): a new header, a summary table with fixed columns, new status words. | The checkpoint page reads the new table (§6.2). Nothing reads the status words. |
+| The atlas (§3.4): a new header, a summary table with fixed columns, new status words. | The checkpoint page reads the new table: it takes the live count of a node from `Phases` and computes what remains from `Phases` and `Done` (§6.2). No script reads the status words. |
 | The marker of a waiting phase (§7.2). | `extract-plan.mjs` reads both markers and gives the same model (§7.3). The field `Dependencies` keeps its name. |
 | The label `waiting phases:` of a `request` entry (§7.2). | No script reads the label, and the two skills that read it read both (§7.3). |
 
@@ -1453,12 +1497,12 @@ Each is the owner's, of 2026-12-17.
 | The header of a management file is a list. | His review: the lines of the header render as one paragraph, and the header of a spec is a list already. |
 | A document does not explain what its reader knows, and its sentences are ones a person would say. The strategy of v0.14.0 is applied to the management files. | His review (§1.1). |
 | Each document has a template. Text that is the same in every document is fixed, a value that the tree gives is a slot, and the model writes only what needs judgement. | His direction, after the review. |
-| The templates are confirmed by him before they are built. | He confirmed the four drafts in `review/2026-12-17-management-templates/`. |
+| The templates are confirmed by him before they are built. | He confirmed the four drafts in `review/2026-12-17-management-templates/` on 2026-12-17, before the changes that §10.2 lists. |
 | The first section of an execution plan explains the codes that the plan uses, with where each is defined. | His request for the Legend table. |
 | The atlas is written by a script. | "Let's render atlas by script." |
 | No document that is generated from this release on holds the word that chapter 7 replaces. Reading it stays allowed. | "reading it is fine, I just want the document generated (from now on) avoids that word." |
 
-### 10.2 The calls of the design record
+### 10.2 The calls of the design record, and what changed in the drafts
 
 These are the author's calls in the design record. The owner has not ruled
 on them; each is open to his correction.
@@ -1478,6 +1522,23 @@ on them; each is open to his correction.
 | The replacement word is "waits on", in the forms of §7.2, and the text of the skills changes with it. | The model copies the skills' text into the documents. |
 | A phase plan that exists keeps its marker. No skill rewrites it. | Existing documents are not rewritten (§7.4). |
 
+The owner confirmed the four drafts on 2026-12-17. The drafts changed after
+that in the places below, and the owner has not ruled on these changes. The
+files in `review/2026-12-17-management-templates/` hold the text as it is
+now, equal to the blocks of chapter 3.
+
+- The forms that the checkpoint page reads went back to those of v0.18, as
+  the table above says.
+- The code cells of the Legend table of the execution plan.
+- The rate is in PE per manday, as v0.10.0 §12.3 and the `estimate`
+  command of `hsdd-summary` have it, and the Velocity table has the column
+  `Mandays`. The confirmed drafts gave the rate per week and had a `Weeks`
+  column, which was a drafting slip.
+- The `Expected finish` row of the Bottom line holds one slot,
+  `{date, or the reason there is no date}`. The confirmed draft had a slot
+  followed by text that read as fixed text.
+- The `Baselines` list of the atlas ends with the `main branch` item.
+
 ### 10.3 The calls made in this document
 
 These were made while this document was written, where the design record
@@ -1490,7 +1551,15 @@ them.
 | A section with nothing to write, where no comment and no note covers the case, keeps its heading and holds `None.` (§4.1). | The templates do this for Blockers, External tracks and the waiting phases. Without a default, each run would choose its own form. |
 | One quality gate in both skills (§4.3). | Each skill checks its other outputs in its quality gates. |
 | The opening paragraph of `## Document Shapes` (§8.1). | Both skills need the same four instructions, and a test looks for one of them. |
-| One sentence about older plans covers both markers (§7.5). | The guard then allows one known line per skill. |
+| No `SKILL.md` holds the old word, with no exception. A skill that reads a phase plan says that an older plan is written differently without printing the old marker (§7.5). | The design record says that the test fails when the word is in a `SKILL.md`. It wins over the implementation plan, which allowed one quoted line per skill. |
+| A second sentence of §7.5, for a skill that reads a `request` entry. | `hsdd-reconcile` and `hsdd-config` read the label of that entry, and an older entry has the old label. |
+| What each row of the Bottom line counts (§3.1). | The template fixes the labels. The rules are those of v0.18, written per row. |
+| The header ends at the first line that is not part of its list (§2.1). | The atlas has a fixed line between its header and its first heading. |
+| For an atlas table with no `Live` column, the checkpoint page takes the live count from `Phases` and computes what remains as `Phases` minus `Done` (§6.2). | The extractor shows the `Planned` cell as "Remaining". In the table of §3.4 that cell is only the count of planned phases, without those in progress and waiting. |
+| A waiting phase whose open question no spec defines is shown as `waits on` (§5.4). | The atlas must show the wait and must not fail. `checks-plan.mjs` reports the undefined question elsewhere. |
+| A `--repo` path that is not a directory is an error (§5.6). | An atlas written without that repository would leave out its started work and say nothing. |
+| The opening, the core principle, the note under When to Use and the precondition note of `hsdd-milestone` are rewritten (§8.2). This goes beyond the implementation plan's task for that skill. | The model copied those phrases into documents (§1.1). |
+| §7.3 says that no script reads the label of a `request` entry. The design record says that `hsdd-auto`'s reader reads both labels. | The code: `hsdd-auto`'s tree reader counts the top-level item of an entry and reads no sub-item. |
 | The exceptions to v0.10.0 §15.3 are stated (§9.2). | The management documents, the phase record and the pending section are in the frozen set, and the design record does not mention the freeze. |
 | `--main-ref`, the three exit codes, `(detached)`, and `None.` for a tree with no contract or no ADR (chapter 5). | They are the implementation plan's answers to cases that the design record leaves open. |
 
