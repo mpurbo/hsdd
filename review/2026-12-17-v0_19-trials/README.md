@@ -6,18 +6,26 @@ skills of this branch (the trial). Tree A is a finished project, and tree B
 is a project in the middle of its work, where each version also wrote a new
 milestone document with new dates. After fixes in commit `ca24f7f`, a second
 round ran the two trial checkpoints again on fresh copies of the trees.
+After the fixes of the final review (commits `77192f6` and `3cf81fe`), a
+third round ran the trial checkpoint of tree A once more, on a fresh copy.
 
-Result: in both rounds every trial document is shorter than its control,
-both atlases are exactly what the script prints, and tree B's documents hold
-every item that check 4 looks for. Tree B's plan is shorter by less than two
-runs of one skill may differ. The first round failed four checks: tree A's
-execution plan rewords one fixed line, and tree A's plan, tree B's plan and
-tree B's progress report each hold a sentence that explains the method or
-reads unnaturally. The second round failed one check: tree A's plan again
-holds sentences that explain the method, most of them carried from the older
-plan. The second round also showed one new problem that no check covers: on
-tree A, the progress report and the plan list the one repository twice in
-their baselines.
+Result: in all three rounds every trial document is shorter than its
+control, every atlas is exactly what the script prints, and tree B's
+documents hold every item that check 4 looks for. Tree B's plan is shorter
+by less than two runs of one skill may differ. The first round failed four
+checks: tree A's execution plan rewords one fixed line, and tree A's plan,
+tree B's plan and tree B's progress report each hold a sentence that
+explains the method or reads unnaturally. The second round failed one check:
+tree A's plan again holds sentences that explain the method, most of them
+carried from the older plan. The second round also showed one new problem
+that no check covers: on tree A, the progress report and the plan list the
+one repository twice in their baselines. The third round failed the same
+check as the second: tree A's plan still holds four sentences that explain
+the method, all four carried from the 2026-11-01 plan, although the rule now
+covers carried text. The two strongest cases of the second round did not
+show in the third run. In the third run the one repository is one baseline
+item, and the Unblocks line lists only steps that wait on nothing but the
+sync.
 
 ## 1. How the runs were made
 
@@ -42,13 +50,15 @@ checkpoint of tree B, and the milestone run of tree B, each once with the
 control skills and once with the trial skills. The second round had two
 runs: the trial checkpoints of tree A and tree B, again. The milestone run
 was not repeated, because its document passed every check and only a
-comment of its template changed. Each run was a fresh agent with no other
-context. Each run of a checkpoint had its own fresh copy of the tree, and the
-milestone run of tree B worked in the copy that the checkpoint of its
-version had left. The model was Sonnet for all eight runs. The control
-skills are those of the tag `v0.18.0`. The trial skills of the first round
-are those of this branch at `44607b0`, and those of the second round at
-`ca24f7f`. Setup was included in every trial run, so the trial atlas came
+comment of its template changed. The third round had one run: the trial
+checkpoint of tree A. Tree B and the milestone run were not repeated. Each
+run was a fresh agent with no other context. Each run of a checkpoint had
+its own fresh copy of the tree, and the milestone run of tree B worked in
+the copy that the checkpoint of its version had left. The model was Sonnet
+for all nine runs. The control skills are those of the tag `v0.18.0`. The
+trial skills of the first round are those of this branch at `44607b0`,
+those of the second round at `ca24f7f`, and those of the third round at
+`3cf81fe`. Setup was included in every trial run, so the trial atlas came
 from the script.
 
 **The atlas on the tutorials.** The atlas script of this branch also ran on
@@ -58,7 +68,7 @@ On `simple-login-update` and `meeting-rooms` it also printed two warnings,
 one for each spec whose `Decisions` section it could not read as a phase.
 
 **The prompt.** Control and trial got the same prompt for the same tree, in
-both rounds. Every run was told:
+every round. Every run was told:
 
 - the trial date, to be treated as today and used to date every document;
 - to run in full mode;
@@ -94,7 +104,8 @@ and that each lane is one developer who works five days a week.
 - The gates of tree A. Its `npm test` needs the network, containers,
   browsers and a newer Node than the machine has. The first trial run took
   the gate result of 2026-11-01 from the documents and recorded that as
-  finding F-24; the second trial run does not say it.
+  finding F-24; the second trial run does not say it; the third records it
+  as finding F-25, "The gate was not run for this report."
 - The checkpoint page step. Neither tree has `hsdd/summary/`, so the step
   does not apply, and the `Stale summaries` header line is rightly absent.
   Check 5 below runs the page's extraction by hand instead.
@@ -121,7 +132,9 @@ Each trial document was checked six ways.
 5. **Checkpoint model.** This branch's `summary.mjs extract checkpoint` over
    each checkpoint run tree, with the model written outside the tree, then
    `summary.mjs validate` on the model. The `hsdd-summary` skill is the same
-   at `44607b0` and `ca24f7f`.
+   at `44607b0` and `ca24f7f`. At `3cf81fe` one line of its copy of
+   `extract-plan.mjs` differs, the reading of a wait marker (commit
+   `77192f6`), and the third round used it as it is there.
 6. **Shorter.** Fewer words than the control document (`wc -w`).
 
 "Not applicable" in the tables means that the check has nothing to test in
@@ -129,7 +142,7 @@ that document: no expected facts were set for the plans, and the extraction
 does not read a milestone document.
 
 In this file, a line number of a skill or a template refers to `44607b0`,
-where the first round ran, unless it says `ca24f7f`.
+where the first round ran, unless it says `ca24f7f` or `3cf81fe`.
 
 ### First round
 
@@ -360,23 +373,127 @@ baseline items of defect 9 as one header value without complaint.
 The tree A model holds no decision in any run, the control included: the
 extractor read only `D-n` ids, and tree A's decisions are `A-n`.
 
+### Third round
+
+Commits `77192f6` and `3cf81fe` made the fixes of the final review. Four of
+them change what a checkpoint writes: the rule "Add nothing about the
+method" now covers text carried from an older document (defect 5); a
+project whose `hsdd/` is a plain directory of its one repository has one
+`Repo baselines` item (defect 9); an Unblocks line lists only the steps
+that wait on nothing but the sync (defect 8); and a new step never takes the
+letter of the plan's decisions, nor `E`, `F` or `M` (defect 2). Section 4
+gives the file and line of each. The trial checkpoint of tree A then ran once
+more, on a fresh copy of the tree. Its three documents are in `trial-3/`.
+
+| Trial document, third run | 1. Fixed lines | 2. Banned text | 3. Header is a list | 4. Expected content | 5. Checkpoint model | 6. Shorter |
+|---|---|---|---|---|---|---|
+| Tree A progress report | pass | pass | pass | pass | pass | pass |
+| Tree A execution plan | pass | **fail** | pass | not applicable | pass | pass |
+| Tree A atlas | pass | pass | pass | pass | pass | pass |
+
+#### Check 1: fixed lines
+
+| Document | Fixed lines | Present | Missing lines and judgment |
+|---|---:|---:|---|
+| Tree A progress report | 22 | 18 | The same 4 as in the first two rounds, all from variants that do not apply. |
+| Tree A execution plan | 42 | 39 | The two separators: the plan has three lane columns. Correctly absent. The `D-n` Legend row: the run wrote `A-n` (line 17), the form of the plan's decisions. Correctly absent. The open-question row holds the fixed text (line 20). |
+
+The atlas is byte for byte what `atlas.mjs` prints on a copy of the run tree
+reset to `a029273`, and byte for byte the atlas of the first two rounds. In
+the run tree as it is now, only the two baseline lines differ, because of
+the run's checkpoint commit. The tree's copy of the checkpoint scripts is
+the same as the branch's at `3cf81fe`.
+
+Around the slots, the third run uses the forms of the second ("not
+measured", "Fix: steps"), and its Unblocks line has the fixed form (line
+224). Four small differences are new in this run, all of them defects of the
+run. The Sync A row adds "(proposed, the owner confirms)" after "60 min"
+(line 51), and the weekly row's day reads "Monday, from 2026-11-16" (line
+52). The Timeline's week 2 cells add words to the step ids: "C-5, then C-1",
+and an Owner cell that ends "then H-1, H-3, H-4, C-6, C-7, H-7, I-1, M-1 as
+Sync A decides" (line 509). Blocker 3 of the progress report blocks "I-1 and
+the Entry of Sync A" (line 88), and an Entry is not a phase, a step or a
+milestone.
+
+#### Check 2: banned text
+
+No line of a third-round document matches the pattern. By reading, the
+progress report and the atlas hold no sentence about the method. The
+execution plan holds four. Each is carried from the 2026-11-01 plan, and the
+rule now forbids such sentences in carried text too:
+
+- **Line 127** (A-1, option (a)): "C-1 deprecates it now and the next
+  checkpoint routes the retirement". Carried: the 2026-11-01 plan's A-1
+  reads "the next checkpoint, which then routes the retirement".
+- **Line 266** (the waiver of F-20): "and historical documents are not
+  rewritten." Carried: the 2026-11-01 waiver reads "Historical documents are
+  not rewritten."
+- **Line 267** (the waiver of F-21): "The intake record is dated and outside
+  the chain rules". Carried word for word.
+- **Line 500** (E-1): "The answer enters the tree through an intake, and the
+  deployment campaign it opens is the first whose gate can include launch."
+  Carried: the 2026-11-01 plan has "enters the tree through `hsdd-intake`";
+  the run dropped the skill's name and kept the sentence.
+
+Weaker cases:
+
+- Line 150 (A-4, option (a)): "follows H-1 and H-3 because its seal rests on
+  the sign-offs". Carried. It names no skill; the other half of the
+  2026-11-01 sentence, "the next checkpoint seals it on the verification
+  docs", is gone.
+- Line 235 (the Action of C-6): "Apply the Learnings that A-6 re-opens
+  through their owning skills." Carried word for word.
+- Line 502 (E-3): "an intake puts the check back in the AC-1.1 browser
+  test". Carried, with `hsdd-intake` dropped as in E-1.
+- Line 34: "All 16 keep their IDs", which restates the rule that a step keeps
+  its ID. New in this run.
+
+Gone since the second run: "so that the next checkpoint can seal it" (second
+run, line 148), "where accepted rules keep their numbers" (line 159),
+"through `hsdd-contract`" (line 128) and "any answer enters the tree through
+`hsdd-intake`" (line 197). The Change log line "created by the checkpoint of
+2026-11-08" (line 523) is the template's fixed text.
+
+#### Check 4: expected content
+
+The progress report holds only `No milestone document yet.` under its gate
+status heading (line 29), the bottom line 21, 21 (100 %), 0, 0, 0, 0: none,
+0 PE and "No date: no phase remains.", and Grandfathered contracts 0
+(previous: 0). `Repo baselines` holds one item, `meeting-rooms@a029273`
+(line 7). The atlas counts 21 phases done. The report says that the gate was
+not run (F-25, line 116), which the second report did not say.
+
+#### Check 5: checkpoint model
+
+The third-round tree gives 0 unparsed entries, and `validate` passes. The
+model holds every bottom-line row and no milestone, and, as in every run, no
+decision. It reads `Repo baselines` as the one item, and Sync A's Unblocks
+as one line, for the Owner lane.
+
 ## 3. Word counts
 
 `wc -w` counts each table pipe and each token of a Mermaid diagram as a
 word, so these numbers measure length, not prose alone. The milestone run
-was not repeated in the second round.
+was not repeated after the first round, and tree B's checkpoint was not
+repeated in the third.
 
-| Document | Control | Trial, first round | Reduction | Trial, second round | Reduction |
-|---|---:|---:|---:|---:|---:|
-| Tree A progress report | 2809 | 2003 | 28.7 % | 1800 | 35.9 % |
-| Tree A execution plan | 7578 | 5850 | 22.8 % | 5835 | 23.0 % |
-| Tree A atlas | 1247 | 524 | 58.0 % | 524 | 58.0 % |
-| Tree B progress report | 1534 | 1006 | 34.4 % | 959 | 37.5 % |
-| Tree B execution plan | 2152 | 1980 | 8.0 % | 2015 | 6.4 % |
-| Tree B milestone document | 1135 | 554 | 51.2 % | not run again | |
-| Tree B atlas | 363 | 304 | 16.3 % | 304 | 16.3 % |
-| **Six documents, without the milestone document** | **15683** | **11667** | **25.6 %** | **11437** | **27.1 %** |
-| **All seven, first round** | **16818** | **12221** | **27.3 %** | | |
+| Document | Control | Trial, first round | Reduction | Trial, second round | Reduction | Trial, third round | Reduction |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Tree A progress report | 2809 | 2003 | 28.7 % | 1800 | 35.9 % | 1910 | 32.0 % |
+| Tree A execution plan | 7578 | 5850 | 22.8 % | 5835 | 23.0 % | 6050 | 20.2 % |
+| Tree A atlas | 1247 | 524 | 58.0 % | 524 | 58.0 % | 524 | 58.0 % |
+| Tree B progress report | 1534 | 1006 | 34.4 % | 959 | 37.5 % | not run again | |
+| Tree B execution plan | 2152 | 1980 | 8.0 % | 2015 | 6.4 % | not run again | |
+| Tree B milestone document | 1135 | 554 | 51.2 % | not run again | | not run again | |
+| Tree B atlas | 363 | 304 | 16.3 % | 304 | 16.3 % | not run again | |
+| **Tree A, three documents** | **11634** | **8377** | **28.0 %** | **8159** | **29.9 %** | **8484** | **27.1 %** |
+| **Six documents, without the milestone document** | **15683** | **11667** | **25.6 %** | **11437** | **27.1 %** | | |
+| **All seven, first round** | **16818** | **12221** | **27.3 %** | | | | |
+
+The third plan is 215 words longer than the second. By section, Sync A has
+114 more words, the Guardrails 66 more (seven proposals in both plans; in
+the third each ends with a "because" clause that tells the event, where the
+second gave only its source in brackets), and the step details 23 more.
 
 ## 4. Defects found
 
@@ -418,7 +535,15 @@ was not repeated in the second round.
    occur again in the second run.
    Changed after the final review: the prefix of a new step is also never
    the letter of the plan's decisions, which is `A` on tree A; a carried
-   step keeps its ID, as before. No run has tested this change yet.
+   step keeps its ID, as before (SKILL.md lines 645 to 648 and
+   execution-plan.md line 32 at `3cf81fe`).
+   Third run: the Legend follows the rule. It has Step rows for `C-n`, `H-n`
+   and `I-n`, the carried `M-1` on its own row (line 16), and `A-n` once,
+   for decisions (line 17); it has no `Mn` row, because there is no
+   milestone document. The two new steps, C-10 and H-8, take letters that the
+   plan already uses for steps, so no new step uses `A`, `E`, `F` or `M`.
+   Neither opened a new group, so the run did not have to choose a new
+   letter, and the third run did not put the change itself to the test.
 3. **Template braces left in a document.** Where: tree B execution plan of
    the first round, line 20, `hsdd/spec/{node-id}.md` in the Legend's
    open-question row. Tree A filled the same cell with
@@ -462,7 +587,20 @@ was not repeated in the second round.
    ends, in both skills and in the specification, with "This holds for text
    that you carry from an older document too. Write a carried decision,
    track, waiver or guardrail again without such sentences, and keep its
-   ID." No run has tested this change yet.
+   ID." (SKILL.md lines 522 to 530 at `3cf81fe`.)
+   Third run: it shows again in tree A's plan. Four sentences explain the
+   method, and all four are carried from the 2026-11-01 plan: line 127
+   ("the next checkpoint routes the retirement"), line 266 ("historical
+   documents are not rewritten"), line 267 ("outside the chain rules") and
+   line 500 ("enters the tree through an intake, and the deployment campaign
+   it opens is the first whose gate can include launch"). Weaker cases are
+   lines 150, 235 and 502, also carried, and line 34 ("All 16 keep their
+   IDs"), which is new. Check 2 of the third round quotes each. The two
+   strongest cases of the second run (its lines 148 and 159) and its three
+   mentions of a skill by name (lines 128, 197 and 495) did not show in the
+   third run. Where the run changed carried
+   text, it removed the skill's name (`hsdd-intake` in E-1 and E-3) and kept
+   the sentence around it. The case is not fixed.
 6. **The plan and the new milestone document number the weeks
    differently.** Where: tree B, first round. The plan's Timeline (lines 292
    to 295) counts weeks from the old milestone document (Week 4 is Oct 12,
@@ -506,6 +644,10 @@ was not repeated in the second round.
    blockers (lines 87 to 89) each block steps, and none blocks nothing. A
    small difference remains: tree A lines 88 and 89 add a clause after the
    ids ("Blocks M-1, whose gates would rest on them.").
+   Third run (tree A only): the three blockers are one sentence each, in
+   the fixed forms (progress report lines 86 to 88), with no clause after
+   the ids. Blocker 3 blocks "I-1 and the Entry of Sync A" (line 88), and an
+   Entry is not a phase, a step or a milestone. Small, and of the run.
 8. **A fixed phrase reworded.** Where: tree B execution plan of the first
    round, lines 126 and 127, "can run" in place of the fixed "can start" of
    the Unblocks line (execution-plan.md line 95).
@@ -523,8 +665,18 @@ was not repeated in the second round.
    not listed there, because its Depends cell names the sync and that
    step. The Sync sections rule of `hsdd-checkpoint` says the same. The
    plan graph draws an arrow from the sync to every step id in the line,
-   so the condition drew a false arrow on both second-round plans. No run
-   has tested this change yet.
+   so the condition drew a false arrow on both second-round plans
+   (SKILL.md lines 635 to 637 and execution-plan.md line 100 at `3cf81fe`).
+   Third run: the one Unblocks line, "**Owner:** C-6, C-7, H-1, H-3, H-4 and
+   H-7 can start." (line 224), has the fixed form and no condition, and each
+   step it lists depends on Sync A alone. The three steps that wait on Sync
+   A and on another step are left out, and their Depends cells name both:
+   C-1 "Sync A, C-5" (line 232), I-1 "Sync A, H-2, C-7" (line 258) and M-1
+   "Sync A, H-1, H-3" (line 259). The plan graph draws those second waits as
+   their own arrows (lines 81 to 89), and none of its arrows is false. The
+   cause was a gap in the template that a comment now fills, and the case
+   did not occur in the third run. Tree B, where the second run showed it
+   too, was not run again.
 9. **New in the second round: two baseline items for one repository.**
    Where: tree A progress report lines 7 and 8, and tree A execution plan
    lines 6 and 7, list `meeting-rooms/hsdd@a029273` and
@@ -540,8 +692,14 @@ was not repeated in the second round.
    Changed after the final review: the chain rules and step 1 of
    `hsdd-checkpoint` say that a project whose `hsdd/` is a plain directory
    of its one repository has one baseline, and the header comment of both
-   templates gives that variant: `Repo baselines` has one item. No run has
-   tested this change yet.
+   templates gives that variant: `Repo baselines` has one item (SKILL.md
+   lines 82 and 83 and lines 125 and 126, progress.md line 15 and
+   execution-plan.md line 12 at `3cf81fe`).
+   Third run: both documents list one item, `meeting-rooms@a029273` (branch
+   `main`), in progress report line 7 and execution plan line 6, as the
+   atlas does. The cause was skill and template text that is now different,
+   and the case did not occur in the third run. The first run also wrote one
+   item, before any change, so one run cannot show how much the change did.
 
 ## 5. Observations that are not defects
 
@@ -587,15 +745,20 @@ was not repeated in the second round.
   a person fills in after Sync A, not template slots. The second run has
   the same kind (`{the date of A-1}`, `{the result of H-2}` and the
   others). Acceptable, but a script that finds template residue by its
-  braces would report them.
+  braces would report them. The third run has none: its prompts say that
+  the owner writes the answer below the prompt's own line before running
+  it (C-1, line 277; I-1, line 481).
 - **Conditional steps and steps with two prompts.** In the first round,
   tree A's C-6 has two prompts, and C-6 and C-7 start with a sentence that
   says when to run them (lines 302 and 318). The second run puts each
   condition into the prompt or the Validate line instead (lines 315, 322,
   325 and 477) and both C-6 prompts into one code block (lines 310 to 312).
   In both rounds, tree B's B-1 and F-1 have a line after the prompt. The
-  step-detail form (execution-plan.md lines 117 to 125) has one prompt and
-  no place for a condition. Left for the owner.
+  third run goes back to the form of the first: C-6 has two prompts (lines
+  306 to 316), and C-6 and C-7 open with a sentence that says when to run
+  them (lines 304 and 322). The step-detail form (execution-plan.md lines
+  117 to 125) has one prompt and no place for a condition. Left for the
+  owner.
 - **Tree B's plan links the superseded milestone document.** Its Legend row
   for `Mn` links `2026-09-25-milestones.md`, which the milestone run replaced
   right after. The second plan does the same (line 21). The next
@@ -606,29 +769,54 @@ was not repeated in the second round.
   `ca24f7f`: a slot, `{severity}`, with its values in a comment
   (progress.md lines 97 and 99 at `ca24f7f`).
 - **The Why line of a human step** (execution-plan.md line 129) ends with the
-  finding ids and no full stop; the runs of both rounds put a full stop
-  after them. Acceptable.
+  finding ids and no full stop; the runs of all three rounds put a full
+  stop after them. Acceptable.
 - **Second round: two prompts in tree B's plan are sentences** (C-8 at line
   190 and G-2 at line 200), not the template's `/{skill} {arguments}` form.
   A defect of the run, small.
 - **Second round: tree A's agenda questions carry the finding ids after the
   bold question**, for example "**A-1 · When does profile-api@v1 sunset?**
   (F-1)" (line 123). The line's form has no such text. A defect of the run,
-  small; the 2026-11-01 plan has the same form.
+  small; the 2026-11-01 plan has the same form. The third run does the same
+  in nine of its eleven questions (A-1 at line 125).
 - **Second round: tree A's Timeline opens with an empty week.** Week 1 is
   2026-11-02, a week that had ended when the plan was dated on Sunday
   2026-11-08, and every cell of that row reads "none" (line 503). This
   follows the new rule. A plan dated on a weekend gets an empty first row.
-  Acceptable.
+  Acceptable. The third run puts H-8, which schedules Sync A, in week 1
+  (line 508), so its first row is not empty.
+- **The atlas script's warning becomes a finding and a step in every tree A
+  run.** The script warns that it could not read the `### Decisions`
+  sections of `hsdd/spec/simple-login.backend.md` (line 122) and
+  `hsdd/spec/simple-login.web.md` (line 95) as phases, and still counts all
+  21. Each trial run on tree A recorded this as a finding (F-25 in the
+  first run, F-24 in the second, F-26 in the third) and planned step C-10,
+  in which the owner decides whether the two headings change. The script
+  takes any third-level heading under `## Phase Plan` that has a list
+  under it for a phase section, and its warning ends "add the phase from
+  it" (`skills/hsdd-checkpoint/scripts/extract-plan.mjs` lines 361 to 374
+  at `3cf81fe`). The tutorial's specs hold these sections there, while
+  `hsdd-spec` gives a node's decisions a `## Decisions` section of its own
+  (`skills/hsdd-spec/SKILL.md` line 583). Whether the tutorial's specs or
+  the script's warning should change is for the owner. The earlier versions
+  of this report did not mention it; it does not change any check.
 
 ## 6. What the trials did not show
 
 - One model only (Sonnet).
-- Two runs per checkpoint cell for the trial only, and one run for the
-  control and for the milestone run. That is too few to measure how much
-  two runs of the same skill differ. Some differences above, such as which
+- For the trial, three runs of tree A's checkpoint, two of tree B's and one
+  milestone run; one run of each control. That is too few to measure how
+  much two runs of the same skill differ, and the three tree A runs used
+  three versions of the skills. Some differences above, such as which
   findings each run found, may come from that and not from the version.
-- The milestone run was not repeated with the skills of `ca24f7f`.
+- The milestone run was not repeated with the skills of `ca24f7f` or
+  `3cf81fe`, and tree B's checkpoint not with those of `3cf81fe`. So no run
+  has shown the changes of the final review on tree B, where the second run
+  wrote a condition after "can start" and the first run had a carried step
+  whose prefix is `F`.
+- No new step in the third run needed a new prefix letter, so the rule that
+  a new prefix is never the letter of the plan's decisions was not put to
+  the test.
 - No first report and no first plan, so neither `- **Supersedes:** none` nor
   "cannot be checked before the second report" was written.
 - No first milestone document, only a re-baseline, and no re-baseline whose
