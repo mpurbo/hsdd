@@ -129,3 +129,38 @@ test("at adoption the closing report, not a document, recommends hsdd-milestone"
   has(section(CP, "## Adoption Run (first checkpoint on an existing project, or after upgrading HSDD)"),
     "The closing report (step 8) recommends `hsdd-milestone` once every leaf-parent in the campaign's scope is phase-planned.");
 });
+
+// hsdd-milestone (specification §8.2): the reader section and the template.
+const MS = read("skills/hsdd-milestone/SKILL.md");
+const MS_SHAPE = "## Document Shape (`hsdd/management/YYYY-MM-DD-milestones.md`)";
+
+test("both skills carry the same reader section", () => {
+  assert.equal(section(MS, "## Writing a Management File"), section(CP, "## Writing a Management File"));
+  assert.notEqual(section(MS, "## Writing a Management File"), "");
+});
+
+test("hsdd-milestone fills its template", () => {
+  has(section(MS, MS_SHAPE), "templates/milestones.md");
+  for (const s of ["## Waiting on an external answer", "## Launch window"]) has(MS, s);
+  // Sentences of the v0.18 skill that the model copied into documents, or that told it to explain the method.
+  for (const gone of ["demo/gate semantics, the slip tolerance", "who ticks (the weekly checkpoint)", "watch\nwork", "one writer per rhythm", "guesswork wearing a suit"]) assert.ok(!MS.includes(gone), gone);
+});
+
+test("hsdd-milestone carries the gate of 4.3 and the sentence of 7.5 once, the reader section stands before Document Shape, and the old word is gone", () => {
+  // The opening paragraph of 8.1, adapted to one template.
+  has(section(MS, MS_SHAPE), "Read the template before you write. Copy the fixed text word for word, fill each `{slot}`, write each `«write: ...»` part within its note, and copy no comment. `## Writing a Management File` above gives the rules.");
+  has(section(MS, "## Quality Gates"), specBlock("### 4.3 The gate"));
+  const sentence = norm(specBlock("### 7.5 The sentences about older plans, and the guard"));
+  assert.notEqual(sentence, "");
+  assert.equal(norm(MS).split(sentence).length - 1, 1);
+  assert.ok(MS.includes(`\n${specBlock("### 4.1 Writing a Management File")}\n\n${MS_SHAPE}\n`), "the reader section directly before Document Shape");
+  assert.ok(!new RegExp(["conting", "en"].join(""), "i").test(MS), "the old word");
+});
+
+test("hsdd-milestone says late, not red, and words the slip trigger as the reader section does", () => {
+  has(MS, "A milestone is late when it missed its target date by more than the slip tolerance of the milestone document.");
+  has(MS, "cannot be checked before the second report");
+  // The rate's source goes to the header item of 3.3.
+  has(section(MS, "## Process"), "`Rate`");
+  for (const gone of [/\bred\b/, /un-evaluable/, /watch(\s+)work/]) assert.ok(!gone.test(MS), String(gone));
+});
