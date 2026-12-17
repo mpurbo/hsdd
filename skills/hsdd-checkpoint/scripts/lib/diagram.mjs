@@ -52,6 +52,9 @@ const childrenOf = (nodes) => {
   return m;
 };
 
+// The root is the node whose parent is null.
+const rootOf = (view) => view.nodes.find((n) => n.parent === null);
+
 // ---- tree ----
 
 const treeLabel = (n) => {
@@ -68,7 +71,7 @@ const renderTree = (members) => {
   const inSet = new Set(members.map((n) => n.id));
   const nodeLines = members.map((n) => `    ${ids(n.id)}["${treeLabel(n)}"]`);
   const edgeLines = members.filter((n) => inSet.has(n.parent)).map((n) => `    ${ids(n.parent)} --> ${ids(n.id)}`);
-  const styleLines = members.map((n) => styleLine(ids(n.id), treePalette(n, n.parent === null || n.parent === undefined)));
+  const styleLines = members.map((n) => styleLine(ids(n.id), treePalette(n, n.parent === null)));
   return assemble("TD", nodeLines, edgeLines, styleLines);
 };
 
@@ -79,15 +82,25 @@ export function treeDiagrams(view) {
   const kids = childrenOf(nodes);
   const order = new Map(nodes.map((n, i) => [n.id, i]));
   const inViewOrder = (xs) => [...xs].sort((a, b) => order.get(a.id) - order.get(b.id));
-  const roots = nodes.filter((n) => n.parent === null || n.parent === undefined || !kids.has(n.parent));
-  const top = roots[0];
+  const top = rootOf(view);
   if (!top) return [];
+
+  const groups = (xs, size) => (xs.length === 0 ? [[]] : Array.from({ length: Math.ceil(xs.length / size) }, (_, i) => xs.slice(i * size, (i + 1) * size)));
+
+  // A parent and its children in one diagram, or, past the limit, in groups of
+  // MAX_NODES - 1 children that each repeat the parent.
+  const own = (node, heading) => {
+    const gs = groups(kids.get(node.id), MAX_NODES - 1);
+    return gs.map((g, i) => ({
+      heading: gs.length === 1 ? heading : `${node.id} (${i + 1} of ${gs.length})`,
+      text: renderTree(inViewOrder([node, ...g])),
+    }));
+  };
 
   const draw = (node, heading) => {
     const whole = inViewOrder(subtreeOf(node, kids));
     if (whole.length <= MAX_NODES) return [{ heading, text: renderTree(whole) }];
-    const first = { heading, text: renderTree(inViewOrder([node, ...kids.get(node.id)])) };
-    return [first, ...kids.get(node.id).filter((c) => kids.get(c.id).length > 0).flatMap((c) => draw(c, c.id))];
+    return [...own(node, heading), ...kids.get(node.id).filter((c) => kids.get(c.id).length > 0).flatMap((c) => draw(c, c.id))];
   };
   return draw(top, null);
 }
@@ -104,42 +117,43 @@ const holderIn = (scopeKids, parentOf, id) => {
 
 const EXTERNAL = "external";
 
-// Edges between the children of one scope. A contract without a producer in the tree comes
-// from `external`. An end outside the scope is left out.
-function contractEdges(view, scopeKids, parentOf) {
+// Edges between the children of one scope. An end outside the scope is left out. With
+// `fromExternal`, a contract that has no active producer comes from `external`.
+function contractEdges(view, scopeKids, parentOf, fromExternal) {
   const pairs = new Map();
   const add = (from, to, ref) => {
     if (from === to) return;
     const key = `${from}\u0000${to}`;
     pairs.set(key, { from, to, refs: [...(pairs.get(key)?.refs ?? []), ref] });
   };
+  const holders = (ids) => [...new Set(ids.map((x) => holderIn(scopeKids, parentOf, x)).filter((x) => x !== null))];
   for (const c of view.contracts) {
-    const consumers = [...new Set(c.consumers.map((x) => holderIn(scopeKids, parentOf, x)).filter((x) => x !== null))];
-    if (c.producers.length === 0) {
-      for (const to of consumers) add(EXTERNAL, to, c.ref);
+    const consumers = holders(c.consumers);
+    if (c.producers.every((p) => !parentOf.has(p))) {
+      if (fromExternal) for (const to of consumers) add(EXTERNAL, to, c.ref);
       continue;
     }
-    const producers = [...new Set(c.producers.map((x) => holderIn(scopeKids, parentOf, x)).filter((x) => x !== null))];
-    for (const from of producers) for (const to of consumers) add(from, to, c.ref);
+    for (const from of holders(c.producers)) for (const to of consumers) add(from, to, c.ref);
   }
   return [...pairs.values()].map((e) => ({ ...e, refs: [...new Set(e.refs)].sort() }));
 }
 
+// The diagram of the scope's children and the edges between them: every child, or, past the
+// limit, only the ends of an edge. null when that is still more than MAX_NODES.
 function renderContracts(scopeKids, edges) {
   const index = new Map(scopeKids.map((n, i) => [n.id, i]));
   const rank = (id) => (id === EXTERNAL ? -1 : index.get(id));
   const sorted = [...edges].sort((a, b) => rank(a.from) - rank(b.from) || rank(a.to) - rank(b.to));
-  const used = new Set(sorted.flatMap((e) => [e.from, e.to]));
+  const ends = new Set(sorted.flatMap((e) => [e.from, e.to]));
+  const external = ends.has(EXTERNAL) ? 1 : 0;
+  const members = scopeKids.length + external <= MAX_NODES ? scopeKids : scopeKids.filter((n) => ends.has(n.id));
+  if (members.length + external > MAX_NODES || members.length + external === 0) return null;
   const ids = idAssigner();
-  const members = scopeKids.filter((n) => used.has(n.id));
   const nodeLines = members.map((n) => `    ${ids(n.id)}["${escapeLabel(n.id)}"]`);
-  if (used.has(EXTERNAL)) nodeLines.push(`    ${EXTERNAL}["${EXTERNAL}"]`);
+  if (external) nodeLines.push(`    ${EXTERNAL}["${EXTERNAL}"]`);
   const idOf = (id) => (id === EXTERNAL ? EXTERNAL : ids(id));
   const edgeLines = sorted.map((e) => `    ${idOf(e.from)} -->|"${e.refs.map(escapeLabel).join("<br/>")}"| ${idOf(e.to)}`);
-  const styleLines = [
-    ...members.map((n) => styleLine(ids(n.id), PALETTE.other)),
-    ...(used.has(EXTERNAL) ? [styleLine(EXTERNAL, PALETTE.root)] : []),
-  ];
+  const styleLines = [...members.map((n) => styleLine(ids(n.id), PALETTE.other)), ...(external ? [styleLine(EXTERNAL, PALETTE.root)] : [])];
   return assemble("LR", nodeLines, edgeLines, styleLines);
 }
 
@@ -147,26 +161,19 @@ const parentMap = (nodes) => new Map(nodes.map((n) => [n.id, n.parent]));
 
 export function contractOverview(view) {
   if (view.contracts.length === 0) return null;
-  const kids = childrenOf(view.nodes);
-  const root = view.nodes.find((n) => n.parent === null || n.parent === undefined || !kids.has(n.parent));
+  const root = rootOf(view);
   if (!root) return null;
-  const scopeKids = kids.get(root.id);
-  const edges = contractEdges(view, scopeKids, parentMap(view.nodes));
-  return edges.length ? renderContracts(scopeKids, edges) : null;
+  const scopeKids = childrenOf(view.nodes).get(root.id);
+  return renderContracts(scopeKids, contractEdges(view, scopeKids, parentMap(view.nodes), true));
 }
 
 export function contractDetails(view) {
   const kids = childrenOf(view.nodes);
-  const root = view.nodes.find((n) => n.parent === null || n.parent === undefined || !kids.has(n.parent));
+  const root = rootOf(view);
   const parents = parentMap(view.nodes);
   return view.nodes
     .filter((n) => n !== root && kids.get(n.id).length > 0)
-    .map((n) => {
-      const scopeKids = kids.get(n.id);
-      // Only exchanges between the children count; a producerless contract alone does not.
-      const edges = contractEdges(view, scopeKids, parents);
-      return { parent: n.id, edges };
-    })
-    .filter(({ edges }) => edges.some((e) => e.from !== EXTERNAL))
+    .map((n) => ({ parent: n.id, edges: contractEdges(view, kids.get(n.id), parents, false) }))
+    .filter(({ edges }) => edges.length > 0)
     .map(({ parent, edges }) => ({ parent, text: renderContracts(kids.get(parent), edges) }));
 }

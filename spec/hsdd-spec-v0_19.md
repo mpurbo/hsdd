@@ -753,7 +753,7 @@ each consumer}
 
 {diagram: the contracts between the children of this node}
 
-<!-- one detail diagram per parent node; a diagram of more than 20 nodes is split -->
+<!-- one detail diagram per parent node; a diagram that would have more than 20 nodes is not drawn, and a sentence says so -->
 
 ## ADR coverage
 
@@ -1040,11 +1040,25 @@ The document has the shape of §3.4.
 - **The tree diagram** goes from the root down to the leaf-parents, and
   each node shows its status and its count of done phases. When it would
   have more than 20 nodes, the script draws the root with its children,
-  then one diagram per child that has children.
-- **The contract overview** has one node per child of the root, and one
-  arrow per pair of producer and consumer, labelled with the ids of the
-  contracts between them. A detail diagram follows for each parent node
-  whose children exchange contracts.
+  then one diagram per child that has children. A parent with more than 19
+  children is drawn in groups of at most 19 children, in the order of the
+  tree, each group in a diagram of its own that repeats the parent. The
+  headings of those diagrams are `{parent-id} (1 of {n})`,
+  `{parent-id} (2 of {n})` and so on, for the root as well.
+- **The contract overview** has one node per child of the root, whether or
+  not the child takes part in a contract, and one arrow per pair of
+  producer and consumer, labelled with the ids of the contracts between
+  them. When that is more than 20 nodes, it draws only the children that
+  are an end of an arrow. A contract with no producer among the active
+  nodes comes from a node `external`. A detail diagram follows for each
+  parent node whose children exchange contracts, drawn the same way over
+  its children, with no `external` node: only a contract whose producer and
+  consumer are both under the children of that parent is drawn. A contract
+  diagram that would still have more than 20 nodes is not drawn, and the
+  document says so in a sentence.
+- **The colours of a tree diagram** are indigo for the root, green for a
+  node whose phases are all done and blue for every other node. In a
+  contract diagram every node is blue and `external` is indigo.
 - **`## Contracts` and `## ADR coverage`** hold the one word `None.` when
   the tree has no contract or no ADR.
 
@@ -1572,6 +1586,9 @@ now, equal to the blocks of chapter 3.
   `{date, or the reason there is no date}`. The confirmed draft had a slot
   followed by text that read as fixed text.
 - The `Baselines` list of the atlas ends with the `main branch` item.
+- The comment under `## Contracts` of the atlas says that a diagram that would
+  have more than 20 nodes is not drawn, and a sentence says so. It said that
+  such a diagram is split.
 - The comment under the gate status table of the progress report has a
   variant for an unmet item that is not a phase,
   `☐ {item}, waits on {who or what}`.
@@ -1598,6 +1615,7 @@ them.
 | The opening, the core principle, the note under When to Use and the precondition note of `hsdd-milestone` are rewritten (§8.2). This goes beyond the implementation plan's task for that skill. | The model copied those phrases into documents (§1.1). |
 | §7.3 says that no script reads the label of a `request` entry. The design record says that `hsdd-auto`'s reader reads both labels. | The code: `hsdd-auto`'s tree reader counts the top-level item of an entry and reads no sub-item. |
 | The exceptions to v0.10.0 §15.3 are stated (§9.2). | The management documents, the phase record and the pending section are in the frozen set, and the design record does not mention the freeze. |
+| A diagram that would have more than 20 nodes: a tree diagram is split into groups of children that repeat the parent; a contract diagram falls back to the children that take part, and is not drawn when that is still too many. A contract with no active producer comes from `external` in the overview and is left out of a detail diagram. Contract diagrams are blue with an indigo `external` (§5.5). | The limit holds for every diagram. The design record gives the limit and the split of the tree only. |
 | `--main-ref`, the three exit codes, `(detached)`, and `None.` for a tree with no contract or no ADR (chapter 5). | They are the implementation plan's answers to cases that the design record leaves open. |
 | The test of the two forms compares strictly what the template leaves to the document, and compares the text that the template words by its ids, lanes and ticks (§6.2). | The design record asks for the same model. A v0.19 document carries the template's fixed words, so that text cannot equal the v0.18 text. |
 | Two views of the checkpoint page change: a decision's options are shown as a list, and a reached milestone with no items says that every gate item is met (§6.2). | In the v0.19 form the options showed as one paragraph with literal dashes, and a reached milestone showed its raw table row. The design record says that no view changes. |

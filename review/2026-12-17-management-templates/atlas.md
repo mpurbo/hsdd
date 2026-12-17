@@ -46,7 +46,7 @@ each consumer}
 
 {diagram: the contracts between the children of this node}
 
-<!-- one detail diagram per parent node; a diagram of more than 20 nodes is split -->
+<!-- one detail diagram per parent node; a diagram that would have more than 20 nodes is not drawn, and a sentence says so -->
 
 ## ADR coverage
 
