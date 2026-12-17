@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TREE } from "./helpers/plan-fixture.mjs";
 import { toLines } from "../skills/hsdd-summary/scripts/md.mjs";
-import { extractCheckpoint, chainFiles, headerFields, parsePlan, modeOf, lanesFor } from "../skills/hsdd-summary/scripts/extract-checkpoint.mjs";
+import { extractCheckpoint, chainFiles, headerFields, parsePlan, parseAtlas, modeOf, lanesFor } from "../skills/hsdd-summary/scripts/extract-checkpoint.mjs";
 
 const m = extractCheckpoint(TREE, { specSha: "abc1234" });
 
@@ -20,6 +20,22 @@ test("chain: newest first, both naming schemes, the atlas", () => {
 test("header lines with several fields separated by middots", () => {
   const h = headerFields(toLines("# T\n\n**Date:** 2026-10-02 · **Supersedes:** [a](a.md)\n**Method:** full pass\n\n## Bottom line"));
   assert.deepEqual(h, { Date: "2026-10-02", Supersedes: "[a](a.md)", Method: "full pass" });
+});
+
+test("a list header gives the fields of a paragraph header", () => {
+  const h = headerFields(toLines("# T\n\n- **Date:** 2026-10-02\n- **Supersedes:** [a](a.md)\n- **Repo baselines:**\n  - `api@abc1234` (branch `main`)\n  - `web@def5678` (branch `main`)\n- **Mode:** full\n\n## Bottom line"));
+  assert.deepEqual(h, { Date: "2026-10-02", Supersedes: "[a](a.md)", "Repo baselines": "`api@abc1234` (branch `main`) · `web@def5678` (branch `main`)", Mode: "full" });
+});
+
+test("a paragraph header that hsdd-seal extended with a list item is read whole", () => {
+  const h = headerFields(toLines("# T\n\n**Date:** 2026-09-01 · **Audience:** stakeholders\n**Campaign:** 2.4\n\n- **Sealed:** 2026-11-03\n\n## Milestones"));
+  assert.deepEqual(h, { Date: "2026-09-01", Audience: "stakeholders", Campaign: "2.4", Sealed: "2026-11-03" });
+});
+
+test("the atlas table of v0.19 is read: Phases is the live count, Phases minus Done is what remains", () => {
+  const rows = parseAtlas(toLines("| Node | Phases | Done | In progress | Planned | Waiting |\n|---|---:|---:|---:|---:|---:|\n| `acme.api` | 3 | 2 | 0 | 0 | 1 |\n| **Total** | **3** | **2** | **0** | **0** | **1** |"));
+  assert.deepEqual(rows.map((r) => [r.node, r.live, r.done, r.warn]), [["acme.api", 3, 2, false]]);
+  assert.equal(rows[0].remaining, "1");
 });
 
 test("progress: bottom line, the read, gates with items, trigger arms", () => {
