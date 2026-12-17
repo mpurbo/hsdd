@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { completedCheckpoint, checkpointPage } from "./helpers/checkpoint-fixture.mjs";
+import { completedCheckpoint, checkpointPage, extractV19 } from "./helpers/checkpoint-fixture.mjs";
 import { renderCheckpoint, CHECKPOINT_AUDIENCES, HISTORY as VIEW_HISTORY } from "../skills/hsdd-summary/scripts/views-checkpoint.mjs";
 import { HISTORY } from "../skills/hsdd-summary/scripts/extract-checkpoint.mjs";
 import { namesId } from "../skills/hsdd-summary/scripts/prose.mjs";
+import { renderBlocks } from "../skills/hsdd-summary/scripts/views-core.mjs";
 
 const model = completedCheckpoint();
 const page = checkpointPage(model);
@@ -176,4 +177,44 @@ test("an age at the history cap reads as capped", () => {
   assert.match(renderCheckpoint(p, { audience: "lead", view: "findings" }).body, /<td>8\+<\/td>/);
   assert.match(renderCheckpoint(p, { audience: "lead", view: "step", id: step }).body, /open in 8\+ plans/);
   assert.match(renderCheckpoint(page, { audience: "lead", view: "top" }).body, /3 reports running/);
+});
+
+// The same pages from the fixture tree's documents in the v0.19 form.
+const pageV19 = checkpointPage(completedCheckpoint(extractV19()));
+const decisionCards = (body) => [...body.matchAll(/<article class="card decision">([\s\S]*?)<\/article>/g)].map((x) => x[1]);
+
+test("sync view, v0.19: a decision's options are a list, one item per option", () => {
+  const cards = decisionCards(renderCheckpoint(pageV19, { audience: "lead", view: "sync", id: "A" }).body);
+  assert.equal(cards.length, 2);
+  for (const c of cards) {
+    assert.equal(c.match(/<li>/g)?.length, 2, c);
+    assert.doesNotMatch(c, /<p>- \(a\)/);
+  }
+  assert.match(cards[0], /<ul><li>\(a\) eu-west<\/li><li>\(b\) ap-southeast<\/li><\/ul>/);
+});
+
+test("sync view, v0.18: a decision's text is paragraphs, as before", () => {
+  const cards = decisionCards(renderCheckpoint(page, { audience: "lead", view: "sync", id: "A" }).body);
+  const decisions = model.plan.syncs.find((s) => s.id === "A").decisions;
+  assert.equal(cards.length, decisions.length);
+  decisions.forEach((d, i) => {
+    assert.ok(cards[i].includes(renderBlocks(d.text.split(/\n\n/).map((t) => ({ type: "p", text: t }))).s), d.id);
+    assert.doesNotMatch(cards[i], /<li>/);
+  });
+});
+
+test("milestone view: a reached milestone with no items says every gate item is met", () => {
+  const b = renderCheckpoint(pageV19, { audience: "lead", view: "milestone", id: "M1" }).body;
+  assert.match(b, /<p>Every gate item is met\.<\/p>/);
+  assert.doesNotMatch(b, /3 \/ 3, reached/);
+});
+
+test("milestone view: a milestone that is not reached and has no items shows its row from the report", () => {
+  const m = completedCheckpoint();
+  m.progress.milestones[1].items = [];
+  const b = renderCheckpoint(checkpointPage(m), { audience: "lead", view: "milestone", id: "M2" }).body;
+  assert.doesNotMatch(b, /Every gate item is met/);
+  assert.ok(b.includes("merchants see their outlets"), b);
+  assert.match(b, /1 \/ 4/);
+  assert.match(renderCheckpoint(page, { audience: "lead", view: "milestone", id: "M1" }).body, /Gate items/);
 });

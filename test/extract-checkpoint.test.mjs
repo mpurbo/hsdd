@@ -38,6 +38,31 @@ test("the atlas table of v0.19 is read: Phases is the live count, Phases minus D
   assert.equal(rows[0].remaining, "1");
 });
 
+test("a v0.19 atlas row with no number in Phases has nothing as what remains, not NaN", () => {
+  const rows = parseAtlas(toLines("| Node | Phases | Done | In progress | Planned | Waiting |\n|---|---:|---:|---:|---:|---:|\n| `acme.ops` | n/a | 0 | 0 | 0 | 0 |"));
+  assert.equal(rows[0].remaining, "");
+});
+
+test("a blank line between a header field and its nested items keeps the items in the field", () => {
+  const h = headerFields(toLines("# T\n\n- **Repo baselines:**\n\n  - `api@abc1234` (branch `main`)\n  - `web@def5678` (branch `main`)\n- **Mode:** full\n\n## Bottom line"));
+  assert.deepEqual(h, { "Repo baselines": "`api@abc1234` (branch `main`) · `web@def5678` (branch `main`)", Mode: "full" });
+});
+
+test("a header list may use the * marker, for its fields and for nested items", () => {
+  const h = headerFields(toLines("# T\n\n* **Generated:** 2026-10-02\n* **Baselines:**\n  * `api@abc1234` (branch `main`)\n  * `web@def5678` (branch `main`)\n\n## The tree"));
+  assert.deepEqual(h, { Generated: "2026-10-02", Baselines: "`api@abc1234` (branch `main`) · `web@def5678` (branch `main`)" });
+});
+
+test("a waiver table with both a Disposition and a Reason column is read from Disposition", () => {
+  const p = parsePlan(toLines("## Step tables\n\n### Waived\n\n| Finding | Disposition | Reason |\n|---|---|---|\n| F-5 | Closed by C-6. | The reviewer signed. |"));
+  assert.deepEqual(p.waivers.map((w) => [w.finding, w.text]), [["F-5", "Closed by C-6."]]);
+});
+
+test("a waiver table with a Reason column and no Disposition column is read from Reason", () => {
+  const p = parsePlan(toLines("## Step tables\n\n### Waived\n\n| Finding | Reason |\n|---|---|\n| F-5 | The reviewer signed. |"));
+  assert.deepEqual(p.waivers.map((w) => [w.finding, w.text]), [["F-5", "The reviewer signed."]]);
+});
+
 test("progress: bottom line, the read, gates with items, trigger arms", () => {
   const p = m.progress;
   assert.equal(p.bottomLine.length, 4);

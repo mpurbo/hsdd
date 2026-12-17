@@ -45,6 +45,7 @@ the main risk»
 
 <!-- variants
 No milestone document:           the section holds one line: No milestone document yet.
+An item that is not a phase:     ☐ {item}, waits on {who or what}
 Fewer than two reports:          - **Late for two reports in a row:** cannot be checked before the second report.
 The dates need a new plan:       - **Dates need a new plan:** yes. Run `hsdd-milestone`. Reason: {reason}
 -->

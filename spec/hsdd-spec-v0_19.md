@@ -298,6 +298,7 @@ the main risk»
 
 <!-- variants
 No milestone document:           the section holds one line: No milestone document yet.
+An item that is not a phase:     ☐ {item}, waits on {who or what}
 Fewer than two reports:          - **Late for two reports in a row:** cannot be checked before the second report.
 The dates need a new plan:       - **Dates need a new plan:** yes. Run `hsdd-milestone`. Reason: {reason}
 -->
@@ -1095,7 +1096,8 @@ form, and each has a fixture in the v0.18 form that must still pass.
 - **The atlas.** The summary table of §3.4 is read. When the table has no
   `Live` column, the count of live phases of a node is its `Phases` cell,
   and what remains is the number `Phases` minus `Done`, written as a
-  string. When the table has a `Live` column, the extractor does what it
+  string, or the empty string when either cell holds no number. When the
+  table has a `Live` column, the extractor does what it
   does today: the live count is the `Live` cell, and what remains is the
   text of the `Planned` cell. The script of chapter 5 writes no warning
   sign in the `Done` cell, so the page shows no warning for an atlas that
@@ -1114,10 +1116,39 @@ every other form it reads (chapter 3). These differences need no code:
   items only.
 - The Legend section, whose table has no `ID` column.
 
-`test/management-forms.test.mjs` holds this: a progress report and an
-execution plan in the v0.19 form give the same model as the fixture in the
-v0.18 form, and add no unparsed entry. No view, check or schema changes,
-except the label and the message of §7.2.
+Two views of the checkpoint page change, because the v0.19 form shows
+badly in them:
+
+- **A decision's options.** A part of a decision's text whose lines all
+  start with `- ` is shown as a list. Every other part is shown as a
+  paragraph, as before.
+- **A reached milestone with no items.** The gate status table lists only
+  the unmet items, so a reached milestone has none. Its page says
+  `Every gate item is met.` A milestone that is not reached and has no
+  items shows its row of the table, as before.
+
+No other view, check or schema changes, except the label and the message
+of §7.2.
+
+`test/management-forms.test.mjs` holds the fixture tree's progress report
+and execution plan of 2026-10-02 in the v0.19 form, and compares the model
+they give with the model of the same documents in the v0.18 form:
+
+- It compares strictly everything that the template leaves to the
+  document: ids, owners, lanes, ticks, finding links, severities,
+  fractions, dates and waivers.
+- Text that the template words itself cannot equal the v0.18 text: the
+  heading of a sync and its Entry, Exit and Unblocks lines, a decision's
+  options, a prompt, a `Why` line, the fixed rows and columns of the
+  Ownership split, External tracks and Timeline, and the weekly sync
+  point. The test compares such text by its ids, lanes and ticks. A v0.19
+  step always shows its run mode, and the v0.18 fixture shows none for two
+  steps, so the test leaves out their mode. It names each exclusion in one
+  place, with the template text that causes it, and checks the v0.19 text
+  as written.
+- It proves that the checks of the checkpoint page and the plan graph give
+  the same result for both forms, and that the v0.19 documents add no
+  unparsed entry.
 
 ### 6.3 `hsdd-seal`
 
@@ -1377,6 +1408,7 @@ tells an agent or a script what to read in an older document stays.
 |------|--------|-----------|
 | `skills/hsdd-checkpoint/scripts/` (new) | The atlas script and its two vendored files | chapter 5 |
 | `skills/hsdd-summary/scripts/extract-checkpoint.mjs` | List headers, the atlas table, the `Reason` column | §6.2 |
+| `skills/hsdd-summary/scripts/views-checkpoint.mjs` | A decision's options as a list, and the gate of a reached milestone with no items | §6.2 |
 | `skills/hsdd-summary/scripts/extract-plan.mjs` and its copies | The second marker | §7.3, §6.6 |
 | `skills/hsdd-summary/scripts/checks-plan.mjs` | The message of the check | §7.2 |
 | `skills/hsdd-summary/scripts/views-plan.mjs` | The label "Waits on" | §7.2 |
@@ -1442,7 +1474,7 @@ nothing. §15.3 reads with them as its exceptions.
 
 | Change | Why it is safe |
 |--------|----------------|
-| The header of a management file is a list (chapter 2). | The field names stay, except the two below. The extractor of the checkpoint page and `hsdd-seal` read both forms, and a fixture in each form gives the same model (§6.2, §6.3). |
+| The header of a management file is a list (chapter 2). | The field names stay, except the two below. The extractor of the checkpoint page and `hsdd-seal` read both forms, and a test reads a fixture in each form (§6.2, §6.3). |
 | `Method` becomes `Mode`, and the plan's date field is `Date` (§3.1, §3.2). | No script reads any of these fields by its name. |
 | The sections of the three written documents (§3.1 to §3.3): headings renamed, added or removed, and tables with fixed columns. | Every heading, column and form that a script reads is kept, and chapter 3 lists them after each template. |
 | The atlas (§3.4): a new header, a summary table with fixed columns, new status words. | The checkpoint page reads the new table: it takes the live count of a node from `Phases` and computes what remains from `Phases` and `Done` (§6.2). No script reads the status words. |
@@ -1538,6 +1570,9 @@ now, equal to the blocks of chapter 3.
   `{date, or the reason there is no date}`. The confirmed draft had a slot
   followed by text that read as fixed text.
 - The `Baselines` list of the atlas ends with the `main branch` item.
+- The comment under the gate status table of the progress report has a
+  variant for an unmet item that is not a phase,
+  `☐ {item}, waits on {who or what}`.
 
 ### 10.3 The calls made in this document
 
@@ -1555,13 +1590,15 @@ them.
 | A second sentence of §7.5, for a skill that reads a `request` entry. | `hsdd-reconcile` and `hsdd-config` read the label of that entry, and an older entry has the old label. |
 | What each row of the Bottom line counts (§3.1). | The template fixes the labels. The rules are those of v0.18, written per row. |
 | The header ends at the first line that is not part of its list (§2.1). | The atlas has a fixed line between its header and its first heading. |
-| For an atlas table with no `Live` column, the checkpoint page takes the live count from `Phases` and computes what remains as `Phases` minus `Done` (§6.2). | The extractor shows the `Planned` cell as "Remaining". In the table of §3.4 that cell is only the count of planned phases, without those in progress and waiting. |
+| For an atlas table with no `Live` column, the checkpoint page takes the live count from `Phases` and computes what remains as `Phases` minus `Done`, or the empty string when a cell holds no number (§6.2). | The extractor shows the `Planned` cell as "Remaining". In the table of §3.4 that cell is only the count of planned phases, without those in progress and waiting. |
 | A waiting phase whose open question no spec defines is shown as `waits on` (§5.4). | The atlas must show the wait and must not fail. `checks-plan.mjs` reports the undefined question elsewhere. |
 | A `--repo` path that is not a directory is an error (§5.6). | An atlas written without that repository would leave out its started work and say nothing. |
 | The opening, the core principle, the note under When to Use and the precondition note of `hsdd-milestone` are rewritten (§8.2). This goes beyond the implementation plan's task for that skill. | The model copied those phrases into documents (§1.1). |
 | §7.3 says that no script reads the label of a `request` entry. The design record says that `hsdd-auto`'s reader reads both labels. | The code: `hsdd-auto`'s tree reader counts the top-level item of an entry and reads no sub-item. |
 | The exceptions to v0.10.0 §15.3 are stated (§9.2). | The management documents, the phase record and the pending section are in the frozen set, and the design record does not mention the freeze. |
 | `--main-ref`, the three exit codes, `(detached)`, and `None.` for a tree with no contract or no ADR (chapter 5). | They are the implementation plan's answers to cases that the design record leaves open. |
+| The test of the two forms compares strictly what the template leaves to the document, and compares the text that the template words by its ids, lanes and ticks (§6.2). | The design record asks for the same model. A v0.19 document carries the template's fixed words, so that text cannot equal the v0.18 text. |
+| Two views of the checkpoint page change: a decision's options are shown as a list, and a reached milestone with no items says that every gate item is met (§6.2). | In the v0.19 form the options showed as one paragraph with literal dashes, and a reached milestone showed its raw table row. The design record says that no view changes. |
 
 ### 10.4 Considered and not chosen
 

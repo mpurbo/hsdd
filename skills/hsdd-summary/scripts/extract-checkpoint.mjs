@@ -360,7 +360,7 @@ export function parsePlan(ls) {
 
 // The atlas summary table. A v0.18 table has a Live column and lists what
 // remains in Planned; the v0.19 table counts the live phases in Phases, and
-// what remains is Phases minus Done.
+// what remains is Phases minus Done, or "" when either cell has no number.
 export function parseAtlas(ls) {
   const t = tables(ls).find((x) => column(x, "node") >= 0 && column(x, "done") >= 0);
   if (!t) return [];
@@ -371,7 +371,8 @@ export function parseAtlas(ls) {
     .map((r) => {
       const live = num(r.cells[v19 ? cp : cl]);
       const done = num(r.cells[cd]);
-      return { node: plain(r.cells[cn] ?? ""), live, done, warn: /⚠/.test(r.cells[cd] ?? ""), remaining: v19 ? String(live - done) : cr >= 0 ? r.cells[cr] ?? "" : "", line: r.line + 1 };
+      const left = Number.isNaN(live - done) ? "" : String(live - done);
+      return { node: plain(r.cells[cn] ?? ""), live, done, warn: /⚠/.test(r.cells[cd] ?? ""), remaining: v19 ? left : cr >= 0 ? r.cells[cr] ?? "" : "", line: r.line + 1 };
     })
     .filter((r) => !/^total$/i.test(r.node));
 }
