@@ -282,19 +282,37 @@ function copyTree() {
   cpSync(TREE, dir, { recursive: true });
   return dir;
 }
-test("a phase waits on an open question in the v0.18 form and in the v0.19 form", () => {
-  const dir = copyTree();
-  const f = join(dir, "hsdd/spec/acme.api.md");
-  const old = readFileSync(f, "utf8");
-  assert.ok(old.includes("contingent (OQ1)"));
-  writeFileSync(f, old.replace("contingent (OQ1)", "waits on OQ1"));
-  const p = extractPlan(dir).phases.find((x) => x.id === "acme.api.3");
-  assert.deepEqual(p.contingentOn, ["OQ1"]);
-});
+// The forms of the v0.19 marker (specification 7.3), each written on the Dependencies line of acme.api.3 in
+// place of the fixture's v0.18 marker. Markup around the id does not change the reading. The v0.18 form is
+// the fixture as it is, read in "dependencies and collisions from the summary table" above.
+const WAIT_FORMS = [
+  ["the bare id", "waits on OQ1", ["OQ1"]],
+  ["a code span", "waits on `OQ1`", ["OQ1"]],
+  ["bold", "waits on **OQ1**", ["OQ1"]],
+  ["a square bracket", "waits on [OQ1]", ["OQ1"]],
+  ["a round bracket", "waits on (OQ1)", ["OQ1"]],
+  ["a comma list", "waits on OQ-B7, OQ-B9", ["OQ-B7", "OQ-B9"]],
+  ["a comma list of code spans", "waits on `OQ-B7`, `OQ-B9`", ["OQ-B7", "OQ-B9"]],
+  ["words between the marker and the id", "waits on the API (see OQ1)", []],
+  ["another form of the verb", "waiting on OQ1", []],
+];
+for (const [name, form, expected] of WAIT_FORMS) {
+  test(`the v0.19 marker with ${name}: ${form}`, () => {
+    const dir = copyTree();
+    const f = join(dir, "hsdd/spec/acme.api.md");
+    const old = readFileSync(f, "utf8");
+    assert.ok(old.includes("- **Dependencies:** api.2; contingent (OQ1)"));
+    writeFileSync(f, old.replace("contingent (OQ1)", form));
+    assert.ok(readFileSync(f, "utf8").includes(`- **Dependencies:** api.2; ${form}\n`), "the edit applied");
+    const p = extractPlan(dir).phases.find((x) => x.id === "acme.api.3");
+    assert.deepEqual(p.contingentOn, expected);
+  });
+}
 test("a sentence with 'waits on' and no open-question id right after it marks nothing", () => {
   const dir = copyTree();
   const f = join(dir, "hsdd/spec/acme.web.console.md");
   writeFileSync(f, readFileSync(f, "utf8").replace("- **Scope:**", "- **Scope:** the page waits on the API (see OQ2);"));
+  assert.ok(readFileSync(f, "utf8").includes("the page waits on the API"), "the edit applied");
   const p = extractPlan(dir).phases.find((x) => x.node === "acme.web.console");
   assert.deepEqual(p.contingentOn, []);
 });

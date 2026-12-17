@@ -1286,9 +1286,11 @@ each line of the phase's record that holds one of these:
 - the word `contingent`, in upper or lower case, as today;
 - `waits on` directly followed by an open-question id.
 
-Every open-question id on such a line is taken. A sentence that holds
-"waits on" with no open-question id directly after it marks nothing: "the
-page waits on the API (see OQ2)" does not make the phase a waiting phase.
+Every open-question id on such a line is taken. Markup around the id (a
+code span, bold, a bracket) does not change the reading. A sentence that
+holds "waits on" with no open-question id directly after it marks nothing:
+"the page waits on the API (see OQ2)" does not make the phase a waiting
+phase.
 
 A fixture phase in each form proves that both give the same model.
 

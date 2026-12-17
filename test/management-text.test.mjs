@@ -181,7 +181,7 @@ const listFiles = (dir) => readdirSync(join(ROOT, dir), { recursive: true, withF
 
 // §7.5 for a script: the whole source, with the names that §7.4 keeps and the parser's pattern for the old
 // marker (§7.3) taken out, holds no form of the word, in a string or in a comment.
-const KEPT = [`${OLD_WORD}tOn`, `"${OLD_WORD}t"`, `status-${OLD_WORD}t`, `/${OLD_WORD}t|waits on\\s+OQ/i`];
+const KEPT = [`${OLD_WORD}tOn`, `"${OLD_WORD}t"`, `status-${OLD_WORD}t`, `/${OLD_WORD}t|waits on\\s+[\`*_\\[(]*OQ/i`];
 const holdsWord = (source) => OLD.test(KEPT.reduce((t, k) => t.split(k).join(""), source));
 
 // Small sources, built from parts like the word itself.
@@ -200,7 +200,7 @@ test("the script check passes a source that holds only the kept names", () => {
     `const ${W}On = phase.${W}On;`,
     `add(node, "${W}", message);`,
     `const role = "status-${W}";`,
-    `const waits = lines.filter((l) => /${W}|waits on\\s+OQ/i.test(l));`,
+    `const waits = lines.filter((l) => /${W}|waits on\\s+[\`*_\\[(]*OQ/i.test(l));`,
   ].join("\n");
   assert.equal(holdsWord(kept), false, kept);
 });
