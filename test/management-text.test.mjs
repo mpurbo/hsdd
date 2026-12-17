@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "../skills/hsdd-checkpoint/scripts/atlas.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => (existsSync(join(ROOT, p)) ? readFileSync(join(ROOT, p), "utf8") : "");
@@ -66,4 +67,45 @@ test("the specification is v0.19.0 and has its chapters", () => {
   // The exact line, with its indentation: the item is the last of the nested Baselines list.
   assert.ok(specBlock("### 3.4 Atlas").split("\n").includes("  - main branch: `{ref}@{sha}`"), "the main branch item of 3.4");
   assert.ok(specBlock("### 4.1 Writing a Management File").startsWith("## Writing a Management File\n"), "the block of 4.1");
+});
+
+// hsdd-checkpoint (specification §8.1): the reader section, the two templates and the atlas script.
+const CP = read("skills/hsdd-checkpoint/SKILL.md");
+
+test("hsdd-checkpoint carries the reader section of the specification word for word", () => {
+  assert.equal(section(CP, "## Writing a Management File"), specBlock("### 4.1 Writing a Management File") + "\n");
+});
+
+test("hsdd-checkpoint fills the two templates and names their files", () => {
+  const shapes = section(CP, "## Document Shapes");
+  for (const s of ["templates/progress.md", "templates/execution-plan.md", "Copy the fixed text word for word"]) has(shapes, s);
+  // Sentences of the v0.18 skill that listed the sections of a document in instruction prose.
+  for (const gone of ["Operating model preamble", "one table: phases planned / code-complete", "Header block: date,"]) assert.ok(!CP.includes(gone), gone);
+});
+
+test("hsdd-checkpoint runs the atlas script and never edits its output", () => {
+  has(CP, "node hsdd/scripts/checkpoint/atlas.mjs --date");
+  has(section(CP, "## Setup (first run in a project)"), "hsdd/scripts/checkpoint/");
+  // The v0.18 stamp of a hand-written atlas, and its two quality gates.
+  for (const gone of ["**Derived from:** `hsdd/spec/`", "Atlas regenerated whole; no diagram over ~20 nodes"]) assert.ok(!CP.includes(gone), gone);
+});
+
+test("every command line of hsdd-checkpoint's atlas text parses", () => {
+  const lines = CP.split("\n").filter((x) => /atlas\.mjs /.test(x));
+  assert.ok(lines.length > 0, "no command line");
+  for (const l of lines) {
+    // The arguments after atlas.mjs, up to the end of an inline code span, with each {slot} given a sample value.
+    const args = l.slice(l.indexOf("atlas.mjs ") + "atlas.mjs ".length).split("`")[0].trim().split(/\s+/)
+      .map((a) => (a === "{YYYY-MM-DD}" ? "2026-12-17" : a.replace(/^\{[^}]+\}$/, "../acme-web")));
+    assert.match(parseArgs(args)?.date ?? "", /^\d{4}-\d{2}-\d{2}$/, l);
+  }
+});
+
+test("hsdd-checkpoint carries the gate of 4.3 and the sentence of 7.5, the reader section stands before Document Shapes, and the old word is gone", () => {
+  const gates = section(CP, "## Quality Gates");
+  has(gates, specBlock("### 4.3 The gate"));
+  has(gates, "- [ ] The atlas is the script's output, unedited.");
+  has(CP, specBlock("### 7.5 The sentences about older plans, and the guard"));
+  assert.ok(CP.includes(`\n${specBlock("### 4.1 Writing a Management File")}\n\n## Document Shapes\n`), "the reader section directly before Document Shapes");
+  assert.ok(!/contingen/i.test(CP), "the old word");
 });
