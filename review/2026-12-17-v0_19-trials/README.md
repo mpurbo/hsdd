@@ -9,7 +9,8 @@ round ran the two trial checkpoints again on fresh copies of the trees.
 
 Result: in both rounds every trial document is shorter than its control,
 both atlases are exactly what the script prints, and tree B's documents hold
-every item that v0.19 requires. The first round failed four checks: tree A's
+every item that check 4 looks for. Tree B's plan is shorter by less than two
+runs of one skill may differ. The first round failed four checks: tree A's
 execution plan rewords one fixed line, and tree A's plan, tree B's plan and
 tree B's progress report each hold a sentence that explains the method or
 reads unnaturally. The second round failed one check: tree A's plan again
@@ -49,6 +50,12 @@ skills are those of the tag `v0.18.0`. The trial skills of the first round
 are those of this branch at `44607b0`, and those of the second round at
 `ca24f7f`. Setup was included in every trial run, so the trial atlas came
 from the script.
+
+**The atlas on the tutorials.** The atlas script of this branch also ran on
+a copy of each of the three tutorial trees at the end of its execute stage:
+it exited 0 on each, with totals of 7 of 7, 9 of 9 and 21 of 21 phases done.
+On `simple-login-update` and `meeting-rooms` it also printed two warnings,
+one for each spec whose `Decisions` section it could not read as a phase.
 
 **The prompt.** Control and trial got the same prompt for the same tree, in
 both rounds. Every run was told:
@@ -255,6 +262,9 @@ expected finish, and Grandfathered contracts 2 (previous: 2). The trial tree
 A model holds every bottom-line row (21, 21 (100 %), 0, 0, 0, 0: none, 0 PE,
 "No date, because no phase remains.") and no milestone.
 
+The tree A model holds no decision in any run, the control included: the
+extractor read only `D-n` ids, and tree A's decisions are `A-n`.
+
 ### Second round
 
 Commit `ca24f7f` changed the templates and `hsdd-checkpoint` for defects 1,
@@ -347,6 +357,9 @@ both models. The tree B model holds M1 3 / 4 with its item "in progress", M2
 tree A model holds every bottom-line row and no milestone; it reads the two
 baseline items of defect 9 as one header value without complaint.
 
+The tree A model holds no decision in any run, the control included: the
+extractor read only `D-n` ids, and tree A's decisions are `A-n`.
+
 ## 3. Word counts
 
 `wc -w` counts each table pipe and each token of a Mermaid diagram as a
@@ -384,7 +397,7 @@ was not repeated in the second round.
    `ca24f7f`).
    Second run: tree A's Legend reads `A-n` (line 19), which is now the
    template's form, and check 1 passes. The cause was template text that is
-   now different, so this case is fixed.
+   now different, and the case did not occur again in the second run.
 2. **A carried step id collides with a code of the Legend.** Where: tree B
    execution plan of the first round, lines 15 and 18 list `F-n` twice, once
    as a step (F-1, carried from the 2026-10-02 plan) and once as a finding;
@@ -401,7 +414,11 @@ was not repeated in the second round.
    Second run: tree B's Legend lists `F-1` on its own Step row (line 17) and
    `F-n` once, for findings (line 20); the new step R-1 uses the free letter
    R. Tree A's Legend lists `M-1` on its own row (line 17). The cause was
-   template and skill text that is now different, so this case is fixed.
+   template and skill text that is now different, and the case did not
+   occur again in the second run.
+   Changed after the final review: the prefix of a new step is also never
+   the letter of the plan's decisions, which is `A` on tree A; a carried
+   step keeps its ID, as before. No run has tested this change yet.
 3. **Template braces left in a document.** Where: tree B execution plan of
    the first round, line 20, `hsdd/spec/{node-id}.md` in the Legend's
    open-question row. Tree A filled the same cell with
@@ -413,7 +430,7 @@ was not repeated in the second round.
    of its node, under `hsdd/spec/`" (execution-plan.md line 24 at
    `ca24f7f`), and the comment names the cells that are slots (line 34).
    Second run: both plans hold the fixed text (tree A line 22, tree B line
-   22). Fixed.
+   22). It did not occur again in the second run.
 4. **No form for an unmet gate item whose phase is in progress.** Where:
    tree B progress report of the first round, line 31, "waits on the Web
    lane, which started it on Mon Oct 5". Cause: the gate row
@@ -423,7 +440,7 @@ was not repeated in the second round.
    Changed in `ca24f7f`: two variants, "☐ `{phase-id}`, in progress" and
    "☐ `{phase-id}`, not started" (progress.md lines 54 and 55 at `ca24f7f`).
    Second run: tree B's report reads "☐ `acme.web.console.2`, in progress"
-   (line 31). Fixed.
+   (line 31). It did not occur again in the second run.
 5. **Sentences about the method in the execution plans.** Where: in the
    first round, tree A execution plan line 148, with weaker cases at lines
    125, 173, 265, 266, 497 and 499, and tree B execution plan line 161.
@@ -441,6 +458,11 @@ was not repeated in the second round.
    (SKILL.md line 545); the rule "Add nothing about the method" says nothing
    of the kind for text that a plan carries forward. Whether to add such a
    sentence is for the owner.
+   Changed after the final review: the rule "Add nothing about the method"
+   ends, in both skills and in the specification, with "This holds for text
+   that you carry from an older document too. Write a carried decision,
+   track, waiver or guardrail again without such sentences, and keep its
+   ID." No run has tested this change yet.
 6. **The plan and the new milestone document number the weeks
    differently.** Where: tree B, first round. The plan's Timeline (lines 292
    to 295) counts weeks from the old milestone document (Week 4 is Oct 12,
@@ -496,6 +518,13 @@ was not repeated in the second round.
    on the sync and also on another step, and the Unblocks line
    (execution-plan.md line 97 at `ca24f7f`) has no place for the second
    wait. A small template gap.
+   Changed after the final review: the Unblocks line keeps its form, and a
+   comment under it says that a step that also waits on another step is
+   not listed there, because its Depends cell names the sync and that
+   step. The Sync sections rule of `hsdd-checkpoint` says the same. The
+   plan graph draws an arrow from the sync to every step id in the line,
+   so the condition drew a false arrow on both second-round plans. No run
+   has tested this change yet.
 9. **New in the second round: two baseline items for one repository.**
    Where: tree A progress report lines 7 and 8, and tree A execution plan
    lines 6 and 7, list `meeting-rooms/hsdd@a029273` and
@@ -508,7 +537,11 @@ was not repeated in the second round.
    implementation repo for the same repository. Nothing says that when
    `hsdd/` is a plain directory of the one repository, that repository is
    one item. A gap of the skill and the templates, small.
-   Changed: nothing yet.
+   Changed after the final review: the chain rules and step 1 of
+   `hsdd-checkpoint` say that a project whose `hsdd/` is a plain directory
+   of its one repository has one baseline, and the header comment of both
+   templates gives that variant: `Repo baselines` has one item. No run has
+   tested this change yet.
 
 ## 5. Observations that are not defects
 

@@ -178,18 +178,21 @@ Rules:
   change log of a milestone document.
 - **Fill a slot with its value and nothing else.** The braces, the
   guillemets, the notes and the comments of a template never appear in a
-  document. A row, a list item or a section that holds a slot is written
-  once for each thing it stands for: each repository, each phase, each
-  milestone. When a section has nothing to hold, a comment or a note says
-  what to write. When neither covers the case, keep the heading and write
-  the one word `None.` under it.
+  document. Write each header item on one line, however long it is. A row,
+  a list item or a section that holds a slot is written once for each
+  thing it stands for: each repository, each phase, each milestone. When a
+  section has nothing to hold, a comment or a note says what to write.
+  When neither covers the case, keep the heading and write the one word
+  `None.` under it.
 - **Add nothing about the method.** Do not define a milestone, a gate, a
   phase or any other word of HSDD. Do not say which skill writes, ticks or
   seals what. Do not say how the document was made, or who or what made
   it. The reader knows the method, and the fixed text already holds the
   little that a document says about it. The instructions around this
   section are written for you: copy none of their sentences into a
-  document, in their words or in your own.
+  document, in their words or in your own. This holds for text that you
+  carry from an older document too. Write a carried decision, track,
+  waiver or guardrail again without such sentences, and keep its ID.
 - **State a fact once, and only a fact the reader lacks.** No sentence
   repeats a header field, a table, a diagram or another section. No
   sentence states what the conventions or a spec already hold: which team

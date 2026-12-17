@@ -41,6 +41,8 @@ A box is ticked when the verification document of its phase is merged to `{main-
 | Waiting on an external answer | after its answer | {count} |
 | **Total** | | **{count}** |
 
+<!-- Waiting on an external answer: when no phase waits on an external answer, leave this row out. -->
+
 <!-- one section per milestone -->
 
 ### M{n}: {name}

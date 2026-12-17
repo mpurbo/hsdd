@@ -2066,9 +2066,9 @@ optimistic case and the pessimistic case are the earliest and the latest
 launch date that the same evidence supports, and each row says what its
 case assumes. Before the first progress report there is no rate used for
 planning yet, so the document uses the rate that the phase plans assume.
-The optimistic and the pessimistic dates then lie further from the base
-date than they do with a rate used for planning. Week 1 is the week that
-holds the document's date.
+The optimistic and the pessimistic dates are then further from the base
+date than they are after the first report. Week 1 is the week that holds
+the document's date.
 
 **When the dates need a new plan.** Every weekly checkpoint compares the
 gates with their target dates and writes the result in the progress

@@ -270,6 +270,7 @@ chapter 5). Each skill keeps the ones that a template cannot show (chapter
 <!-- variants of the header lines
 Supersedes, for the first report:                                   - **Supersedes:** none
 Mode, for a scoped run:                                             - **Mode:** scoped to {commits or documents}. Every other number is carried from the previous report.
+Repo baselines, for a project of one repository:                    one item
 Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{sha}` (branch `{branch}`, `hsdd` at `{sha}`)
 Stale summaries:                                                    written only when hsdd/summary/ exists
 Stale summaries, when a page is stale:                              - **Stale summaries:** {pages}
@@ -308,12 +309,12 @@ Observed rate, for a lane with no measured rate:   {lane}: not measured
 - **Dates need a new plan:** no
 
 <!-- variants
-No milestone document:           the section holds one line: No milestone document yet.
-A phase that is in progress:     ☐ `{phase-id}`, in progress
-A phase that can start now:      ☐ `{phase-id}`, not started
-An item that is not a phase:     ☐ {item}, waits on {who or what}
-Fewer than two reports:          - **Late for two reports in a row:** cannot be checked before the second report.
-The dates need a new plan:       - **Dates need a new plan:** yes. Run `hsdd-milestone`. Reason: {reason}
+No milestone document:                                      the section holds one line: No milestone document yet.
+A phase that is in progress:                                ☐ `{phase-id}`, in progress
+A phase that can start now:                                 ☐ `{phase-id}`, not started
+An item that is not a phase:                                ☐ {item}, waits on {who or what}
+Until two reports have evaluated this milestone document:   - **Late for two reports in a row:** cannot be checked before the second report.
+The dates need a new plan:                                  - **Dates need a new plan:** yes. Run `hsdd-milestone`. Reason: {reason}
 -->
 
 ## What is done
@@ -400,7 +401,7 @@ What each row of the Bottom line counts:
 | Waiting on an external answer | Of the remaining phases, those that wait on an open question that is marked `ext:` and is not resolved. |
 | Claimed, not verified | Of the remaining phases, those that are reported done and do not meet the rule for done. |
 | Dropped | The number and the ids of the dropped phases. They are in no other row. |
-| Observed rate, Remaining effort, Expected finish, Grandfathered contracts | The rules of v0.18 for the observed velocity per lane, the calibrated remaining effort, the calendar outlook and the grandfathered-contracts row, unchanged. The rate stays in PE per manday. |
+| Observed rate, Remaining effort, Expected finish, Grandfathered contracts | The rules of v0.18 for the observed velocity per lane, the calibrated remaining effort, the calendar outlook and the grandfathered-contracts row, unchanged. The rate stays in PE per manday. At the upgrade run, the Grandfathered contracts row gives `none` as its previous count. |
 
 What was kept, because the checkpoint page reads it:
 
@@ -430,6 +431,7 @@ What was kept, because the checkpoint page reads it:
 
 <!-- variants of the header lines
 Supersedes, for the first plan:                                     - **Supersedes:** none
+Repo baselines, for a project of one repository:                    one item
 Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{sha}` (branch `{branch}`, `hsdd` at `{sha}`)
 -->
 
@@ -449,7 +451,7 @@ Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{s
 <!-- the Code table
 A row is written only for a code that this plan uses.
 Step: one row per prefix letter that the step tables use (S-n, C-n, H-n ...), with the name of its group.
-A step carried from an older plan keeps its ID even when its prefix is D, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.
+A step carried from an older plan keeps its ID even when its prefix is the decisions' letter, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.
 Decision: the row shows the form that the plan's decisions have, D-n unless the previous plan uses another letter.
 The letter n is written as it is: a code cell shows the form of the code, not one code.
 Outside the code cells, the file names in the Finding row and the Milestone row and the group name in a Step row are slots, and every other cell is fixed text.
@@ -516,6 +518,8 @@ column and the Unblocks lines}
 ### Unblocks
 
 - **{lane}:** {step-ids} can start.
+
+<!-- a step that also waits on another step is not listed here: its Depends cell names this sync and that step -->
 
 ## Step tables
 
@@ -664,6 +668,8 @@ A box is ticked when the verification document of its phase is merged to `{main-
 | M2: {name} | week {week} ({date}) | {count} |
 | Waiting on an external answer | after its answer | {count} |
 | **Total** | | **{count}** |
+
+<!-- Waiting on an external answer: when no phase waits on an external answer, leave this row out. -->
 
 <!-- one section per milestone -->
 
@@ -866,18 +872,21 @@ Rules:
   change log of a milestone document.
 - **Fill a slot with its value and nothing else.** The braces, the
   guillemets, the notes and the comments of a template never appear in a
-  document. A row, a list item or a section that holds a slot is written
-  once for each thing it stands for: each repository, each phase, each
-  milestone. When a section has nothing to hold, a comment or a note says
-  what to write. When neither covers the case, keep the heading and write
-  the one word `None.` under it.
+  document. Write each header item on one line, however long it is. A row,
+  a list item or a section that holds a slot is written once for each
+  thing it stands for: each repository, each phase, each milestone. When a
+  section has nothing to hold, a comment or a note says what to write.
+  When neither covers the case, keep the heading and write the one word
+  `None.` under it.
 - **Add nothing about the method.** Do not define a milestone, a gate, a
   phase or any other word of HSDD. Do not say which skill writes, ticks or
   seals what. Do not say how the document was made, or who or what made
   it. The reader knows the method, and the fixed text already holds the
   little that a document says about it. The instructions around this
   section are written for you: copy none of their sentences into a
-  document, in their words or in your own.
+  document, in their words or in your own. This holds for text that you
+  carry from an older document too. Write a carried decision, track,
+  waiver or guardrail again without such sentences, and keep its ID.
 - **State a fact once, and only a fact the reader lacks.** No sentence
   repeats a header field, a table, a diagram or another section. No
   sentence states what the conventions or a spec already hold: which team
@@ -1070,7 +1079,7 @@ The document has the shape of §3.4.
   heading of the node's section, not in the summary table, whose `Node`
   cell holds the bare id.
 - **Diagrams** are Mermaid flowcharts with a palette that is fixed inside
-  the script: indigo for the root and for contracts, green for a node
+  the script: indigo for the root and for `external`, green for a node
   whose phases are all done, blue for every other node. No diagram has
   more than 20 nodes.
 - **The tree diagram** goes from the root down to the leaf-parents, and
@@ -1091,7 +1100,9 @@ The document has the shape of §3.4.
   its children, with no `external` node: only a contract whose producer and
   consumer are both under the children of that parent is drawn. A contract
   diagram that would still have more than 20 nodes is not drawn, and the
-  document says so in a sentence.
+  document says so in a sentence that the script fixes: "The diagram is
+  left out because it would have more than 20 nodes. The table lists every
+  contract."
 - **The colours of a tree diagram** are indigo for the root, green for a
   node whose phases are all done and blue for every other node. In a
   contract diagram every node is blue and `external` is indigo.
@@ -1362,39 +1373,61 @@ pins in a skill stays word for word.
 - **The Management Layer.** The line for the atlas says that the script
   writes it. The chain rules name the header fields as list items, and say
   that the header of an older document is valid and is never rewritten
-  (§2.3, §2.4).
+  (§2.3, §2.4). They also say that a milestone document carries
+  `Supersedes` only when it replaces an older one, that `Repo baselines`
+  has one item when `hsdd/` is a plain directory of the project's one
+  repository, and that a document is published when the run commits it at
+  step 9, so that the later steps of the same run may complete it.
 - **`## Setup (first run in a project)`**, a new section after
   `## Where This Runs, and What It Needs`, in the wording of `hsdd-seal`'s
   Setup: copy this skill's `scripts/` directory verbatim to
-  `hsdd/scripts/checkpoint/`.
+  `hsdd/scripts/checkpoint/`. That directory is in the skill's write
+  scope, and the run that copies it commits it with its documents
+  (step 9).
+- **Process, step 1.** A project whose `hsdd/` is a plain directory of its
+  one repository has one baseline.
+- **Process, step 2.** The counts of open and closed intakes go in the
+  closing report (step 8), not in a document.
 - **Process, steps 3 and 4.** Each points at its template in place of
   "(shape below)".
 - **Process, step 5.** Fetch the main branch of the spec repository. Run
   `node hsdd/scripts/checkpoint/atlas.mjs --date {YYYY-MM-DD}` with one
   `--repo {path}` for each other implementation repository. On an exit
-  code other than 0, report the script's message and stop the run. Never
-  edit the output (§5.7).
+  code other than 0, report the script's message and stop the run; the
+  progress report and the plan then stay written and uncommitted, and the
+  closing report says so. A warning that the script prints is a finding of
+  the run, with its step in the plan. Never edit the output (§5.7).
 - **Process, step 6.** The step writes the two fixed lines of the gate
   status section (§3.1), in the words of the template. With no milestone
-  document, the section holds the one line that the template gives.
+  document, the section holds the one line that the template gives. When
+  a tick seals the milestone document, the Bottom line sentence of the
+  progress report says that the campaign closed, and the closing report
+  recommends `hsdd-milestone`.
 - **`## Writing a Management File`**, the block of §4.1, directly before
   `## Document Shapes`.
 - **`## Document Shapes`.** The section no longer lists the sections of a
-  document. It opens with the paragraph below, and then keeps, for each
-  document, only the rules that decide content and that the template
-  cannot show.
+  document. It opens with the paragraph below, then says that `{project}`
+  is the id of the root node and that `{main-branch}` is the branch that
+  step 1 names, and then keeps, for each document, only the rules that
+  decide content and that the template cannot show.
   - Progress report: what each row of the Bottom line counts, as the table
     of §3.1 states it; the grandfathered-contracts row and its set source; that the gate status
     section is the record that the next report compares with; the velocity
     rule for retro phases (v0.17.0 chapter 5).
   - Execution plan: a row of the Legend table is written only for a code
     that the plan uses; a sync gets a section when a step, a decision or
-    the start of a lane waits on it, and the weekly sync gets none; a
-    decision is defined once, in the Agenda of its sync; an Action cell
-    holds one sentence; every step has exactly one detail block; the plan
-    graph is drawn from the tables, has at most 20 nodes and shows batches
-    of steps, never single phases; the Guardrails are numbered once and
-    never renumbered or deleted.
+    the start of a lane waits on it, and the weekly sync gets none; an
+    Unblocks line lists only the steps that wait on nothing but the sync,
+    and a step that also waits on another step is left out of the line and
+    names both in its Depends cell; a decision is defined once, in the
+    Agenda of its sync; an Action cell holds one sentence; every step has
+    exactly one detail block; the plan graph is drawn from the tables, has
+    at most 20 nodes and shows batches of steps, never single phases; an
+    accepted guardrail keeps its number and is never deleted, a proposal
+    that the sync accepted is copied without `Proposed:` under the next
+    free number, and a rejected one is left out with a line in the Change
+    log; a proposal has no number of its own until it is accepted, so the
+    list is numbered in order, accepted rules first.
   - Atlas: the script writes it. The subsection keeps the status rules of
     §5.4 in short form and says that the script applies them. The stamp
     text of v0.18 is gone.
@@ -1403,10 +1436,15 @@ pins in a skill stays word for word.
   - Decisions: a decision carried from the previous plan keeps its ID, and
     a new one takes the next free number in that plan's form, `D-n` in a
     first plan.
-  - Step tables: the prefix of a new step is never `D`, `E`, `F` or `M`; a
-    carried step keeps its ID, and its Legend row lists the IDs one by one.
+  - Step tables: the prefix of a new step is never a letter that the
+    Legend gives to another code, the letter of the plan's decisions (`D`
+    in a first plan), `E`, `F` or `M`; a carried step keeps its ID, and its
+    Legend row lists the IDs one by one.
   - Timeline: its week numbers are those of the milestone document; with no
     milestone document, week 1 is the week that holds the plan's `Date`.
+    They are the numbers of the milestone document that was current when
+    the plan was written, so after a re-baseline they can differ from the
+    new document until the next checkpoint.
 - **Quality Gates.** The gate of §4.3 is added. The two gates for the
   atlas become one: "The atlas is the script's output, unedited." The gate
   on baselines and companion links names the header list.
@@ -1433,6 +1471,10 @@ and copy no comment. `## Writing a Management File` above gives the rules.
   model copied their phrasing into documents (§1.1). The note on fewer than
   two gate records says that the check "cannot be checked before the second
   report".
+- **When to Use.** The two triggers have one wording, the same two
+  conditions as step 6 of `hsdd-checkpoint`: the slip trigger is a
+  milestone late in two progress reports in a row, and the scope trigger
+  is a change that moved the phase totals. The opening names no trigger.
 - **Process, step 2.** The source of the rate goes to the `Rate` line of
   the header (§3.3).
 - **Process, step 5.** The step keeps its two rules: the `ext:` mark
@@ -1442,6 +1484,11 @@ and copy no comment. `## Writing a Management File` above gives the rules.
   and carries the first sentence of §7.5.
 - **Process, step 6.** A document that replaces an older one carries
   `Supersedes`, `Previous window` and `Why it moved` (§3.3).
+- **Process, step 7**, a new step. The closing report is the reply to the
+  user and is not part of the document. It says what the run wrote or
+  changed, the missing plans when step 1 stopped, and each finding that it
+  recorded. After a re-baseline it also says what changed, why and what
+  was decided, and where that decision is written.
 - **Findings This Skill Produces.** A finding is a line of the change log
   in the form the template gives.
 - **`## Writing a Management File`**, the block of §4.1, directly before
@@ -1626,7 +1673,9 @@ now, equal to the blocks of chapter 3.
 
 - The forms that the checkpoint page reads went back to those of v0.18, as
   the table above says.
-- The code cells of the Legend table of the execution plan.
+- The code cells of the Legend table of the execution plan. Each code cell
+  holds the form of its code, such as `F-n`, with the letter n written as it
+  is, where the confirmed draft held a slot.
 - The rate is in PE per manday, as v0.10.0 §12.3 and the `estimate`
   command of `hsdd-summary` have it, and the Velocity table has the column
   `Mandays`. The confirmed drafts gave the rate per week and had a `Weeks`
@@ -1671,8 +1720,8 @@ now, equal to the blocks of chapter 3.
   form of the plan's decisions, `D-n` unless the previous plan uses another
   letter.
 - The comment under the Legend table says that a step carried from an older
-  plan keeps its ID when its prefix is `D`, `E`, `F` or `M`, and that the
-  row of that prefix lists the IDs one by one.
+  plan keeps its ID when its prefix is the decisions' letter, `E`, `F` or
+  `M`, and that the row of that prefix lists the IDs one by one.
 - The comment under the gate status table of the progress report has a
   variant for a phase that is in progress, `` ☐ `{phase-id}`, in progress ``,
   and one for a phase that can start now, `` ☐ `{phase-id}`, not started ``.
@@ -1691,6 +1740,19 @@ now, equal to the blocks of chapter 3.
 - The comment under the change log of the milestone document says that the
   finding line is written only when the run found a problem that it does
   not fix.
+- The comment under the header of the progress report and of the execution
+  plan has a variant for a project of one repository: the `Repo baselines`
+  list has one item.
+- The label of the variant for the line `Late for two reports in a row`
+  reads `Until two reports have evaluated this milestone document:`, the
+  condition of step 6 of `hsdd-checkpoint`. It read `Fewer than two
+  reports:`. The other labels of that comment are padded to the new width.
+- A comment under the `Unblocks` line of the execution plan says that a
+  step that also waits on another step is not listed there, and that its
+  Depends cell names the sync and that step.
+- A comment under the Milestones table of the milestone document says that
+  the row `Waiting on an external answer` is left out when no phase waits
+  on an external answer.
 
 ### 10.3 The calls made in this document
 
@@ -1727,6 +1789,16 @@ them.
 | The decision line of a gate names the open question's id and the decision in a few words, and its box is ticked when that question is `RESOLVED` in its spec. The comment of §3.3 says so, and so do `hsdd-milestone` and step 6 of `hsdd-checkpoint`. | A gate item must be either done or not done, and the checkpoint that ticks needs the rule. |
 | The line `Late for two reports in a row` says that it cannot be checked until two progress reports have evaluated the current milestone document. A report whose section says that there is no milestone document does not count. Step 6 of `hsdd-checkpoint` says so. | The first report after a milestone document is written has a previous report, but that report evaluated no document. |
 | The guard reads the whole source of each script, with the names that §7.4 keeps and the pattern that reads the old marker taken out, so a comment that holds the word fails as well as a printed string (§7.5). | The implementation plan scanned quoted strings. That scan missed single-quoted strings, a string inside a nested template literal, and a string that also held the CSS role. |
+| A warning that the atlas script prints is a finding of the run, with its step in the plan. On an exit code other than 0 the run stops, the progress report and the plan stay written and uncommitted, and the closing report says so (§8.1, step 5). | §5.7 speaks only of something in the atlas that looks wrong. A warning means that a part of a phase plan was not read, and the fix is in the tree. |
+| An accepted guardrail keeps its number and is never deleted. A proposal that the sync accepted is copied without `Proposed:` under the next free number, and a rejected one is left out with a line in the Change log (§8.1). | The template marks a proposal and did not say what the next plan does with it. |
+| When a tick seals the milestone document, the Bottom line sentence of the progress report says that the campaign closed, and the closing report recommends `hsdd-milestone` (§8.1, step 6). | A document may not name a skill (§4.1), so the recommendation moved out of the report. |
+| The counts of open and closed intakes go in the closing report, not in a document (§8.1, step 2). | No line of the templates holds them. |
+| At the upgrade run, the Grandfathered contracts row gives `none` as its previous count (§3.1). | There is no previous report in the new form to copy the count from. |
+| `hsdd/scripts/checkpoint/` is in the write scope of `hsdd-checkpoint` and in its commit at Setup (§8.1). | The script must be in the tree for the next run, and the skill's scope named only `hsdd/management/` and `hsdd/summary/`. |
+| The week numbers of an execution plan are those of the milestone document that was current when the plan was written. After a re-baseline they can differ from the new document until the next checkpoint (§8.1, Timeline). | A plan is not rewritten after it is published. |
+| The sentence for a contract diagram that is not drawn is fixed in the script: "The diagram is left out because it would have more than 20 nodes. The table lists every contract." (§5.5). | §5.5 says that the document says so in a sentence and did not give the sentence. |
+| The rule "Add nothing about the method" holds for text that a document carries from an older one too: a carried decision, track, waiver or guardrail is written again without such sentences, and keeps its ID (§4.1). | Both trial runs on tree A carried such sentences from the older plan, and the rule spoke only of what the model adds. The rule rewrites a carried item in the new document only, and no older document is edited: an accepted guardrail is still never deleted, and a historical document is never rewritten. |
+| An Unblocks line lists only the steps that wait on nothing but the sync. A step that also waits on another step is left out of the line, and its Depends cell names the sync and that step. The template's comment and the Sync sections rule of `hsdd-checkpoint` say so (§3.2, §8.1). The line has no variant for a step that waits on both. | Both second-round trial plans wrote such a condition into the line. The plan graph draws an arrow from the sync to every step id in the line, so a condition in the line makes a false arrow, and the reader of that line is a script that works today. |
 
 ### 10.4 Considered and not chosen
 

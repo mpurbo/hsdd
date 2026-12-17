@@ -106,6 +106,20 @@ test("a root with 25 leaf-parents is two diagrams of at most 20 nodes", () => {
   assert.match(d[1].text, /n_r\["r</);
 });
 
+// The edge of the limit: the root and 19 children fill one diagram; from 20 children on, each group of at most
+// 19 children repeats the root.
+for (const [children, sizes] of [[19, [20]], [20, [20, 2]], [38, [20, 20]], [39, [20, 20, 2]]]) {
+  test(`a root with ${children} leaf-parents is drawn in diagrams of ${sizes.join(", ")} nodes`, () => {
+    const nodes = [node("r", null, "internal")];
+    for (let j = 1; j <= children; j++) nodes.push(node(`r.${String(j).padStart(2, "0")}`, "r", "leaf-parent"));
+    const v = { ...wide(0, 0), nodes };
+    const d = treeDiagrams(v);
+    assert.deepEqual(d.map((x) => nodeCount(x.text)), sizes);
+    assert.deepEqual(d.map((x) => x.heading), sizes.length === 1 ? [null] : sizes.map((_, i) => `r (${i + 1} of ${sizes.length})`));
+    assertCovers(v, d);
+  });
+}
+
 test("the output is the same on every call, and for reversed contracts and consumers", () => {
   assert.deepEqual(treeDiagrams(view), treeDiagrams(view));
   const rev = { ...view, contracts: [...view.contracts].reverse().map((c) => ({ ...c, consumers: [...c.consumers].reverse(), producers: [...c.producers].reverse() })) };

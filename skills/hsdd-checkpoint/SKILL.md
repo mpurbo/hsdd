@@ -74,10 +74,13 @@ Chain rules (enforced here, checked every pass):
 - The header of a dated document is the list under its title, one field
   per item. `- **Supersedes:**` links the previous document of its kind
   **by exact filename**, or reads `none` in the first document of a chain.
-  `- **Companion docs:**` links the same-date siblings. The progress report
-  and the execution plan, the documents of an evidence pass, also carry
-  `- **Repo baselines:**`, a nested list with one repository per item: the
-  spec repo and every implementation repo, each with its SHA. Under the
+  A milestone document carries `Supersedes` only when it replaces an older
+  one. `- **Companion docs:**` links the same-date siblings. The progress
+  report and the execution plan, the documents of an evidence pass, also
+  carry `- **Repo baselines:**`, a nested list with one repository per
+  item: the spec repo and every implementation repo, each with its SHA.
+  When `hsdd/` is a plain directory of the project's one repository, that
+  repository is both, and the list has one item. Under the
   standalone-spec-repo profile, the item of a repository that holds
   `hsdd/` as a submodule also gives the submodule's SHA, in the form the
   template's comment gives. A milestone
@@ -88,9 +91,11 @@ Chain rules (enforced here, checked every pass):
   lines. That header is valid and is never rewritten: the chain integrity
   check of step 2 accepts it, and a `Supersedes` item may link such a
   document.
-- After publication a dated doc accepts exactly two in-place edits: ticking
-  its own checkboxes and appending to its change log. Anything more is a new
-  superseding document. **Historical documents are never rewritten.**
+- A document is published when the run commits it (step 9). Until then
+  the later steps of the same run complete it. After publication a dated
+  doc accepts exactly two in-place edits: ticking its own checkboxes and
+  appending to its change log. Anything more is a new superseding
+  document. **Historical documents are never rewritten.**
 
 ## Where This Runs, and What It Needs
 
@@ -117,9 +122,11 @@ that holds `hsdd/`.
 ## Process
 
 1. **Pin the baselines.** Record the spec repo SHA and every implementation
-   repo SHA. **Main**, here and in every rule below, is the spec repo's
-   main line: the branch the conventions' `**Main line:**` names, `main`
-   when the line is absent. Under the standalone-spec-repo profile, record
+   repo SHA. A project whose `hsdd/` is a plain directory of its one
+   repository has one baseline. **Main**, here and in every rule below, is
+   the spec repo's main line: the branch the conventions' `**Main line:**`
+   names, `main` when the line is absent. Under the standalone-spec-repo
+   profile, record
    each repo's submodule pointer; a pointer that is not a spec-repo main
    commit is a finding *now*, before any content review — every conclusion
    drawn through a forked submodule is suspect.
@@ -506,18 +513,21 @@ Rules:
   change log of a milestone document.
 - **Fill a slot with its value and nothing else.** The braces, the
   guillemets, the notes and the comments of a template never appear in a
-  document. A row, a list item or a section that holds a slot is written
-  once for each thing it stands for: each repository, each phase, each
-  milestone. When a section has nothing to hold, a comment or a note says
-  what to write. When neither covers the case, keep the heading and write
-  the one word `None.` under it.
+  document. Write each header item on one line, however long it is. A row,
+  a list item or a section that holds a slot is written once for each
+  thing it stands for: each repository, each phase, each milestone. When a
+  section has nothing to hold, a comment or a note says what to write.
+  When neither covers the case, keep the heading and write the one word
+  `None.` under it.
 - **Add nothing about the method.** Do not define a milestone, a gate, a
   phase or any other word of HSDD. Do not say which skill writes, ticks or
   seals what. Do not say how the document was made, or who or what made
   it. The reader knows the method, and the fixed text already holds the
   little that a document says about it. The instructions around this
   section are written for you: copy none of their sentences into a
-  document, in their words or in your own.
+  document, in their words or in your own. This holds for text that you
+  carry from an older document too. Write a carried decision, track,
+  waiver or guardrail again without such sentences, and keep its ID.
 - **State a fact once, and only a fact the reader lacks.** No sentence
   repeats a header field, a table, a diagram or another section. No
   sentence states what the conventions or a spec already hold: which team
@@ -572,6 +582,9 @@ directory. Read the template before you write. Copy the fixed text word for
 word, fill each `{slot}`, write each `«write: ...»` part within its note,
 and copy no comment. `## Writing a Management File` above gives the rules.
 
+`{project}` is the id of the root node. `{main-branch}` is the branch that
+step 1 names.
+
 ### Progress report (`hsdd/management/YYYY-MM-DD-progress.md`)
 
 The template is `templates/progress.md`.
@@ -619,7 +632,9 @@ The template is `templates/execution-plan.md`.
 - **Sync sections.** A sync gets a section when a step, a decision or the
   start of a lane waits on it. The weekly sync gets none: it has a rhythm,
   not a gate. A step's Depends cell names a sync only if that sync has a
-  section.
+  section. An Unblocks line lists only the steps that wait on nothing but
+  the sync. A step that also waits on another step is left out of the
+  line, and its Depends cell names both.
 - **Decisions.** A decision is defined once, in the Agenda of its sync,
   with the artifact that its answer lands in. Steps, tracks and other syncs
   cite it by its ID. The answer is written in that artifact, never in the
@@ -627,13 +642,13 @@ The template is `templates/execution-plan.md`.
   decision takes the next free number in the form the previous plan uses,
   `D-n` in a first plan.
 - **Step tables.** A step keeps its ID from plan to plan, and an ID is
-  never reused. The prefix of a new step is never `D`, `E`, `F` or `M`,
-  which the Legend gives to decisions, external tracks, findings and
-  milestones. A step carried from an older plan keeps its ID even when its
-  prefix is one of those; its Legend row then lists the IDs one by one
-  (`F-1`), not as `F-n`. An Action cell holds one sentence. Content that
-  needs a second sentence, a list or more than two citations goes into the
-  step's detail block.
+  never reused. The prefix of a new step is never a letter that the Legend
+  gives to another code: the letter of the plan's decisions (`D` in a
+  first plan), `E`, `F` or `M`. A step carried from an older plan keeps
+  its ID even when its prefix is one of those; its Legend row then lists
+  the IDs one by one (`F-1`), not as `F-n`. An Action cell holds one
+  sentence. Content that needs a second sentence, a list or more than two
+  citations goes into the step's detail block.
 - **Step details.** Every step in every step table has exactly one detail
   block: a prompt and a Validate line for a 🤖 or 🤝 step, a Why, Do and
   Done when briefing for a 👤 step.
@@ -650,7 +665,10 @@ The template is `templates/execution-plan.md`.
   and is never deleted. A proposal that the sync
   accepted is copied without its `Proposed:` prefix, under the next free
   number. A proposal that the sync rejected is left out, and the Change log
-  says so. A rule that this run proposes starts with `Proposed:`.
+  says so. A rule that this run proposes starts with `Proposed:`. A
+  proposal has no number of its own until it is accepted; number the list
+  in order, accepted rules first. An accepted rule never changes its
+  number.
 
 ### Atlas (`hsdd/management/atlas.md`)
 

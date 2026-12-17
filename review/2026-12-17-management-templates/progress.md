@@ -12,6 +12,7 @@
 <!-- variants of the header lines
 Supersedes, for the first report:                                   - **Supersedes:** none
 Mode, for a scoped run:                                             - **Mode:** scoped to {commits or documents}. Every other number is carried from the previous report.
+Repo baselines, for a project of one repository:                    one item
 Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{sha}` (branch `{branch}`, `hsdd` at `{sha}`)
 Stale summaries:                                                    written only when hsdd/summary/ exists
 Stale summaries, when a page is stale:                              - **Stale summaries:** {pages}
@@ -50,12 +51,12 @@ Observed rate, for a lane with no measured rate:   {lane}: not measured
 - **Dates need a new plan:** no
 
 <!-- variants
-No milestone document:           the section holds one line: No milestone document yet.
-A phase that is in progress:     ☐ `{phase-id}`, in progress
-A phase that can start now:      ☐ `{phase-id}`, not started
-An item that is not a phase:     ☐ {item}, waits on {who or what}
-Fewer than two reports:          - **Late for two reports in a row:** cannot be checked before the second report.
-The dates need a new plan:       - **Dates need a new plan:** yes. Run `hsdd-milestone`. Reason: {reason}
+No milestone document:                                      the section holds one line: No milestone document yet.
+A phase that is in progress:                                ☐ `{phase-id}`, in progress
+A phase that can start now:                                 ☐ `{phase-id}`, not started
+An item that is not a phase:                                ☐ {item}, waits on {who or what}
+Until two reports have evaluated this milestone document:   - **Late for two reports in a row:** cannot be checked before the second report.
+The dates need a new plan:                                  - **Dates need a new plan:** yes. Run `hsdd-milestone`. Reason: {reason}
 -->
 
 ## What is done

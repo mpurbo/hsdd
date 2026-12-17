@@ -119,7 +119,7 @@ test("the milestone section states the settled rules of the release", () => {
   has(reasons, "Running `hsdd-milestone` again for one of these reasons is called a re-baseline, and it either changes the gates of the same document or writes a new dated document.");
   // One name for the number that the dates come from.
   const cases = between(MILESTONES, "**The three launch cases.**", "**When the dates need a new plan.**");
-  for (const s of ["The dates come from the rate used for planning.", "sets the rate used for planning from it", "further from the base date than they do with a rate used for planning"]) has(cases, s);
+  for (const s of ["The dates come from the rate used for planning.", "sets the rate used for planning from it", "The optimistic and the pessimistic dates are then further from the base date than they are after the first report."]) has(cases, s);
   assert.ok(!/measured rate|calibrat/.test(GUIDE), "no other name for the rate used for planning");
 });
 

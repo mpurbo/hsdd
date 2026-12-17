@@ -260,7 +260,7 @@ const outsideComments = (text) => text.replace(COMMENT, "").split("\n");
 const holdsLine = (lines, line) => assert.ok(lines.includes(line), line);
 
 const CODE_STEP = "Step: one row per prefix letter that the step tables use (S-n, C-n, H-n ...), with the name of its group.";
-const CODE_CARRIED = "A step carried from an older plan keeps its ID even when its prefix is D, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.";
+const CODE_CARRIED = "A step carried from an older plan keeps its ID even when its prefix is the decisions' letter, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.";
 
 test("the Legend of the execution plan has no slot in the open-question row, and its comment says which cells are slots", () => {
   const legend = section(PLAN_T, "## Legend");
@@ -279,8 +279,8 @@ test("the Legend of the execution plan has no slot in the open-question row, and
 test("the progress template gives the forms that the trials lacked", () => {
   holdsLine(inComments(section(PROGRESS_T, "## Bottom line")), "Observed rate, for a lane with no measured rate:   {lane}: not measured");
   const gates = inComments(section(PROGRESS_T, "## Milestone gate status"));
-  holdsLine(gates, "A phase that is in progress:     ☐ `{phase-id}`, in progress");
-  holdsLine(gates, "A phase that can start now:      ☐ `{phase-id}`, not started");
+  holdsLine(gates, "A phase that is in progress:                                ☐ `{phase-id}`, in progress");
+  holdsLine(gates, "A phase that can start now:                                 ☐ `{phase-id}`, not started");
   holdsLine(inComments(section(PROGRESS_T, "## Velocity")), "A lane with no measured rate:    | {lane} | {count} | {pe} | not measured | not measured | not measured |");
   const blockers = section(PROGRESS_T, "## Blockers");
   holdsLine(outsideComments(blockers), "1. **«write: the blocker, one sentence».** Blocks {phase-ids, step-ids or milestones}. Fix: step {step-id}.");
@@ -301,7 +301,47 @@ test("hsdd-checkpoint states the rules of the execution plan that the trials lac
   const shapes = section(CP, "## Document Shapes");
   for (const s of [
     "plan. A decision carried from the previous plan keeps its ID, and a new decision takes the next free number in the form the previous plan uses, `D-n` in a first plan.",
-    "never reused. The prefix of a new step is never `D`, `E`, `F` or `M`, which the Legend gives to decisions, external tracks, findings and milestones. A step carried from an older plan keeps its ID even when its prefix is one of those; its Legend row then lists the IDs one by one (`F-1`), not as `F-n`.",
+    "never reused. The prefix of a new step is never a letter that the Legend gives to another code: the letter of the plan's decisions (`D` in a first plan), `E`, `F` or `M`. A step carried from an older plan keeps its ID even when its prefix is one of those; its Legend row then lists the IDs one by one (`F-1`), not as `F-n`.",
     "**Timeline.** Its dates agree with the milestone document, and its week numbers are the ones of that document; with no milestone document, week 1 is the week that holds the plan's Date.",
+  ]) has(shapes, s);
+});
+
+// The fix wave after the final review of the branch: routed items (a) to (d) and the minors it carried out.
+const ONE_REPO = "Repo baselines, for a project of one repository:                    one item";
+const LATE_UNTIL = "Until two reports have evaluated this milestone document:   - **Late for two reports in a row:** cannot be checked before the second report.";
+
+test("the templates give the forms that the final review asked for", () => {
+  // The header comment of each document of an evidence pass: one repository is one item.
+  for (const t of [PROGRESS_T, PLAN_T]) holdsLine(inComments(t.split("\n## ")[0]), ONE_REPO);
+  // The label of the late line names the exact condition of step 6.
+  holdsLine(inComments(section(PROGRESS_T, "## Milestone gate status")), LATE_UNTIL);
+  assert.ok(!PROGRESS_T.includes("Fewer than two reports:"), "the old label");
+  // The Unblocks line keeps its form; a step that also waits on another step is named in its Depends cell.
+  const unblocks = PLAN_T.slice(PLAN_T.indexOf("\n### Unblocks\n"), PLAN_T.indexOf("\n## Step tables\n"));
+  holdsLine(outsideComments(unblocks), "- **{lane}:** {step-ids} can start.");
+  holdsLine(inComments(unblocks), "<!-- a step that also waits on another step is not listed here: its Depends cell names this sync and that step -->");
+  // The row of the Milestones table for a count of zero.
+  holdsLine(inComments(section(MILESTONES_T, "## Milestones")), "<!-- Waiting on an external answer: when no phase waits on an external answer, leave this row out. -->");
+});
+
+test("the reader section covers carried text and long header items", () => {
+  const block = specBlock("### 4.1 Writing a Management File");
+  has(block, "copy none of their sentences into a document, in their words or in your own. This holds for text that you carry from an older document too. Write a carried decision, track, waiver or guardrail again without such sentences, and keep its ID.");
+  has(block, "**Fill a slot with its value and nothing else.** The braces, the guillemets, the notes and the comments of a template never appear in a document. Write each header item on one line, however long it is.");
+});
+
+test("hsdd-checkpoint states the rules that the final review asked for", () => {
+  const layer = section(CP, "## The Management Layer");
+  for (const s of [
+    "or reads `none` in the first document of a chain. A milestone document carries `Supersedes` only when it replaces an older one.",
+    "each with its SHA. When `hsdd/` is a plain directory of the project's one repository, that repository is both, and the list has one item.",
+    "- A document is published when the run commits it (step 9). Until then the later steps of the same run complete it. After publication a dated doc accepts exactly two in-place edits",
+  ]) has(layer, s);
+  has(section(CP, "## Process"), "Record the spec repo SHA and every implementation repo SHA. A project whose `hsdd/` is a plain directory of its one repository has one baseline.");
+  const shapes = section(CP, "## Document Shapes");
+  for (const s of [
+    "`{project}` is the id of the root node. `{main-branch}` is the branch that step 1 names.",
+    "An Unblocks line lists only the steps that wait on nothing but the sync. A step that also waits on another step is left out of the line, and its Depends cell names both.",
+    "A proposal has no number of its own until it is accepted; number the list in order, accepted rules first. An accepted rule never changes its number.",
   ]) has(shapes, s);
 });

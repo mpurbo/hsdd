@@ -9,6 +9,7 @@
 
 <!-- variants of the header lines
 Supersedes, for the first plan:                                     - **Supersedes:** none
+Repo baselines, for a project of one repository:                    one item
 Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{sha}` (branch `{branch}`, `hsdd` at `{sha}`)
 -->
 
@@ -28,7 +29,7 @@ Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{s
 <!-- the Code table
 A row is written only for a code that this plan uses.
 Step: one row per prefix letter that the step tables use (S-n, C-n, H-n ...), with the name of its group.
-A step carried from an older plan keeps its ID even when its prefix is D, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.
+A step carried from an older plan keeps its ID even when its prefix is the decisions' letter, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.
 Decision: the row shows the form that the plan's decisions have, D-n unless the previous plan uses another letter.
 The letter n is written as it is: a code cell shows the form of the code, not one code.
 Outside the code cells, the file names in the Finding row and the Milestone row and the group name in a Step row are slots, and every other cell is fixed text.
@@ -95,6 +96,8 @@ column and the Unblocks lines}
 ### Unblocks
 
 - **{lane}:** {step-ids} can start.
+
+<!-- a step that also waits on another step is not listed here: its Depends cell names this sync and that step -->
 
 ## Step tables
 
