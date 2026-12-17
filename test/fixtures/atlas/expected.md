@@ -1,4 +1,4 @@
-# Acme Platform · Atlas
+# acme · Atlas
 
 - **Generated:** 2026-10-02 by `hsdd-checkpoint`
 - **Baselines:**

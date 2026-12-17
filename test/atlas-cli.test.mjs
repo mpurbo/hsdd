@@ -6,7 +6,7 @@ import { atlasRepo, dropRepo, STATE } from "./helpers/atlas-fixture.mjs";
 import { main, parseArgs, USAGE } from "../skills/hsdd-checkpoint/scripts/atlas.mjs";
 import { renderAtlas } from "../skills/hsdd-checkpoint/scripts/lib/render.mjs";
 import { extractCheckpoint, parseAtlas } from "../skills/hsdd-summary/scripts/extract-checkpoint.mjs";
-import { toLines } from "../skills/hsdd-summary/scripts/md.mjs";
+import { cells, toLines } from "../skills/hsdd-summary/scripts/md.mjs";
 
 const ATLAS = "hsdd/management/atlas.md";
 
@@ -82,7 +82,7 @@ test("unparsed entries are warnings and the atlas is still written", (t) => {
   assert.equal(r.err.length, 2);
   for (const line of r.err) assert.match(line, /^warning: hsdd\/spec\//);
   assert.deepEqual(r.log, []);
-  assert.match(read(root), /^# Acme Platform · Atlas\n/);
+  assert.match(read(root), /^# acme · Atlas\n/);
 });
 
 test("the command line", () => {
@@ -164,4 +164,51 @@ test("contract and ADR cells: external producer, retired nodes left out", () => 
   assert.ok(text.includes("| `gone@v2` | stable | `r.b` | none |\n"));
   assert.ok(text.includes("| `two@v1` | stable | `r.a`, `r.b` | `r.a`, `r.b` |\n"));
   assert.ok(text.includes("| ADR-007 | Keys | `r.b`, `in@v1` |\n| ADR-008 | Old | none |\n"));
+});
+
+test("the title is the id of the root node, not the project's name", () => {
+  const text = renderAtlas(view([node("r", null, "root"), node("r.a", "r")], { name: "Some Platform" }));
+  assert.match(text, /^# r · Atlas\n\n- \*\*Generated:\*\*/);
+});
+
+test("a root with no child: the contracts table stands alone, with no diagram and no sentence", () => {
+  const text = renderAtlas(view([node("r", null, "root")], { contracts: [contract("c@v1", [], [])] }));
+  assert.ok(text.includes("\n## Contracts\n\n| Contract | Status | Producer | Consumers |\n|---|---|---|---|\n| `c@v1` | stable | external | none |\n\n## ADR coverage\n"));
+  assert.ok(!text.includes(LEFT_OUT));
+});
+
+test("a contract with no status has an empty Status cell", () => {
+  const text = renderAtlas(view([node("r", null, "root"), node("r.a", "r"), node("r.b", "r")], { contracts: [{ ...contract("c@v1", ["r.a"], ["r.b"]), status: null }] }));
+  assert.ok(text.includes("| `c@v1` |  | `r.a` | `r.b` |\n"));
+  assert.ok(!/null|undefined/.test(text));
+});
+
+test("a pipe in a code span or a cell is escaped, also after a backslash", () => {
+  const text = renderAtlas(view([node("r", null, "root"), node("r.a", "r"), node("r.b", "r")], {
+    contracts: [contract("x|y@v1", ["r.a"], ["r.b"]), contract("a\\|b@v1", ["r.a"], ["r.b"])],
+    adrs: [{ id: "ADR-001", title: "T\\|U", governs: ["x|y@v1"] }],
+  }));
+  const lines = text.split("\n");
+  const pipeRow = lines.find((l) => l.startsWith("| `x"));
+  const slashRow = lines.find((l) => l.startsWith("| `a"));
+  const adrRow = lines.find((l) => l.startsWith("| ADR-001"));
+  assert.equal(pipeRow, "| `x\\|y@v1` | stable | `r.a` | `r.b` |");
+  assert.equal(slashRow, "| `a\\\\|b@v1` | stable | `r.a` | `r.b` |");
+  assert.equal(adrRow, "| ADR-001 | T\\\\\\|U | `x\\|y@v1` |");
+  // A table reader that drops the backslash before a pipe, as GFM does, gets each cell back whole.
+  assert.deepEqual(cells(pipeRow), ["`x|y@v1`", "stable", "`r.a`", "`r.b`"]);
+  assert.deepEqual(cells(slashRow), ["`a\\|b@v1`", "stable", "`r.a`", "`r.b`"]);
+  // In text outside a code span, the doubled backslash is an escaped backslash, so the title reads T\|U.
+  assert.deepEqual(cells(adrRow), ["ADR-001", "T\\\\|U", "`x|y@v1`"]);
+});
+
+test("a detail diagram that is drawn stands under its parent's heading, after the contracts table", () => {
+  const nodes = [node("r", null, "root"), node("r.a", "r", "internal"), node("r.a.x", "r.a"), node("r.a.y", "r.a")];
+  const text = renderAtlas(view(nodes, { contracts: [contract("c@v1", ["r.a.x"], ["r.a.y"])] }));
+  const contracts = text.slice(text.indexOf("## Contracts"), text.indexOf("## ADR coverage"));
+  assert.match(contracts, /^## Contracts\n\n```mermaid\n[^]*?\n```\n\n\| Contract \| Status \| Producer \| Consumers \|\n\|---\|---\|---\|---\|\n\| `c@v1` \| stable \| `r\.a\.x` \| `r\.a\.y` \|\n\n### r\.a\n\n```mermaid\n[^]*\n```\n\n$/);
+  const detail = contracts.slice(contracts.indexOf("### r.a"));
+  assert.match(detail, /flowchart LR\n/);
+  assert.match(detail, /n_r_a_x -->\|"c@v1"\| n_r_a_y/);
+  assert.ok(!contracts.includes(LEFT_OUT));
 });

@@ -234,6 +234,10 @@ A template holds four kinds of text:
 | `<!-- ... -->` | A comment. It gives another form of a line, or says when a line or a section is written. | Nothing. A comment is never copied. |
 | Everything else | Fixed text. | The same text, word for word. |
 
+The slot `{project}` is the id of the root node, in every document of this
+chapter, the atlas included: `acme · Atlas`, not the name in the root
+spec's title.
+
 The block in each of §3.1 to §3.3 is the template, and the template file is
 that block byte for byte with one newline at its end.
 `test/management-text.test.mjs` holds each file equal to its block. The
@@ -964,7 +968,7 @@ node hsdd/scripts/checkpoint/atlas.mjs --date YYYY-MM-DD [--repo PATH]... [--mai
 |-----------|------|
 | 0 | The atlas was written. |
 | 1 | An error of §5.6. The script prints one line and writes nothing. |
-| 2 | `--date` is missing or is not a calendar date. The script prints its usage line and writes nothing. |
+| 2 | The arguments cannot be read: `--date` is missing or is not a calendar date, an argument is unknown, or an option has no value. The script prints its usage line and writes nothing. |
 
 A warning is printed to standard error and never changes the exit code.
 
@@ -1030,9 +1034,12 @@ The document has the shape of §3.4.
 - **A node section** (`### {node-id}`) follows for each node that has a
   phase, with one row per phase and its status.
 - **Retired nodes** are in no diagram and no table. `### Retired` lists
-  their ids, and is left out when no node is retired.
+  their ids, and is left out when no node is retired. A contract or ADR
+  table leaves out the ids of retired nodes.
 - **An as-built node** shows `(as-built)` after its id, and a promoted
-  node `(promoted)`.
+  node `(promoted)`. The mark stands in the tree diagram and in the
+  heading of the node's section, not in the summary table, whose `Node`
+  cell holds the bare id.
 - **Diagrams** are Mermaid flowcharts with a palette that is fixed inside
   the script: indigo for the root and for contracts, green for a node
   whose phases are all done, blue for every other node. No diagram has
@@ -1619,6 +1626,8 @@ them.
 | `--main-ref`, the three exit codes, `(detached)`, and `None.` for a tree with no contract or no ADR (chapter 5). | They are the implementation plan's answers to cases that the design record leaves open. |
 | The test of the two forms compares strictly what the template leaves to the document, and compares the text that the template words by its ids, lanes and ticks (§6.2). | The design record asks for the same model. A v0.19 document carries the template's fixed words, so that text cannot equal the v0.18 text. |
 | Two views of the checkpoint page change: a decision's options are shown as a list, and a reached milestone with no items says that every gate item is met (§6.2). | In the v0.19 form the options showed as one paragraph with literal dashes, and a reached milestone showed its raw table row. The design record says that no view changes. |
+| The slot `{project}` is the id of the root node (chapter 3). | Every existing management file, the v0.19 fixtures and the three tutorials use the root id, so the atlas and the documents a model fills agree. |
+| The atlas script exits 2 with its usage line on an unknown argument or an option with no value, as on a bad `--date` (§5.2). The `(as-built)` and `(promoted)` marks stand in the tree diagram and the node's section heading, not in the summary table (§5.5). A contract or ADR table leaves out the ids of retired nodes (§5.5). | A mistyped `--repo` that the script ignored would leave out that repository's started work and say nothing. The checkpoint page reads the summary table's `Node` cell as a node id, and a mark there would make it an unparsed entry. §5.5 puts retired nodes in no table. |
 
 ### 10.4 Considered and not chosen
 
