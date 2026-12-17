@@ -173,3 +173,10 @@ test("too many phases: the leaf page says the phases were grouped into steps", (
   const v = renderPlan(planPage(m), { audience: "reviewer", view: "node", id: "acme.api" });
   assert.match(v.body, /phases are too many to draw one by one/);
 });
+
+test("the phase page says 'Waits on' and never the old word", () => {
+  const v = renderPlan(page, { audience: "reviewer", view: "phase", id: "acme.api.3" });
+  const text = v.body.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]*>/g, " ");
+  assert.ok(text.includes("Waits on"));
+  assert.ok(!/contingen/i.test(text));
+});

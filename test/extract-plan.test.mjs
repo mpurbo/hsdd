@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, cpSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { extractPlan, phaseList, splitTitle, codingMethod } from "../skills/hsdd-summary/scripts/extract-plan.mjs";
@@ -275,4 +275,26 @@ test("a dash range in Collides with stays a range; a reason after a space-dash i
   assert.deepEqual(m.phases.find((p) => p.id === "x.c.1").collidesWith, ["x.a.1", "x.a.2", "x.a.3"]);
   assert.deepEqual(m.phases.find((p) => p.id === "x.c.2").collidesWith, ["x.a.2"]);
   assert.ok(!m.unparsed.some((u) => u.path.endsWith("/collidesWith")), "no unparsed collision entry");
+});
+
+function copyTree() {
+  const dir = mkdtempSync(join(tmpdir(), "hsdd-w-"));
+  cpSync(TREE, dir, { recursive: true });
+  return dir;
+}
+test("a phase waits on an open question in the v0.18 form and in the v0.19 form", () => {
+  const dir = copyTree();
+  const f = join(dir, "hsdd/spec/acme.api.md");
+  const old = readFileSync(f, "utf8");
+  assert.ok(old.includes("contingent (OQ1)"));
+  writeFileSync(f, old.replace("contingent (OQ1)", "waits on OQ1"));
+  const p = extractPlan(dir).phases.find((x) => x.id === "acme.api.3");
+  assert.deepEqual(p.contingentOn, ["OQ1"]);
+});
+test("a sentence with 'waits on' and no open-question id right after it marks nothing", () => {
+  const dir = copyTree();
+  const f = join(dir, "hsdd/spec/acme.web.console.md");
+  writeFileSync(f, readFileSync(f, "utf8").replace("- **Scope:**", "- **Scope:** the page waits on the API (see OQ2);"));
+  const p = extractPlan(dir).phases.find((x) => x.node === "acme.web.console");
+  assert.deepEqual(p.contingentOn, []);
 });
