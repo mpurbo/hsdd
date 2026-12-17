@@ -225,7 +225,7 @@ plain sentences, not fragments; say what a thing does, not what it is called.
   collapse into steps (phases with no dependency between them); more than six
   steps become an ordered list.
 - **What to check, at every level,** for the part and everything under it:
-  full-review phases, contingent phases, contracts named but not written,
+  full-review phases, waiting phases, contracts named but not written,
   provisional contracts, version drift, missing or proposed ADRs, undrained
   governance updates, phases missing from their summary table, collisions.
 - **Contracts and decisions,** each a click away.
@@ -235,14 +235,14 @@ plain sentences, not fragments; say what a thing does, not what it is called.
 Every fact comes from the documents by script; every card links to its
 source file and line, and the markdown stays the record.
 
-- **The lead's top view:** the one-sentence read; the bottom-line rows as
-  tiles; each milestone gate as a bar with its movement since the previous
-  report; the syncs; the plan graph (syncs as junctions, steps joined by
-  their Depends cells, their syncs' Entry and Unblocks lines; above 20
-  boxes, steps batch by lane and depth; above 20 batches, an ordered list);
-  the blockers; the findings by severity, each with the number of
-  consecutive registers it has appeared in; and what changed since the
-  previous plan.
+- **The lead's top view:** the sentence that opens the Bottom line; the
+  bottom-line rows as tiles; each milestone gate as a bar with its movement
+  since the previous report; the syncs; the plan graph (syncs as junctions,
+  steps joined by their Depends cells, their syncs' Entry and Unblocks
+  lines; above 20 boxes, steps batch by lane and depth; above 20 batches,
+  an ordered list); the blockers; the findings by severity, each with the
+  number of consecutive registers it has appeared in; and what changed
+  since the previous plan.
 - **A sync:** Entry, each decision with its options and where its answer
   lands, Exit, Unblocks, and the steps waiting on it.
 - **A lane:** its steps in the order they can run; for the executor, every
@@ -283,4 +283,4 @@ source file and line, and the markdown stays the record.
 | "I'll retype the script from memory, it's quicker than copying" | A retyped script is not the one the tests cover: escaping, the offline rule and the id scan are pinned only for the bundled code. Copy the directory verbatim. |
 | "The page is stale but close enough" | A stale page shows a plan that no longer exists. Regenerate it, or say in your report that it is stale. |
 | "The report says 'third consecutive pass'; the page says two" | The page counts register rows by script. The report's prose may count days or the underlying problem. Both can be true; neither is edited to match the other. |
-| "This owner says 'both'; I'll leave the lanes empty" | Then the step appears in no lane and its executor never sees it. Read the plan's Operating model and fill the lanes. |
+| "This owner says 'both'; I'll leave the lanes empty" | Then the step appears in no lane and its executor never sees it. Read the plan's Operating model or Ownership split and fill the lanes. |

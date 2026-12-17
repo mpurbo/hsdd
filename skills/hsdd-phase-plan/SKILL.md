@@ -108,7 +108,7 @@ Append this section to `hsdd/spec/{node-id}.md`:
   a contract this node owns, that consumers may rely on}
 - request `{contract-id}@v{n}`: {the gap, phrased as a question}
   - assumption: {what this plan assumes while the gap is open}
-  - contingent phases: {phase ids that must not start until resolved, or
+  - waiting phases: {phase ids that must not start until resolved, or
     none} — each names the owning open question: `{phase-id} (OQ-…)`
 ```
 
@@ -118,7 +118,7 @@ Any entry may carry short rationale sub-bullets; `hsdd-reconcile` reads them.
 shape of the plan (which phases exist, what they produce), stop and ask the
 human now; a wrong structural assumption poisons every downstream phase.
 Otherwise proceed conservatively and record a `request` entry with the
-assumption stated and the contingent phases listed.
+assumption stated and the waiting phases listed.
 
 **A fact needed from a sibling (the same two tiers).** When this node
 needs a fact from a sibling that no contract, ADR or node decision states
@@ -137,16 +137,26 @@ it into the contract body; keep it node-local only when it is invisible across
 the boundary. If the amendment could break an existing consumer, say so in the
 entry; reconcile takes breaking amends to the human.
 
-**Contingency names its question (stop).** A phase whose start waits on an
-unresolved question cites the OQ id — in its phase section (Scope or
-Dependencies line, e.g. `contingent (OQ-B7)`) and in any `request` entry's
-contingent-phases list. If the question has no minted ID, **stop**: the
-owning spec mints it (`hsdd-spec` owns the format) before this plan builds
-on it. An unnamed contingency is invisible to the checkpoint's health pass
-and to the milestone document's contingent tail.
+**A wait names its question (stop).** A phase whose start waits on an
+unresolved question cites the OQ id in its phase section (Scope or
+Dependencies line, e.g. `waits on OQ-B7`) and in any `request` entry's
+`waiting phases:` list. A phase that waits on several open questions names
+them after the one `waits on`, separated by commas: `waits on OQ-B7, OQ-B9`.
+If the question has no minted ID, **stop**: the owning spec mints it
+(`hsdd-spec` owns the format) before this plan builds on it. An unnamed wait
+is invisible to the checkpoint's health pass and to the milestone
+document's `Waiting on an external answer` section.
 
-> **Adopting on a v0.6.1 project.** The stop binds contingencies *this run*
-> authors. A pre-existing unnamed contingency inherited from an earlier plan is
+In a phase plan written before v0.19 another word stands before the id of
+the open question. A Dependencies entry that names an open-question id is a
+wait, whichever word stands before the id.
+
+In a `request` entry written before v0.19 the sub-item that lists the
+phases has another label. Read the sub-item that lists phase ids as
+`waiting phases:`, whichever label it has.
+
+> **Adopting on a v0.6.1 project.** The stop binds the waits that *this run*
+> authors. A pre-existing unnamed wait inherited from an earlier plan is
 > reported, not blocked: list it with the question it implies so the owning spec
 > can mint an ID, and carry on. Upgrading the skills never blocks work already
 > in flight.
@@ -362,7 +372,7 @@ assumption in the Scope item that depends on it and marks it
 resolved-question sweep of `hsdd-reconcile` finds it. When the answer
 differs from the assumption, that sweep routes the item back to this
 skill: a rewrite of an unshipped phase, or a new phase after a shipped
-one. A phase that must not start before the answer is still a contingent
+one. A phase that must not start before the answer is still a waiting
 phase (Governance Freeze, above).
 
 **Size estimate counts tasks.** A task is a task of the coding method's
@@ -731,7 +741,7 @@ When your arguments contain `--unattended {step}`, you run as step
 | Ask point | Disposition | Class |
 |-----------|-------------|-------|
 | A gap in a consumed contract that changes which phases exist or what they produce | return | `shape` |
-| A contingency on a question with no minted id | return | `procedural` |
+| A wait on a question with no minted id | return | `procedural` |
 | The node still contains subsystems (the skill's precondition) | return, routing an `insert-step` of kind `mid-level-spec` on the node | `procedural` |
 | A gap that does not change the plan's shape | decide: record a `request` entry with its assumption | none |
 | Tier, gate and sizing choices | decide | none |
@@ -772,8 +782,8 @@ When your arguments contain `--unattended {step}`, you run as step
 - [ ] The text follows Writing for the Reader: each fact once, facts as short
       labelled items, behaviour as full sentences, the project's own words
       introduced, and ids bare.
-- [ ] Every contingent phase names the OQ id it waits on; no contingency
-            without a minted OQ.
+- [ ] Every waiting phase names the OQ id it waits on; no wait without a
+      minted OQ.
 - [ ] The plan names the ordering policy it followed, matching the
       conventions line (or `interfaces-first` when absent, `fp-progression`
       when only the pre-v0.10 `FP ordering:` bullet is present).
@@ -811,4 +821,4 @@ When your arguments contain `--unattended {step}`, you run as step
 | "I'll write the verification doc now while the phase is fresh" | Planning cannot know the implementation. The doc is written at apply by an OpenSpec task; the plan carries only the one-line intent. |
 | "The code is merged, so the retro phase needs no gate run" | A merge shows that the code was reviewed. It does not show that the code does what the Verification line now says. The doc comes from one run of the gate. |
 | "The existing endpoint already matches the contract; the retro phase can produce it" | Nothing at the tree start replays fixtures that were written later. The phase after it adds the replay and produces the contract. |
-| "The dependency is obvious, no need for an OQ id" | An unnamed contingency can't be tracked, tailed, or resolved. Name the OQ or stop and have the owning spec mint it. |
+| "The dependency is obvious, no need for an OQ id" | An unnamed wait can't be tracked, listed in the milestone document, or resolved. Name the OQ or stop and have the owning spec mint it. |

@@ -4,8 +4,8 @@
 // byte. A missing file reads as empty, so each test fails on its own claim.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "../skills/hsdd-checkpoint/scripts/atlas.mjs";
 
@@ -34,6 +34,9 @@ const specBlock = (after) => {
   return close < 0 ? "" : SPEC19_LINES.slice(open + 1, close).join("\n");
 };
 const has = (text, s) => assert.ok(norm(text).includes(norm(s)), s);
+// The word of chapter 7, built from parts so that this file holds no form of it.
+const OLD_WORD = ["conting", "en"].join("");
+const OLD = new RegExp(OLD_WORD, "i");
 
 const TEMPLATES = [
   ["### 3.1 Progress report", "skills/hsdd-checkpoint/templates/progress.md"],
@@ -111,8 +114,7 @@ test("hsdd-checkpoint carries the gate of 4.3 and the sentence of 7.5, the reade
   has(gates, "- [ ] The atlas is the script's output, unedited.");
   has(CP, specBlock("### 7.5 The sentences about older plans, and the guard"));
   assert.ok(CP.includes(`\n${specBlock("### 4.1 Writing a Management File")}\n\n## Document Shapes\n`), "the reader section directly before Document Shapes");
-  // The word of chapter 7, built from parts so that this file holds no form of it.
-  assert.ok(!new RegExp(["conting", "en"].join(""), "i").test(CP), "the old word");
+  assert.ok(!OLD.test(CP), "the old word");
 });
 
 test("hsdd-checkpoint carries the sentence of 7.5 exactly once", () => {
@@ -157,7 +159,7 @@ test("hsdd-milestone carries the gate of 4.3 and the sentence of 7.5 once, the r
   assert.notEqual(sentence, "");
   assert.equal(norm(MS).split(sentence).length - 1, 1);
   assert.ok(MS.includes(`\n${specBlock("### 4.1 Writing a Management File")}\n\n${MS_SHAPE}\n`), "the reader section directly before Document Shape");
-  assert.ok(!new RegExp(["conting", "en"].join(""), "i").test(MS), "the old word");
+  assert.ok(!OLD.test(MS), "the old word");
 });
 
 test("hsdd-milestone says late, not red, and words the slip trigger as the reader section does", () => {
@@ -168,4 +170,66 @@ test("hsdd-milestone says late, not red, and words the slip trigger as the reade
   // The rate's source goes to the header item of 3.3.
   has(section(MS, "## Process"), "`Rate`");
   for (const gone of [/\bred\b/, /un-evaluable/, /watch(\s+)work/]) assert.ok(!gone.test(MS), String(gone));
+});
+
+// Chapter 7 in the other skills (specification §7.2, §7.5 and §8.3).
+// Every file under a directory of the repository, as a repository-relative path.
+const listFiles = (dir) => readdirSync(join(ROOT, dir), { recursive: true, withFileTypes: true })
+  .filter((e) => e.isFile()).map((e) => relative(ROOT, join(e.parentPath, e.name)));
+
+test("no skill text, template or printed text holds the banned word", () => {
+  const files = listFiles("skills").filter((f) => /SKILL\.md$|\/templates\/|\/[a-z-]+\.md$/.test(f));
+  assert.ok(files.length > 0, "no skill text found");
+  for (const f of files) assert.ok(!OLD.test(read(f)), f);
+  // Script sources: the word may stand in an identifier or in the pattern that reads the old marker, never in a string that is printed.
+  const allowed = new RegExp(`^"${OLD_WORD}t"$|status-${OLD_WORD}t`);
+  // The match below pairs quotes without parsing, so it also takes spans of code that hold the identifier
+  // or the pattern. Each entry names a file and the exact text in such a span; any other form of the word fails.
+  const notPrinted = [
+    // The plan parser, the same bytes in five skills.
+    ["/scripts/extract-plan.mjs", [`const ${OLD_WORD}tOn =`, `/${OLD_WORD}t|waits on\\s+OQ/i`, `${OLD_WORD}tOn,`]],
+    ["skills/hsdd-summary/scripts/views-plan.mjs", [`\${p.${OLD_WORD}tOn.join(", ")}`]],
+    ["skills/hsdd-jira/scripts/lib/desired.mjs", [`joined(phase.${OLD_WORD}tOn)`]],
+  ];
+  for (const f of listFiles("skills").filter((x) => /\.mjs$|\.js$/.test(x))) {
+    const code = notPrinted.filter(([file]) => f.endsWith(file)).flatMap(([, texts]) => texts);
+    for (const s of read(f).match(/"[^"\n]*"|`[^`]*`/g) ?? []) {
+      const rest = code.reduce((t, c) => t.split(c).join(""), s);
+      if (OLD.test(rest)) assert.match(s, allowed, `${f}: ${s}`);
+    }
+  }
+});
+
+// §7.5: the first block after the heading is the sentence for the Dependencies line, the block after the named line is the one for a `request` entry.
+const DEPENDENCIES_SENTENCE = norm(specBlock("### 7.5 The sentences about older plans, and the guard"));
+const REQUEST_SENTENCE = norm(specBlock("A skill that reads a `request` entry carries this sentence once:"));
+const times = (text, s) => norm(text).split(s).length - 1;
+
+test("the skills that read a phase plan carry the sentences of 7.5 once each", () => {
+  assert.ok(DEPENDENCIES_SENTENCE.startsWith("In a phase plan written before v0.19"), DEPENDENCIES_SENTENCE);
+  assert.ok(REQUEST_SENTENCE.startsWith("In a `request` entry written before v0.19"), REQUEST_SENTENCE);
+  for (const [skill, sentences] of [
+    ["hsdd-phase-plan", [DEPENDENCIES_SENTENCE, REQUEST_SENTENCE]],
+    ["hsdd-reconcile", [REQUEST_SENTENCE]],
+    ["hsdd-config", [REQUEST_SENTENCE]],
+  ]) {
+    for (const s of sentences) assert.equal(times(read(`skills/${skill}/SKILL.md`), s), 1, `${skill}: ${s}`);
+  }
+});
+
+test("the other skills write the forms of 7.2", () => {
+  for (const [skill, forms] of [
+    ["hsdd-phase-plan", [
+      "- waiting phases: {phase ids that must not start until resolved",
+      "Dependencies line, e.g. `waits on OQ-B7`)",
+      "A phase that waits on several open questions names them after the one `waits on`, separated by commas: `waits on OQ-B7, OQ-B9`.",
+      "the milestone document's `Waiting on an external answer` section",
+      "| A wait on a question with no minted id | return | `procedural` |",
+    ]],
+    ["hsdd-reconcile", ["`waiting phases: none` means nothing blocks", "so waiting phases can start", "waiting phases unblock"]],
+    ["hsdd-config", ["listed under a request's `waiting phases`"]],
+    ["hsdd-summary", ["full-review phases, waiting phases,"]],
+  ]) {
+    for (const s of forms) has(read(`skills/${skill}/SKILL.md`), s);
+  }
 });

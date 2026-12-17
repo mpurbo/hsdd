@@ -136,10 +136,20 @@ const tableIn = (lines, s) => {
   }
   return rows;
 };
+// v0.19 chapter 7 supersedes the ask point of one hsdd-phase-plan row: §8.3 gives its new words.
+const spec19 = readFileSync(join(ROOT, "spec", "hsdd-spec-v0_19.md"), "utf8");
+const WAIT_ASK_POINT = spec19.match(/the row of its unattended table reads "([^"]+)"/)?.[1];
+const supersede = (s, rows) => {
+  if (s !== "hsdd-phase-plan") return rows;
+  assert.ok(WAIT_ASK_POINT, "the ask point of v0.19 8.3");
+  const i = rows.findIndex((r) => / on a question with no minted id \|/.test(r));
+  assert.ok(i >= 0, "the v0.11.0 row that v0.19 supersedes");
+  return rows.with(i, rows[i].replace(/^\| [^|]+\|/, `| ${WAIT_ASK_POINT} |`));
+};
 const specTable = (s) => {
   const rows = tableIn(specLines, s);
   assert.ok(rows !== null, `no table heading for ${s}`);
-  return rows;
+  return supersede(s, rows);
 };
 // The rows v0.14.0 adds, without the table's two header lines.
 const addedRows = (s) => (tableIn(spec14Lines, s) ?? []).slice(2);
