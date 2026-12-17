@@ -7,7 +7,10 @@
   - `{repo}@{sha}` (branch `{branch}`)
 - **Companion docs:** [{progress-file}]({progress-file}) · [atlas.md](atlas.md)
 
-<!-- Supersedes, for the first plan:   - **Supersedes:** none -->
+<!-- variants of the header lines
+Supersedes, for the first plan:                                     - **Supersedes:** none
+Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{sha}` (branch `{branch}`, `hsdd` at `{sha}`)
+-->
 
 ## Legend
 

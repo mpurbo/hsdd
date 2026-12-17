@@ -10,9 +10,11 @@
 - **Stale summaries:** none
 
 <!-- variants of the header lines
-Supersedes, for the first report:   - **Supersedes:** none
-Mode, for a scoped run:             - **Mode:** scoped to {commits or documents}
-Stale summaries:                    written only when hsdd/summary/ exists
+Supersedes, for the first report:                                   - **Supersedes:** none
+Mode, for a scoped run:                                             - **Mode:** scoped to {commits or documents}. Every other number is carried from the previous report.
+Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{sha}` (branch `{branch}`, `hsdd` at `{sha}`)
+Stale summaries:                                                    written only when hsdd/summary/ exists
+Stale summaries, when a page is stale:                              - **Stale summaries:** {pages}
 -->
 
 ## Bottom line

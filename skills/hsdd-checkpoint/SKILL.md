@@ -40,8 +40,8 @@ checkpoint ends in a revised execution plan.
   grandfathered-contracts row):** same pass, with the adoption behaviors
   below.
 
-**Do NOT use for** milestone generation or re-baselining (`hsdd-milestone` —
-this skill only *ticks* existing gates), authoring fixes (route findings to
+**Do NOT use for** milestone generation or re-baselining (`hsdd-milestone`;
+a checkpoint only *ticks* existing gates), authoring fixes (route findings to
 `hsdd-reconcile` / `hsdd-contract` / `hsdd-adr`), or phase planning.
 
 ## The Management Layer
@@ -52,10 +52,10 @@ single-repo project and under the standalone-spec-repo profile alike (there
 the submodule mounts at `hsdd/`, which is why no path changes).
 Point-in-time documents are dated and chained; the atlas is living:
 
-- `hsdd/management/YYYY-MM-DD-progress.md` — this skill writes it
-- `hsdd/management/YYYY-MM-DD-execution-plan.md` — this skill writes it
-- `hsdd/management/YYYY-MM-DD-milestones.md` — `hsdd-milestone` writes it; this
-  skill ticks its gates
+- `hsdd/management/YYYY-MM-DD-progress.md`: step 3 writes it
+- `hsdd/management/YYYY-MM-DD-execution-plan.md`: step 4 writes it
+- `hsdd/management/YYYY-MM-DD-milestones.md`: `hsdd-milestone` writes it;
+  step 6 ticks its gates
 - `hsdd/management/atlas.md`: the atlas script writes it whole at step 5
 - `hsdd/management/YYYY-MM-DD-intake-{slug}.md`: `hsdd-intake` writes it;
   dated, never superseded, outside the chain rules below; this skill only
@@ -76,9 +76,11 @@ Chain rules (enforced here, checked every pass):
   **by exact filename**, or reads `none` in the first document of a chain.
   `- **Companion docs:**` links the same-date siblings. The progress report
   and the execution plan, the documents of an evidence pass, also carry
-  `- **Repo baselines:**`, a nested list with one repository per item, which
-  pins the spec repo SHA, every implementation repo SHA, and each repo's
-  submodule pointer under the standalone-spec-repo profile. A milestone
+  `- **Repo baselines:**`, a nested list with one repository per item: the
+  spec repo and every implementation repo, each with its SHA. Under the
+  standalone-spec-repo profile, the item of a repository that holds
+  `hsdd/` as a submodule also gives the submodule's SHA, in the form the
+  template's comment gives. A milestone
   document instead names the progress report it drew its numbers from in
   `- **Basis:**`; it reviews no repo, so it states no SHAs of its own. Every
   dated document carries a `## Change log`.
@@ -218,7 +220,7 @@ that holds `hsdd/`.
      or with no record the last commit of the launch, which the step's
      owner names, since `{from}` itself is not swept. A backfill unclosed across two
      consecutive checkpoints escalates in the register, the same shape as
-     two consecutive reds on a milestone gate. Also audit the profile's history
+     a milestone late in two reports in a row. Also audit the profile's history
      rules: a branch pair spanning this repo and the spec repo that landed
      (or was deleted) on one side only, and any multi-phase epic
      squash-merged into a single commit — the latter destroys the per-phase
@@ -259,8 +261,9 @@ that holds `hsdd/`.
      `- **Status:** dropped`, spec v0.12 §3) closes as
      `**Status:** closed (YYYY-MM-DD, dropped)` with a change-log line saying
      its request was not delivered; a record with done and dropped phases
-     mixed stays open until every phase that is not dropped is done. Report
-     the counts of open and closed intakes; an open intake whose
+     mixed stays open until every phase that is not dropped is done. Give
+     the counts of open and closed intakes in the closing report (step 8);
+     an open intake whose
      `## Produced` is still empty two checkpoints after its date is a
      finding (the handoff never landed).
    - *Sweep records:* read every `hsdd/management/YYYY-MM-DD-sweep-*.md`.
@@ -306,26 +309,31 @@ that holds `hsdd/`.
    dated file superseding the previous plan, current-state delta computed
    from the evidence pass, every findings-register row compiled into a step
    or explicitly waived (see the loop rule), and guardrail candidates from
-   the week's lessons, each one only proposed: a person accepts or rejects
+   the week's lessons, each one only proposed: the sync accepts or rejects
    it.
-5. **Write the atlas with the script.** Fetch the spec repository's main
-   branch first (`git -C hsdd fetch origin {main}`, where `{main}` is the
-   branch step 1 names): the script reads `origin/{main}` and does not
-   fetch. Then run the script with this run's date:
+5. **Write the atlas with the script.** If
+   `hsdd/scripts/checkpoint/atlas.mjs` is missing, run Setup first. Fetch
+   the spec repository's main branch: `git -C hsdd fetch origin {main}`,
+   where `{main}` is the branch step 1 names. The script never fetches. It
+   reads `origin/{main}` when that ref exists and the local `{main}`
+   otherwise, so in a project with no remote there is nothing to fetch and
+   the step goes on. Run the script with this run's date and one `--repo`
+   for each other implementation repository, at the path the invoking
+   prompt gave:
 
    ```
-   node hsdd/scripts/checkpoint/atlas.mjs --date {YYYY-MM-DD}
+   node hsdd/scripts/checkpoint/atlas.mjs --date {YYYY-MM-DD} --repo {path}
    ```
 
-   Add `--repo {path}` once for each other implementation repository, with
-   the paths the invoking prompt gave. The script writes
-   `hsdd/management/atlas.md` whole and exits 0. On any other exit code,
-   report the line it printed and stop the run: exit 1 names what is
-   missing, exit 2 means the arguments could not be read. Never edit the
-   file it wrote. Something in the atlas that looks wrong, a warning the
-   script printed, or a remark about the tree (an ADR whose `affects` and
-   `Governed by` disagree) is a finding of this run, with its step in the
-   plan; the fix is in the tree, never in the atlas.
+   With no other implementation repository, leave out `--repo`. The script
+   writes `hsdd/management/atlas.md` whole and exits 0. On any other exit
+   code, report the script's message and stop the run. The progress report
+   and the plan of steps 3 and 4 then stay written and uncommitted, and the
+   closing report says so. Never edit the file the script wrote. Something
+   in the atlas that looks wrong, a warning the script printed, or a remark
+   about the tree (an ADR whose `affects` and `Governed by` disagree) is a
+   finding of this run, with its step in the plan; the fix is in the tree,
+   never in the atlas.
 6. **Tick the milestone gates** in the current, unsealed milestone document
    (a document with a `- **Sealed:**` line, or any file under
    `hsdd/management/archive/`, is a closed campaign: never ticked; no
@@ -336,14 +344,15 @@ that holds `hsdd/`.
    Write the result in the progress report's `## Milestone gate status`,
    with the section's two fixed lines in the words of the template. Compare
    with the previous report's section, which may be in the older form that
-   also lists the met items and may have a Movement column. A milestone
-   whose gate is red in both reports goes on the
-   `Late for two reports in a row` line; with no previous report, that line
-   takes the template's wording for that case. Evaluate the re-baseline
-   trigger: a gate red across two consecutive checkpoints, or totals moved.
-   When it fires, the `Dates need a new plan` line reads `yes` with its
-   reason, the closing report says so first, and the run hands off to
-   `hsdd-milestone`; do not re-baseline here. With no current document
+   also lists the met items and may have a Movement column. A milestone is
+   late when it missed its target date by more than the slip tolerance of
+   the milestone document. The `Late for two reports in a row` line lists
+   the milestones that were late in this report and in the previous one;
+   with no previous report, that line takes the template's wording for that
+   case. Evaluate the re-baseline trigger: a milestone on that line, or
+   totals moved. When it fires, the `Dates need a new plan` line reads `yes`
+   with its reason, the closing report says so first, and the run hands off
+   to `hsdd-milestone`; do not re-baseline here. With no current document
    (after a seal, or before any milestone document exists), the section
    holds the one line the template gives.
 
@@ -351,10 +360,10 @@ that holds `hsdd/`.
    `- **Sealed:** {YYYY-MM-DD}` as the last item of the document's header
    list, with no blank line before it (under a header of
    `**Field:** value` lines, after a blank line, before the first `##`
-   heading), append a change-log line, move the file to
-   `hsdd/management/archive/` with `git mv`, and say in the closing report
-   that the campaign closed and that the next campaign opens a new document
-   through `hsdd-milestone`.
+   heading), append a change-log line, and move the file to
+   `hsdd/management/archive/` with `git mv`. The progress report's Bottom
+   line sentence says that the campaign closed. The closing report
+   recommends `hsdd-milestone` to open the next campaign's document.
    Admissibility is the existing rule: every phase in scope is done (step
    3); a seal is evidence-backed, never declared. A dropped phase is out of
    scope: a gate that names it is satisfied for that phase, and the
@@ -412,9 +421,10 @@ that holds `hsdd/`.
   context drop): the evidence pass narrows to the artifacts the new
   context touches **plus their closure** (consumers of touched contracts,
   phase plans of touched nodes); code-vs-plan runs only where the closure
-  reaches. Output is still all four views — a scoped run still supersedes
-  the plan — but it may carry forward the previous progress report's
-  numbers where the scope did not touch them, saying so explicitly.
+  reaches. Output is still all four views, and a scoped run still
+  supersedes the plan, but it may carry forward the previous progress
+  report's numbers where the scope did not touch them. Its `Mode` item
+  then takes the scoped form of the template's comment, which says so.
 
 A scoped run answers "new context arrived — what does it break and what do
 we do"; a full run answers "what is true — and what do we do".
@@ -439,13 +449,13 @@ campaign whose gate includes launch. Backfill findings apply from then on.
   existing numbered guardrails are imported under their numbers, not
   restarted from 1. Historical docs are never rewritten; conformance
   applies from the next document forward.
-- **The first atlas is generated** whatever state the tree is in — an
-  atlas of a messy tree is precisely the map the cleanup needs.
-- **A missing milestone document is normal at adoption**, not a finding: tick
-  nothing, note in the progress report that no milestone baseline exists, and
-  recommend `hsdd-milestone` once every leaf-parent in the campaign's scope
-  is phase-planned. The Milestone gate status section stays, with that one
-  line.
+- **The script writes the first atlas** whatever state the tree is in: an
+  atlas of a messy tree is the map the cleanup needs.
+- **A missing milestone document is normal at adoption**, not a finding.
+  The run ticks nothing, and the Milestone gate status section holds the
+  one line the template gives. The closing report (step 8) recommends
+  `hsdd-milestone` once every leaf-parent in the campaign's scope is
+  phase-planned.
 - **Grandfather enumeration.** List every contract that is `stable`, has no
   artifact at its Validation paths, and has no `validation:` key. Emit one
   🤖 plan step whose prompt asks `hsdd-reconcile` to mark exactly those
@@ -573,7 +583,7 @@ The template is `templates/progress.md`.
 | Claimed, not verified | Of the remaining phases, those that are reported done and do not meet the rule for done. |
 | Dropped | The number and the ids of the dropped phases. They are in no other row. |
 | Observed rate, Remaining effort, Expected finish | The observed rate of each lane in PE per manday, the calibrated remaining effort, and the calendar outlook. |
-| Grandfathered contracts | The remaining count of the grandfather audit (step 2), the previous report's count, and the set source copied from the previous report: the upgrade plan's filename and its marking step's ID, or `empty`. |
+| Grandfathered contracts | The remaining count of the grandfather audit (step 2), the previous report's count, and the set source copied from the previous report. At the upgrade run, the count and the set source come from the grandfather enumeration of Adoption Run, and the previous count is `none`. |
 
 In a phase plan written before v0.19 another word stands before the id of
 the open question. A Dependencies entry that names an open-question id is a
@@ -600,6 +610,8 @@ The template is `templates/execution-plan.md`.
 
 - **Legend.** A row of the code table is written only for a code that the
   plan uses.
+- **Ownership split.** A contract is listed under one lane only, the lane
+  that writes it.
 - **Sync sections.** A sync gets a section when a step, a decision or the
   start of a lane waits on it. The weekly sync gets none: it has a rhythm,
   not a gate. A step's Depends cell names a sync only if that sync has a
@@ -608,7 +620,8 @@ The template is `templates/execution-plan.md`.
   with the artifact that its answer lands in. Steps, tracks and other syncs
   cite it by its ID. The answer is written in that artifact, never in the
   plan.
-- **Step tables.** An Action cell holds one sentence. Content that needs a
+- **Step tables.** A step keeps its ID from plan to plan, and an ID is
+  never reused. An Action cell holds one sentence. Content that needs a
   second sentence, a list or more than two citations goes into the step's
   detail block.
 - **Step details.** Every step in every step table has exactly one detail
@@ -620,9 +633,12 @@ The template is `templates/execution-plan.md`.
   and the Unblocks lines; at most 20 nodes. When the graph and the tables
   disagree, the tables are right. A scoped run draws it too. If
   `mermaid-pastel-style` is installed, follow it.
-- **Guardrails.** Each rule of the previous plan keeps its number. A rule
-  is never renumbered or deleted. A rule that this run proposes takes the
-  next number and starts with `Proposed:`.
+- **Timeline.** Its dates agree with the milestone document.
+- **Guardrails.** An accepted rule of the previous plan keeps its number
+  and is never deleted. A proposal that the sync
+  accepted is copied without its `Proposed:` prefix, under the next free
+  number. A proposal that the sync rejected is left out, and the Change log
+  says so. A rule that this run proposes starts with `Proposed:`.
 
 ### Atlas (`hsdd/management/atlas.md`)
 
@@ -672,8 +688,9 @@ writes live under `hsdd/management/`, plus `hsdd/summary/` through
 - [ ] Each document is its template: the fixed text word for word, every
       slot filled, every written part inside its note, no mark, note or
       comment of the template left, and nothing added about the method.
-- [ ] Guardrails copied with their numbers, none renumbered or deleted;
-      each proposal starts with `Proposed:`.
+- [ ] Accepted guardrails copied with their numbers, none renumbered or
+      deleted; rejected proposals left out with a change-log line; each new
+      proposal starts with `Proposed:`.
 - [ ] Every step in every step table has exactly one detail block — a
       prompt + *Validate:* for 🤖/🤝, a *Why / Do / Done when* briefing
       for 👤. No step's content lives only in its table cell.
@@ -727,7 +744,7 @@ writes live under `hsdd/management/`, plus `hsdd/summary/` through
       each difference is a finding with a plan step.
 - [ ] Intake records read; phases citing each open record appended to its
       `## Produced`; closable ones closed with a change-log line; counts
-      reported.
+      given in the closing report.
 
 ## Anti-Rationalization
 
@@ -741,12 +758,12 @@ writes live under `hsdd/management/`, plus `hsdd/summary/` through
 | "v1 is `stable` and nothing is wrong with it" | A stable version that nothing serves misleads every reader of the registry. If the producer's newest phase serves only a later version, deprecate it through `hsdd-contract`. |
 | "The old plan's link is broken — I'll fix the old file" | Historical docs are never rewritten. Record the finding; conformance applies from the next document forward. |
 | "The atlas from last week mostly holds, patch it" | Run the script. The atlas is its output, and a patched atlas mixes last week's tree with this week's where nobody can see the seam. |
-| "The script failed; I'll write the atlas by hand this once" | Report the line it printed and stop the run. A hand-written atlas is the file that could not be trusted before the script existed. |
-| "Little changed; copy last week's numbers" | Carrying numbers forward is a scoped-mode privilege and must be stated in the doc. In full mode, count. |
+| "The script failed; I'll write the atlas by hand this once" | Report the script's message and stop the run. A hand-written atlas is the file that could not be trusted before the script existed. |
+| "Little changed; copy last week's numbers" | Carrying numbers forward is a scoped-mode privilege, and the `Mode` item states it. In full mode, count. |
 | "I found something contested — I'll ask the operator to decide before I finish" | The plan is the decision's home and the sync is its venue. Write the step, name the owner, and point at it. A decision extracted from whoever happened to run the checkpoint is one the team never saw. |
 | "The other repo's path wasn't given; I'll review what I can see" | A report that counts one lane of a two-lane project is wrong, not partial. Ask for the paths and stop until you have them. |
 | "I'll run this in the spec repo — that's where the documents go" | The spec repo has no code, no openspec, no gates, and editing a standalone clone strands every submodule pointer. Run from an implementation repo; the tree is at `hsdd/`. |
-| "The milestone gate is red again — I'll adjust the dates" | Two consecutive reds fire the re-baseline trigger, which belongs to hsdd-milestone and the stakeholders. Tick, report, hand off. |
+| "The milestone is late again; I'll adjust the dates" | A milestone late in two reports in a row fires the re-baseline trigger, which belongs to hsdd-milestone and the stakeholders. Tick, report, hand off. |
 | "The table cell already says everything the briefing would" | Then the cell is unreadable, which is the defect. The agent running a 🤖 step can be re-prompted mid-task; the human running a 👤 step has only what the plan gave them. The cell indexes, the block instructs. |
 | "The Depends column already encodes the graph" | Rows are read one at a time; parallelism and funnels are shapes, invisible until drawn. The first thing the field asked for back was the diagram. Derive it from the tables and draw it. |
 | "The sync has an agenda row in the table — that's the checklist" | An agenda names topics; a gate needs entry criteria, exit criteria, and what they unblock. Steps depend on this sync: if nothing defines its discharge, every one of them inherits an undefined dependency. |

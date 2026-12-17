@@ -93,12 +93,16 @@ test("hsdd-checkpoint runs the atlas script and never edits its output", () => {
 test("every command line of hsdd-checkpoint's atlas text parses", () => {
   const lines = CP.split("\n").filter((x) => /atlas\.mjs /.test(x));
   assert.ok(lines.length > 0, "no command line");
-  for (const l of lines) {
+  const parsed = lines.map((l) => {
     // The arguments after atlas.mjs, up to the end of an inline code span, with each {slot} given a sample value.
     const args = l.slice(l.indexOf("atlas.mjs ") + "atlas.mjs ".length).split("`")[0].trim().split(/\s+/)
       .map((a) => (a === "{YYYY-MM-DD}" ? "2026-12-17" : a.replace(/^\{[^}]+\}$/, "../acme-web")));
-    assert.match(parseArgs(args)?.date ?? "", /^\d{4}-\d{2}-\d{2}$/, l);
-  }
+    const p = parseArgs(args);
+    assert.match(p?.date ?? "", /^\d{4}-\d{2}-\d{2}$/, l);
+    return p;
+  });
+  // The form with another implementation repository: `--repo {path}`.
+  assert.ok(parsed.some((p) => p.repos.includes("../acme-web")), "no command line with --repo {path}");
 });
 
 test("hsdd-checkpoint carries the gate of 4.3 and the sentence of 7.5, the reader section stands before Document Shapes, and the old word is gone", () => {
@@ -107,5 +111,21 @@ test("hsdd-checkpoint carries the gate of 4.3 and the sentence of 7.5, the reade
   has(gates, "- [ ] The atlas is the script's output, unedited.");
   has(CP, specBlock("### 7.5 The sentences about older plans, and the guard"));
   assert.ok(CP.includes(`\n${specBlock("### 4.1 Writing a Management File")}\n\n## Document Shapes\n`), "the reader section directly before Document Shapes");
-  assert.ok(!/contingen/i.test(CP), "the old word");
+  // The word of chapter 7, built from parts so that this file holds no form of it.
+  assert.ok(!new RegExp(["conting", "en"].join(""), "i").test(CP), "the old word");
+});
+
+test("hsdd-checkpoint carries the sentence of 7.5 exactly once", () => {
+  const sentence = norm(specBlock("### 7.5 The sentences about older plans, and the guard"));
+  assert.notEqual(sentence, "");
+  assert.equal(norm(CP).split(sentence).length - 1, 1);
+});
+
+test("hsdd-checkpoint says neither which skill writes a document nor that a gate is red", () => {
+  for (const gone of ["this skill writes it", "red in both"]) assert.ok(!CP.includes(gone), gone);
+});
+
+test("at adoption the closing report, not a document, recommends hsdd-milestone", () => {
+  has(section(CP, "## Adoption Run (first checkpoint on an existing project, or after upgrading HSDD)"),
+    "The closing report (step 8) recommends `hsdd-milestone` once every leaf-parent in the campaign's scope is phase-planned.");
 });

@@ -268,9 +268,11 @@ chapter 5). Each skill keeps the ones that a template cannot show (chapter
 - **Stale summaries:** none
 
 <!-- variants of the header lines
-Supersedes, for the first report:   - **Supersedes:** none
-Mode, for a scoped run:             - **Mode:** scoped to {commits or documents}
-Stale summaries:                    written only when hsdd/summary/ exists
+Supersedes, for the first report:                                   - **Supersedes:** none
+Mode, for a scoped run:                                             - **Mode:** scoped to {commits or documents}. Every other number is carried from the previous report.
+Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{sha}` (branch `{branch}`, `hsdd` at `{sha}`)
+Stale summaries:                                                    written only when hsdd/summary/ exists
+Stale summaries, when a page is stale:                              - **Stale summaries:** {pages}
 -->
 
 ## Bottom line
@@ -412,7 +414,10 @@ What was kept, because the checkpoint page reads it:
   - `{repo}@{sha}` (branch `{branch}`)
 - **Companion docs:** [{progress-file}]({progress-file}) · [atlas.md](atlas.md)
 
-<!-- Supersedes, for the first plan:   - **Supersedes:** none -->
+<!-- variants of the header lines
+Supersedes, for the first plan:                                     - **Supersedes:** none
+Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{sha}` (branch `{branch}`, `hsdd` at `{sha}`)
+-->
 
 ## Legend
 
@@ -1599,6 +1604,15 @@ now, equal to the blocks of chapter 3.
 - The comment under the gate status table of the progress report has a
   variant for an unmet item that is not a phase,
   `☐ {item}, waits on {who or what}`.
+- The comment under the header of the progress report and of the execution
+  plan has a variant for a repository that holds `hsdd/` as a submodule,
+  `` `{repo}@{sha}` (branch `{branch}`, `hsdd` at `{sha}`) ``. The comment of
+  the execution plan was one line, and it became a list of variants like
+  the progress report's.
+- The comment under the header of the progress report has a variant for a
+  stale page, `- **Stale summaries:** {pages}`.
+- The variant of `Mode` for a scoped run ends with the sentence
+  `Every other number is carried from the previous report.`
 
 ### 10.3 The calls made in this document
 
@@ -1628,6 +1642,7 @@ them.
 | Two views of the checkpoint page change: a decision's options are shown as a list, and a reached milestone with no items says that every gate item is met (§6.2). | In the v0.19 form the options showed as one paragraph with literal dashes, and a reached milestone showed its raw table row. The design record says that no view changes. |
 | The slot `{project}` is the id of the root node (chapter 3). | Every existing management file, the v0.19 fixtures and the three tutorials use the root id, so the atlas and the documents a model fills agree. |
 | The atlas script exits 2 with its usage line on an unknown argument or an option with no value, as on a bad `--date` (§5.2). The `(as-built)` and `(promoted)` marks stand in the tree diagram and the node's section heading, not in the summary table (§5.5). A contract or ADR table leaves out the ids of retired nodes (§5.5). | A mistyped `--repo` that the script ignored would leave out that repository's started work and say nothing. The checkpoint page reads the summary table's `Node` cell as a node id, and a mark there would make it an unparsed entry. §5.5 puts retired nodes in no table. |
+| The header comments of the progress report and the execution plan give the form of a submodule pointer, of a stale page, and of a scoped run that carries numbers (§10.2). | The chain rules pin each repository's submodule pointer, step 3 of `hsdd-checkpoint` lists stale pages, and a scoped run says that it carried numbers. No line of the templates held these values, and §4.1 lets a model add no label of its own. |
 
 ### 10.4 Considered and not chosen
 
