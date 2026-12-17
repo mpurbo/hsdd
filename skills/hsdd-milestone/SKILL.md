@@ -17,13 +17,12 @@ description: >
 
 Write the milestone document of a campaign: its milestones, each with a
 demo and a gate, the launch window, and the phases that wait on an external
-answer. Run again to re-baseline the document when a milestone is late or
-the scope changes.
+answer. Run it again to re-baseline the document.
 
 **Core principle:** choose each milestone by what a stakeholder can see
 working at its end, never by a part of the code that is finished. Make each
 gate item something that is either done or not done. Take every number from
-the phase plans and the latest progress report, and record no decision that
+the phase plans and the newest progress report, and record no decision that
 is not also written in a spec, an ADR or a contract.
 
 ## When to Use
@@ -37,8 +36,8 @@ is not also written in a spec, an ADR or a contract.
   totals. A milestone is late when it missed its target date by more than
   the slip tolerance of the milestone document.
 
-> **Fewer than two progress reports since the milestone document was
-> written?** The slip trigger compares the gate status of two reports in a
+> **Fewer than two progress reports have evaluated the current milestone
+> document?** The slip trigger compares the gate status of two reports in a
 > row, so it cannot be checked before the second report. Say so in the
 > closing report (step 7), in those words. Never report that the trigger
 > did not fire: nobody has checked it.
@@ -58,35 +57,40 @@ progress reporting, or phase planning.
    If one has none, stop as the precondition says. (Run from an
    implementation repo, and under the standalone-spec-repo profile never
    from a standalone clone of the spec repo. This skill needs no other
-   repo's code: it reads the tree and the latest progress report, both
+   repo's code: it reads the tree and the newest progress report, both
    under `hsdd/`.)
 2. **Take the rate.** Compute the dates from the rate used for planning in
-   the latest progress report's Velocity table, which is calibrated from
-   the observed rate. That report is the `Basis`, and its rate fills the
-   `Rate` item. If no progress report exists yet, because planning finished
-   before implementation started, use the rate that the phase plans assume,
-   and write `Basis` and `Rate` in the template's forms for that case.
+   the newest progress report's Velocity table, one value per lane. That
+   report is the `Basis`, and the rate used for planning fills the `Rate`
+   item. A progress report written before v0.19 gives the rate used for
+   planning as the calibrated rate in its `## Velocity` section. It has no
+   `Dates need a new plan` item, so read the slip trigger by comparing its
+   `## Milestone gate status` section with the previous report's. If no
+   progress report exists yet, because planning finished before
+   implementation started, use the rate that the phase plans assume, and
+   write `Basis` and `Rate` in the template's forms for that case.
 3. **Adopt, don't duplicate; one unsealed document at a time.** Milestone
    documents are per campaign: the adoption bootstrap, one change request's
-   fan-out, or a release train. A document whose header holds a
-   `- **Sealed:**` item (it lives under `hsdd/management/archive/`) is a
-   closed campaign, never the current baseline. If an unsealed milestone
-   document exists, it is the current baseline: do not generate a new one,
-   because this run is a re-baseline (step 6). If none exists, generate,
-   and name the campaign in the `Campaign` item. Never start a second
-   unsealed chain. A document written before v0.19 may hold its header as
-   `**Field:** value` lines. That header is valid and is never rewritten.
+   fan-out, or a release train. A document whose header holds a `Sealed`
+   line (it lives under `hsdd/management/archive/`) is a closed campaign,
+   never the current baseline. If an unsealed milestone document exists,
+   it is the current baseline: do not generate a new one, because this run
+   is a re-baseline (step 6). If none exists, generate, and name the
+   campaign in the `Campaign` item. Never start a second unsealed chain. A
+   document written before v0.19 may hold its header as `**Field:** value`
+   lines. That header is valid and is never rewritten.
 4. **Derive the milestones from the dependency structure**: what can be
    shown working, and when, as the dependencies of the phases allow. Never
    derive them from the org chart or the list of nodes. Each milestone
    gets:
    - a **demo**: write what a stakeholder sees working, never that a part
      of the code is complete, such as "backend complete"; and
-   - a **gate**: one checkbox for each phase that the demo needs, so that
-     each item is either done or not done. A phase whose record carries
-     `- **Status:** dropped` (spec v0.12 §3) is outside the campaign's
-     scope: a gate that names it is met for that phase, the change log
-     records the absorb, and the dates hold.
+   - a **gate**: one checkbox for each phase that this milestone adds, so
+     that each item is either done or not done. A phase stands in one gate.
+     A phase whose record carries `- **Status:** dropped` (spec v0.12 §3)
+     is outside the campaign's scope: a gate that names it is met for that
+     phase, and a change-log line records that the phase was dropped and
+     that the dates hold.
 5. **Find the phases that wait on an external answer.** A phase waits on an
    external answer when its Dependencies line names an open question that
    carries `ext:` in the `Waits on` column of its owning spec's table
@@ -95,8 +99,7 @@ progress reporting, or phase planning.
    gets a row in the `## Waiting on an external answer` section. Its `What
    ships without it` cell is the fallback that the stakeholders accept in
    advance, so that a late answer does not move the launch. A phase that
-   waits on an external answer and stands in a gate is an error of
-   generation.
+   waits on an external answer and stands in a gate is a generation error.
 
    In a phase plan written before v0.19 another word stands before the id of
    the open question. A Dependencies entry that names an open-question id is a
@@ -106,11 +109,13 @@ progress reporting, or phase planning.
    stays in its gate**, however long the decision has been open. Such a
    decision, a product call or a legal sign-off for example, is an open
    question with no `ext:` mark, and its timing is the organisation's. Add
-   the decision line to the gate: the person who decides, from the
-   question's `Waits on` cell, and the date by which they must decide for
-   the milestone to keep its target. Moving the phase out of the gate would
-   take it off the schedule that the stakeholders agreed to, and nobody
-   would be asked to decide.
+   the decision line to the gate. `{decision}` is the id of the open
+   question and the decision in a few words, `{owner}` is the person who
+   decides, from the question's `Waits on` cell, and the date is the one by
+   which they must decide for the milestone to keep its target. The box is
+   ticked when the question is `RESOLVED` in its spec. Moving the phase out
+   of the gate would take it off the schedule that the stakeholders agreed
+   to, and nobody would be asked to decide.
 6. **Re-baseline (when triggered).** If the dates still hold, absorb the
    change: update the gates in the same file, with every count that depends
    on them, leave its header as it is, and add a change-log line that says
@@ -234,29 +239,39 @@ phase waits.
 
 ## Document Shape (`hsdd/management/YYYY-MM-DD-milestones.md`)
 
-The document has a template, `templates/milestones.md` in this skill's
+A document that you write has a template in this skill's `templates/`
 directory. Read the template before you write. Copy the fixed text word for
 word, fill each `{slot}`, write each `«write: ...»` part within its note,
 and copy no comment. `## Writing a Management File` above gives the rules.
 
-The template cannot show these rules:
+The template is `templates/milestones.md`. It cannot show these rules:
 
 - **Header.** `{project}` is the id of the root node. `{plan-file}` is the
   newest execution plan. Step 2 gives `Basis` and `Rate`, step 3
-  `Campaign`, and step 6 `Supersedes`.
-- **Launch window.** The base case is the launch date at the rate of step
-  2. The optimistic and the pessimistic case are the earliest and the
-  latest launch date that the same evidence supports, and each `Assumes`
-  cell says what its case assumes. With a rate that the phase plans assume,
-  the two cases lie further from the base case than with an observed rate.
+  `Campaign`, and step 6 `Supersedes`. Before the first progress report,
+  leave out `Companion docs` and start the change log with the line for
+  that case. The template's comments give both.
+- **Launch window.** Week 1, for every `{week}` of the document, is the
+  week that holds its `Date`. `Previous window` copies the base week and
+  date of the old document as they stand there. The slip tolerance is the
+  one of the document that this one supersedes. For a first document, ask
+  the user for it and wait for the answer. The base case is the launch
+  date at the rate of step 2. The optimistic and the pessimistic case are
+  the earliest and the latest launch date that the same evidence supports,
+  and each `Assumes` cell says what its case assumes. With the rate that
+  the phase plans assume, the two cases lie further from the base case
+  than with the rate used for planning.
+- **Milestones.** `{main-branch}` is the spec repo's main line: the branch
+  the conventions' `**Main line:**` names, `main` when the line is absent.
 
 ## Quality Gates
 
 - [ ] Precondition verified, or the run stopped and named the missing phase
       plans.
-- [ ] `Basis` and `Rate` name the source of the rate: the Basis report, or
-      the phase plans' assumed rate, with the optimistic and the
-      pessimistic case further from the base case.
+- [ ] `Basis` and `Rate` name the source of the rate: the rate used for
+      planning in the Basis report, or the rate that the phase plans
+      assume, with the optimistic and the pessimistic case further from the
+      base case.
 - [ ] Every milestone has a demo that a stakeholder sees working, and a
       gate whose items are each either done or not done.
 - [ ] Every phase that waits on an external answer is in the `Waiting on an
@@ -266,8 +281,8 @@ The template cannot show these rules:
       decides and by when.
 - [ ] The launch window has its optimistic, base and pessimistic case.
 - [ ] Re-baseline: the new document links the old one by exact filename in
-      `Supersedes` and holds `Previous window` and `Why it moved`. An
-      absorb's change-log line says why the dates hold.
+      `Supersedes` and holds `Previous window` and `Why it moved`. When the
+      dates hold, the change-log line says why.
 - [ ] No decision recorded here that is not also written, or still to be
       written, in a spec, an ADR or a contract.
 - [ ] No second unsealed chain: an existing unsealed document was adopted or

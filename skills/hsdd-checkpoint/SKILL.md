@@ -339,7 +339,8 @@ that holds `hsdd/`.
    `hsdd/management/archive/`, is a closed campaign: never ticked; no
    current document is normal at adoption and before `hsdd-milestone` has
    run, and is not a finding). Tick a document in the header form it has;
-   never move it to the list form.
+   never move it to the list form. Tick a decision line of a gate when its
+   open question is `RESOLVED` in its spec.
 
    Write the result in the progress report's `## Milestone gate status`,
    with the section's two fixed lines in the words of the template. Compare
@@ -347,10 +348,13 @@ that holds `hsdd/`.
    also lists the met items and may have a Movement column. A milestone is
    late when it missed its target date by more than the slip tolerance of
    the milestone document. The `Late for two reports in a row` line lists
-   the milestones that were late in this report and in the previous one;
-   with no previous report, that line takes the template's wording for that
-   case. Evaluate the re-baseline trigger: a milestone on that line, or
-   totals moved. When it fires, the `Dates need a new plan` line reads `yes`
+   the milestones that were late in this report and in the previous one.
+   Until two progress reports, this one included, have evaluated the
+   current milestone document, that line takes the template's wording
+   `cannot be checked before the second report`. A previous report whose
+   section says that there is no milestone document does not count.
+   Evaluate the re-baseline trigger: a milestone on that line, or totals
+   moved. When it fires, the `Dates need a new plan` line reads `yes`
    with its reason, the closing report says so first, and the run hands off
    to `hsdd-milestone`; do not re-baseline here. With no current document
    (after a seal, or before any milestone document exists), the section

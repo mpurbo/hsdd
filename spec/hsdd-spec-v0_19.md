@@ -611,14 +611,16 @@ What was kept, because the checkpoint page reads it:
 - **Date:** {date}
 - **Campaign:** «write: the name of the campaign, one line»
 - **Basis:** [{progress-file}]({progress-file})
-- **Rate:** {rate} PE per manday, observed in the Basis report
+- **Rate:** {rate} PE per manday, the rate used for planning in the Basis report
 - **Companion docs:** [{plan-file}]({plan-file}) · [atlas.md](atlas.md)
 - **Supersedes:** [{old-file}]({old-file})
 
 <!-- variants of the header lines
-Basis, when no progress report exists:   - **Basis:** none. No progress report exists yet.
-Rate, when no rate was observed:         - **Rate:** {rate} PE per manday, assumed from the phase plans
-Supersedes:                              written only when the dates moved and this document replaces an older one
+Basis, when no progress report exists:            - **Basis:** none. No progress report exists yet.
+Rate, when no rate was observed:                  - **Rate:** {rate} PE per manday, assumed from the phase plans
+Rate, with more than one lane:                    - **Rate:** {lane} {rate}, {lane} {rate} PE per manday, the rate used for planning in the Basis report
+Companion docs, when no checkpoint has run yet:   left out
+Supersedes:                                       written only when the dates moved and this document replaces an older one
 -->
 
 ## Launch window
@@ -662,7 +664,10 @@ A box is ticked when the verification document of its phase is merged to `{main-
 - [ ] `{phase-id}` {phase title}
 - [ ] {decision}: {owner} decides by {date}
 
-<!-- the decision line: only for a decision of our own organisation that a phase in this gate waits on -->
+<!-- the decision line: only for a decision of our own organisation that a
+phase in this gate waits on. {decision} is the id of its open question and
+the decision in a few words. The box is ticked when that question is
+RESOLVED in its spec. -->
 
 ## Waiting on an external answer
 
@@ -678,14 +683,16 @@ These phases are outside the launch gate. Each one starts when its answer arrive
 
 - {date}: created from [{progress-file}]({progress-file}).
 - {date}: finding, not fixed here: «write: one or two sentences». The next checkpoint takes it.
+
+<!-- the first line, when no progress report exists:   - {date}: created from the phase plans. -->
 ````
 
 What differs from v0.18 (v0.10.0 §12.5):
 
 - **Header.** `Audience` and `Execution detail` are gone. The execution
   plan is linked in `Companion docs`. A `Rate` line says which rate the
-  dates were computed from: the rate that the Basis report observed, or the
-  rate that the phase plans assume.
+  dates were computed from: the rate used for planning in the Basis report,
+  or the rate that the phase plans assume.
 - **Launch window.** It replaces `## How to read this`. It holds the launch
   gate with its count of phases, the slip tolerance, and the three launch
   cases as a table. A document that replaces an older one also states the
@@ -1613,6 +1620,17 @@ now, equal to the blocks of chapter 3.
   stale page, `- **Stale summaries:** {pages}`.
 - The variant of `Mode` for a scoped run ends with the sentence
   `Every other number is carried from the previous report.`
+- The `Rate` line of the milestone document ends with
+  `the rate used for planning in the Basis report`. It said
+  `observed in the Basis report`. The comment under the header has a
+  variant for more than one lane.
+- The comment under the header of the milestone document has a variant for
+  a run before the first checkpoint: `Companion docs` is left out.
+- A comment under the change log of the milestone document gives the first
+  line when no progress report exists,
+  `- {date}: created from the phase plans.`
+- The comment under the gate of the milestone document says what
+  `{decision}` holds and when its box is ticked.
 
 ### 10.3 The calls made in this document
 
@@ -1643,6 +1661,11 @@ them.
 | The slot `{project}` is the id of the root node (chapter 3). | Every existing management file, the v0.19 fixtures and the three tutorials use the root id, so the atlas and the documents a model fills agree. |
 | The atlas script exits 2 with its usage line on an unknown argument or an option with no value, as on a bad `--date` (§5.2). The `(as-built)` and `(promoted)` marks stand in the tree diagram and the node's section heading, not in the summary table (§5.5). A contract or ADR table leaves out the ids of retired nodes (§5.5). | A mistyped `--repo` that the script ignored would leave out that repository's started work and say nothing. The checkpoint page reads the summary table's `Node` cell as a node id, and a mark there would make it an unparsed entry. §5.5 puts retired nodes in no table. |
 | The header comments of the progress report and the execution plan give the form of a submodule pointer, of a stale page, and of a scoped run that carries numbers (§10.2). | The chain rules pin each repository's submodule pointer, step 3 of `hsdd-checkpoint` lists stale pages, and a scoped run says that it carried numbers. No line of the templates held these values, and §4.1 lets a model add no label of its own. |
+| The milestone document's dates and `Rate` line use the rate used for planning in the Basis report, with one value per lane (§3.3). | v0.10.0 §12.7 takes the rate from the report's calibration, and the Velocity table gives one rate per lane. The confirmed draft said "observed". |
+| Before the first progress report, the milestone document leaves out `Companion docs`, and its change log starts with `created from the phase plans` (§3.3). | No execution plan and no atlas exist yet, and no line of the template held these cases. |
+| Week 1 of the milestone document is the week that holds its `Date`. The slip tolerance is that of the document it supersedes; for a first document the user gives it. `hsdd-milestone` states both. | Neither v0.18 nor the templates said where these numbers come from. |
+| The decision line of a gate names the open question's id and the decision in a few words, and its box is ticked when that question is `RESOLVED` in its spec. The comment of §3.3 says so, and so do `hsdd-milestone` and step 6 of `hsdd-checkpoint`. | A gate item must be either done or not done, and the checkpoint that ticks needs the rule. |
+| The line `Late for two reports in a row` says that it cannot be checked until two progress reports have evaluated the current milestone document. A report whose section says that there is no milestone document does not count. Step 6 of `hsdd-checkpoint` says so. | The first report after a milestone document is written has a previous report, but that report evaluated no document. |
 
 ### 10.4 Considered and not chosen
 

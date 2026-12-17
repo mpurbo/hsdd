@@ -147,8 +147,11 @@ test("hsdd-milestone fills its template", () => {
 });
 
 test("hsdd-milestone carries the gate of 4.3 and the sentence of 7.5 once, the reader section stands before Document Shape, and the old word is gone", () => {
-  // The opening paragraph of 8.1, adapted to one template.
-  has(section(MS, MS_SHAPE), "Read the template before you write. Copy the fixed text word for word, fill each `{slot}`, write each `«write: ...»` part within its note, and copy no comment. `## Writing a Management File` above gives the rules.");
+  // The opening paragraph of 8.1, the same in both skills, then the name of the one template.
+  const opening = (text, heading) => section(text, heading).split("\n\n")[1] ?? "";
+  assert.notEqual(opening(CP, "## Document Shapes"), "");
+  assert.equal(opening(MS, MS_SHAPE), opening(CP, "## Document Shapes"));
+  assert.ok((section(MS, MS_SHAPE).split("\n\n")[2] ?? "").startsWith("The template is `templates/milestones.md`."), "the template's name follows the paragraph");
   has(section(MS, "## Quality Gates"), specBlock("### 4.3 The gate"));
   const sentence = norm(specBlock("### 7.5 The sentences about older plans, and the guard"));
   assert.notEqual(sentence, "");
@@ -158,8 +161,10 @@ test("hsdd-milestone carries the gate of 4.3 and the sentence of 7.5 once, the r
 });
 
 test("hsdd-milestone says late, not red, and words the slip trigger as the reader section does", () => {
-  has(MS, "A milestone is late when it missed its target date by more than the slip tolerance of the milestone document.");
-  has(MS, "cannot be checked before the second report");
+  // In When to Use: the reader section holds the same words, so the whole skill would always match.
+  const when = section(MS, "## When to Use");
+  has(when, "A milestone is late when it missed its target date by more than the slip tolerance of the milestone document.");
+  has(when, "cannot be checked before the second report");
   // The rate's source goes to the header item of 3.3.
   has(section(MS, "## Process"), "`Rate`");
   for (const gone of [/\bred\b/, /un-evaluable/, /watch(\s+)work/]) assert.ok(!gone.test(MS), String(gone));

@@ -3,14 +3,16 @@
 - **Date:** {date}
 - **Campaign:** «write: the name of the campaign, one line»
 - **Basis:** [{progress-file}]({progress-file})
-- **Rate:** {rate} PE per manday, observed in the Basis report
+- **Rate:** {rate} PE per manday, the rate used for planning in the Basis report
 - **Companion docs:** [{plan-file}]({plan-file}) · [atlas.md](atlas.md)
 - **Supersedes:** [{old-file}]({old-file})
 
 <!-- variants of the header lines
-Basis, when no progress report exists:   - **Basis:** none. No progress report exists yet.
-Rate, when no rate was observed:         - **Rate:** {rate} PE per manday, assumed from the phase plans
-Supersedes:                              written only when the dates moved and this document replaces an older one
+Basis, when no progress report exists:            - **Basis:** none. No progress report exists yet.
+Rate, when no rate was observed:                  - **Rate:** {rate} PE per manday, assumed from the phase plans
+Rate, with more than one lane:                    - **Rate:** {lane} {rate}, {lane} {rate} PE per manday, the rate used for planning in the Basis report
+Companion docs, when no checkpoint has run yet:   left out
+Supersedes:                                       written only when the dates moved and this document replaces an older one
 -->
 
 ## Launch window
@@ -54,7 +56,10 @@ A box is ticked when the verification document of its phase is merged to `{main-
 - [ ] `{phase-id}` {phase title}
 - [ ] {decision}: {owner} decides by {date}
 
-<!-- the decision line: only for a decision of our own organisation that a phase in this gate waits on -->
+<!-- the decision line: only for a decision of our own organisation that a
+phase in this gate waits on. {decision} is the id of its open question and
+the decision in a few words. The box is ticked when that question is
+RESOLVED in its spec. -->
 
 ## Waiting on an external answer
 
@@ -70,3 +75,5 @@ These phases are outside the launch gate. Each one starts when its answer arrive
 
 - {date}: created from [{progress-file}]({progress-file}).
 - {date}: finding, not fixed here: «write: one or two sentences». The next checkpoint takes it.
+
+<!-- the first line, when no progress report exists:   - {date}: created from the phase plans. -->
