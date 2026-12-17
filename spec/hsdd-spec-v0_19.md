@@ -872,12 +872,12 @@ Rules:
   change log of a milestone document.
 - **Fill a slot with its value and nothing else.** The braces, the
   guillemets, the notes and the comments of a template never appear in a
-  document. Write each header item on one line, however long it is. A row,
-  a list item or a section that holds a slot is written once for each
-  thing it stands for: each repository, each phase, each milestone. When a
-  section has nothing to hold, a comment or a note says what to write.
-  When neither covers the case, keep the heading and write the one word
-  `None.` under it.
+  document. Write each header item, and each item of a list under it, on
+  one line, however long it is. A row, a list item or a section that holds
+  a slot is written once for each thing it stands for: each repository,
+  each phase, each milestone. When a section has nothing to hold, a comment
+  or a note says what to write. When neither covers the case, keep the
+  heading and write the one word `None.` under it.
 - **Add nothing about the method.** Do not define a milestone, a gate, a
   phase or any other word of HSDD. Do not say which skill writes, ticks or
   seals what. Do not say how the document was made, or who or what made
@@ -1298,7 +1298,8 @@ each line of the phase's record that holds one of these:
 - `waits on` directly followed by an open-question id.
 
 Every open-question id on such a line is taken. Markup around the id (a
-code span, bold, a bracket) does not change the reading. A sentence that
+code span, bold or italic with `*`, a bracket) does not change the reading.
+An id between underscores, such as `__OQ1__`, is not read. A sentence that
 holds "waits on" with no open-question id directly after it marks nothing:
 "the page waits on the API (see OQ2)" does not make the phase a waiting
 phase.
@@ -1442,9 +1443,10 @@ pins in a skill stays word for word.
     Legend row lists the IDs one by one.
   - Timeline: its week numbers are those of the milestone document; with no
     milestone document, week 1 is the week that holds the plan's `Date`.
-    They are the numbers of the milestone document that was current when
-    the plan was written, so after a re-baseline they can differ from the
-    new document until the next checkpoint.
+    The skill adds no sentence for the case after a re-baseline: a plan is
+    not rewritten after it is published, so its week numbers stay those of
+    the milestone document that was current when it was written, until the
+    next checkpoint.
 - **Quality Gates.** The gate of §4.3 is added. The two gates for the
   atlas become one: "The atlas is the script's output, unedited." The gate
   on baselines and companion links names the header list.

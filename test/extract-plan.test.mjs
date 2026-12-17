@@ -295,6 +295,7 @@ const WAIT_FORMS = [
   ["a comma list of code spans", "waits on `OQ-B7`, `OQ-B9`", ["OQ-B7", "OQ-B9"]],
   ["words between the marker and the id", "waits on the API (see OQ1)", []],
   ["another form of the verb", "waiting on OQ1", []],
+  ["underscores, which the reader of ids does not take", "waits on __OQ1__", []],
 ];
 for (const [name, form, expected] of WAIT_FORMS) {
   test(`the v0.19 marker with ${name}: ${form}`, () => {

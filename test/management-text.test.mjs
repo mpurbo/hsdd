@@ -327,7 +327,7 @@ test("the templates give the forms that the final review asked for", () => {
 test("the reader section covers carried text and long header items", () => {
   const block = specBlock("### 4.1 Writing a Management File");
   has(block, "copy none of their sentences into a document, in their words or in your own. This holds for text that you carry from an older document too. Write a carried decision, track, waiver or guardrail again without such sentences, and keep its ID.");
-  has(block, "**Fill a slot with its value and nothing else.** The braces, the guillemets, the notes and the comments of a template never appear in a document. Write each header item on one line, however long it is.");
+  has(block, "**Fill a slot with its value and nothing else.** The braces, the guillemets, the notes and the comments of a template never appear in a document. Write each header item, and each item of a list under it, on one line, however long it is.");
 });
 
 test("hsdd-checkpoint states the rules that the final review asked for", () => {

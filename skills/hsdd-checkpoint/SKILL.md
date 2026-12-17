@@ -513,12 +513,12 @@ Rules:
   change log of a milestone document.
 - **Fill a slot with its value and nothing else.** The braces, the
   guillemets, the notes and the comments of a template never appear in a
-  document. Write each header item on one line, however long it is. A row,
-  a list item or a section that holds a slot is written once for each
-  thing it stands for: each repository, each phase, each milestone. When a
-  section has nothing to hold, a comment or a note says what to write.
-  When neither covers the case, keep the heading and write the one word
-  `None.` under it.
+  document. Write each header item, and each item of a list under it, on
+  one line, however long it is. A row, a list item or a section that holds
+  a slot is written once for each thing it stands for: each repository,
+  each phase, each milestone. When a section has nothing to hold, a comment
+  or a note says what to write. When neither covers the case, keep the
+  heading and write the one word `None.` under it.
 - **Add nothing about the method.** Do not define a milestone, a gate, a
   phase or any other word of HSDD. Do not say which skill writes, ticks or
   seals what. Do not say how the document was made, or who or what made
