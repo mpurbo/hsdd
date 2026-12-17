@@ -35,6 +35,10 @@ the main risk»
 | **Expected finish** | {date, or the reason there is no date} |
 | **Grandfathered contracts** | {count} (previous: {count}) · set source: {source} |
 
+<!-- variants
+Observed rate, for a lane with no measured rate:   {lane}: not measured
+-->
+
 ## Milestone gate status
 
 | Milestone | Gate | Not met yet |
@@ -47,6 +51,8 @@ the main risk»
 
 <!-- variants
 No milestone document:           the section holds one line: No milestone document yet.
+A phase that is in progress:     ☐ `{phase-id}`, in progress
+A phase that can start now:      ☐ `{phase-id}`, not started
 An item that is not a phase:     ☐ {item}, waits on {who or what}
 Fewer than two reports:          - **Late for two reports in a row:** cannot be checked before the second report.
 The dates need a new plan:       - **Dates need a new plan:** yes. Run `hsdd-milestone`. Reason: {reason}
@@ -72,17 +78,25 @@ A phase is done when its verification document is merged to `{main-branch}` and 
 - **Left out of the rate:** {count} retro phases.
 - «write: one item per reason that the rate may be wrong, one sentence each. No item when there is none.»
 
+<!-- variants
+A lane with no measured rate:    | {lane} | {count} | {pe} | not measured | not measured | not measured |
+-->
+
 ## Blockers
 
-1. **«write: the blocker, one sentence».** Blocks {phase-ids or step-ids}. Fix: step {step-id}.
+1. **«write: the blocker, one sentence».** Blocks {phase-ids, step-ids or milestones}. Fix: step {step-id}.
 
-<!-- most urgent first; when there is no blocker, the section holds one word: None. -->
+<!-- most urgent first; when there is no blocker, the section holds one word: None.
+For more than one step, the item ends with Fix: steps {step-ids}.
+A problem that blocks no phase, no step and no milestone is a finding, not a blocker. -->
 
 ## Findings register
 
 | ID | Severity | Area | Finding |
 |---|---|---|---|
-| F-{n} | High | {area} | **«write: what is wrong, one short sentence».** «write: where it is and what it affects, one sentence» |
+| F-{n} | {severity} | {area} | **«write: what is wrong, one short sentence».** «write: where it is and what it affects, one sentence» |
+
+<!-- {severity}: High, Medium or Low -->
 
 ## Verdict
 

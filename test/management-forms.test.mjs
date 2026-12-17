@@ -8,11 +8,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TREE } from "./helpers/plan-fixture.mjs";
-import { V19, V19_FILES, extractV19 } from "./helpers/checkpoint-fixture.mjs";
+import { V19, V19_FILES, extractV19, completedCheckpoint } from "./helpers/checkpoint-fixture.mjs";
 import { toLines, sections, sectionName, tables, plain } from "../skills/hsdd-summary/scripts/md.mjs";
 import { extractCheckpoint, parsePlan } from "../skills/hsdd-summary/scripts/extract-checkpoint.mjs";
 import { crossCheckCheckpoint } from "../skills/hsdd-summary/scripts/checks-checkpoint.mjs";
 import { planGraph } from "../skills/hsdd-summary/scripts/graph.mjs";
+import { validate } from "../skills/hsdd-summary/scripts/schema.mjs";
+
+const SCHEMA = JSON.parse(readFileSync(new URL("../skills/hsdd-summary/scripts/checkpoint-model.schema.json", import.meta.url), "utf8"));
 
 const old = extractCheckpoint(TREE, { specSha: "abc1234" });
 const neu = extractV19();
@@ -163,4 +166,55 @@ test("the v0.19 words the template gives are read as written", () => {
   assert.equal(neu.progress.read, "The token service is half done, and the console waits on one open question.");
   const m2 = neu.progress.milestones.find((m) => !m.reached);
   assert.deepEqual(m2.items.filter((i) => !i.met).map((i) => i.text), ["`api.3`, waits on OQ1", "`console.2`, waits on `api.3`", "OQ1, waits on the infra team"]);
+});
+
+// The forms that the comments of the progress template give, taken from the template and filled with the
+// fixture's values in place of the fixture's own lines: an unmet gate item whose phase is in progress or can
+// start now, a blocker of a milestone with the item's end for several steps, and a lane with no measured rate.
+// The extractor reads each one as the checkpoint page needs it, and the model that the agent completes is valid.
+test("the variant forms of the progress template are read", () => {
+  const tpl = template("progress.md");
+  // The form after a variant's label in a comment of the template, or "" when the template has no such line.
+  const form = (label) => tpl.find((l) => l.startsWith(label))?.slice(label.length).trim() ?? "";
+  const blocker = tpl.find((l) => l.startsWith("1. **«write:")) ?? "";
+  const severalSteps = /Fix: steps \{step-ids\}\./.exec(tpl.join("\n"))?.[0] ?? "";
+  const item = (lead, blocks, fix) => blocker.replace(/«write:[^»]*»/, lead).replace("{phase-ids, step-ids or milestones}", blocks).replace("Fix: step {step-id}.", fix);
+  const text = [
+    ["| ☐ `api.3`, waits on OQ1 · ☐ `console.2`, waits on `api.3` · ", `| ${form("A phase that is in progress:").replace("{phase-id}", "api.3")} · ${form("A phase that can start now:").replace("{phase-id}", "console.2")} · `],
+    ["API lane: 0.4 PE per manday", form("Observed rate, for a lane with no measured rate:").replace("{lane}", "API lane")],
+    ["| API lane | 2 | 2 | 5 | 0.4 | 0.4 |", form("A lane with no measured rate:").replace("{lane}", "API lane").replace("{count}", "2").replace("{pe}", "2")],
+    ["1. **OQ1 is still open (F-3).** Blocks `api.3`. Fix: step G-2.", item("OQ1 is still open (F-3)", "M2", severalSteps.replace("{step-ids}", "G-2 and C-5"))],
+    ["2. **The session contract is provisional (F-4).** Blocks `api.3`. Fix: step C-5.", item("The session contract is provisional (F-4)", "`api.3`, B-1 and M2", "Fix: step C-5.").replace(/^1\./, "2.")],
+  ].reduce((t, [from, to]) => {
+    assert.ok(t.includes(from), from);
+    return t.replace(from, to);
+  }, readFileSync(join(V19, V19_FILES[0]), "utf8"));
+  const m = extractV19({ [V19_FILES[0]]: text });
+
+  const m2 = m.progress.milestones.find((x) => x.id === "M2");
+  assert.deepEqual(m2.fraction, [1, 4]);
+  assert.deepEqual(m2.items, [
+    { met: false, text: "`api.3`, in progress" },
+    { met: false, text: "`console.2`, not started" },
+    { met: false, text: "OQ1, waits on the infra team" },
+  ]);
+  // The phase of an item is its first code span.
+  assert.deepEqual(m2.items.map((i) => /^`([^`]+)`/.exec(i.text)?.[1] ?? null), ["api.3", "console.2", null]);
+
+  assert.equal(m.progress.bottomLine.find((r) => r.label === "Observed rate").value, "API lane: not measured · Web lane: 0.4 PE per manday");
+  assert.deepEqual(m.progress.velocity.find((b) => b.type === "table").rows[0], ["API lane", "2", "2", "not measured", "not measured", "not measured"]);
+
+  assert.deepEqual(m.progress.blockers.map((b) => b.text), [
+    "**OQ1 is still open (F-3).** Blocks M2. Fix: steps G-2 and C-5.",
+    "**The session contract is provisional (F-4).** Blocks `api.3`, B-1 and M2. Fix: step C-5.",
+  ]);
+  assert.deepEqual(m.progress.blockers.map((b) => pick(b, ["rank", "lead", "findings", "steps"])), [
+    { rank: 1, lead: "OQ1 is still open (F-3)", findings: ["F-3"], steps: ["G-2", "C-5"] },
+    { rank: 2, lead: "The session contract is provisional (F-4)", findings: ["F-4"], steps: ["B-1", "C-5"] },
+  ]);
+
+  assert.deepEqual(m.unparsed.map((u) => u.path), neu.unparsed.map((u) => u.path));
+  const done = completedCheckpoint(m);
+  assert.deepEqual(validate(SCHEMA, done), []);
+  assert.deepEqual(crossCheckCheckpoint(done).errors, []);
 });

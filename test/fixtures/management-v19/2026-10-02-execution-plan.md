@@ -13,11 +13,11 @@
 | C-n | Step | One piece of work in this plan. | [Step tables](#step-tables) below, group "C · repairs" |
 | G-n | Step | One piece of work in this plan. | [Step tables](#step-tables) below, group "G · governance" |
 | B-n | Step | One piece of work in this plan. | [Step tables](#step-tables) below, group "B / F · build lanes" |
-| F-n | Step | One piece of work in this plan. | [Step tables](#step-tables) below, group "B / F · build lanes" |
+| F-1 | Step | One piece of work in this plan. | [Step tables](#step-tables) below, group "B / F · build lanes" |
 | D-n | Decision | A question that a sync must answer. | The Agenda of its sync section below |
 | E-n | External track | An answer that the project waits for from outside the team. | [External tracks](#external-tracks) below |
 | F-n | Finding | A problem that the checkpoint found. | Findings register in [2026-10-02-progress.md](2026-10-02-progress.md) |
-| OQn, OQ-Xn | Open question | A question that nobody has answered yet. | Open questions in the spec of its node, `hsdd/spec/{node-id}.md` |
+| OQn, OQ-Xn | Open question | A question that nobody has answered yet. | Open questions in the spec of its node, under `hsdd/spec/` |
 | ADR-nnn | Architecture decision record | A decision that applies to several nodes. | `hsdd/adr/` |
 
 How a step is run:

@@ -293,6 +293,10 @@ the main risk»
 | **Expected finish** | {date, or the reason there is no date} |
 | **Grandfathered contracts** | {count} (previous: {count}) · set source: {source} |
 
+<!-- variants
+Observed rate, for a lane with no measured rate:   {lane}: not measured
+-->
+
 ## Milestone gate status
 
 | Milestone | Gate | Not met yet |
@@ -305,6 +309,8 @@ the main risk»
 
 <!-- variants
 No milestone document:           the section holds one line: No milestone document yet.
+A phase that is in progress:     ☐ `{phase-id}`, in progress
+A phase that can start now:      ☐ `{phase-id}`, not started
 An item that is not a phase:     ☐ {item}, waits on {who or what}
 Fewer than two reports:          - **Late for two reports in a row:** cannot be checked before the second report.
 The dates need a new plan:       - **Dates need a new plan:** yes. Run `hsdd-milestone`. Reason: {reason}
@@ -330,17 +336,25 @@ A phase is done when its verification document is merged to `{main-branch}` and 
 - **Left out of the rate:** {count} retro phases.
 - «write: one item per reason that the rate may be wrong, one sentence each. No item when there is none.»
 
+<!-- variants
+A lane with no measured rate:    | {lane} | {count} | {pe} | not measured | not measured | not measured |
+-->
+
 ## Blockers
 
-1. **«write: the blocker, one sentence».** Blocks {phase-ids or step-ids}. Fix: step {step-id}.
+1. **«write: the blocker, one sentence».** Blocks {phase-ids, step-ids or milestones}. Fix: step {step-id}.
 
-<!-- most urgent first; when there is no blocker, the section holds one word: None. -->
+<!-- most urgent first; when there is no blocker, the section holds one word: None.
+For more than one step, the item ends with Fix: steps {step-ids}.
+A problem that blocks no phase, no step and no milestone is a finding, not a blocker. -->
 
 ## Findings register
 
 | ID | Severity | Area | Finding |
 |---|---|---|---|
-| F-{n} | High | {area} | **«write: what is wrong, one short sentence».** «write: where it is and what it affects, one sentence» |
+| F-{n} | {severity} | {area} | **«write: what is wrong, one short sentence».** «write: where it is and what it affects, one sentence» |
+
+<!-- {severity}: High, Medium or Low -->
 
 ## Verdict
 
@@ -428,15 +442,17 @@ Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{s
 | E-n | External track | An answer that the project waits for from outside the team. | [External tracks](#external-tracks) below |
 | F-n | Finding | A problem that the checkpoint found. | Findings register in [{progress-file}]({progress-file}) |
 | Mn | Milestone | A demo for stakeholders, with the phases it needs. | [{milestones-file}]({milestones-file}) |
-| OQn, OQ-Xn | Open question | A question that nobody has answered yet. | Open questions in the spec of its node, `hsdd/spec/{node-id}.md` |
+| OQn, OQ-Xn | Open question | A question that nobody has answered yet. | Open questions in the spec of its node, under `hsdd/spec/` |
 | ADR-nnn | Architecture decision record | A decision that applies to several nodes. | `hsdd/adr/` |
 | PE | Phase Equivalent | The size of one phase: about half a working day, with one review. | none, it is a unit |
 
 <!-- the Code table
 A row is written only for a code that this plan uses.
 Step: one row per prefix letter that the step tables use (S-n, C-n, H-n ...), with the name of its group.
+A step carried from an older plan keeps its ID even when its prefix is D, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.
+Decision: the row shows the form that the plan's decisions have, D-n unless the previous plan uses another letter.
 The letter n is written as it is: a code cell shows the form of the code, not one code.
-Every other cell is fixed text.
+Outside the code cells, the file names in the Finding row and the Milestone row and the group name in a Step row are slots, and every other cell is fixed text.
 -->
 
 How a step is run:
@@ -684,7 +700,8 @@ These phases are outside the launch gate. Each one starts when its answer arrive
 - {date}: created from [{progress-file}]({progress-file}).
 - {date}: finding, not fixed here: «write: one or two sentences». The next checkpoint takes it.
 
-<!-- the first line, when no progress report exists:   - {date}: created from the phase plans. -->
+<!-- the first line, when no progress report exists:   - {date}: created from the phase plans.
+the finding line is written only when the run found a problem that it does not fix. -->
 ````
 
 What differs from v0.18 (v0.10.0 §12.5):
@@ -1379,6 +1396,15 @@ pins in a skill stays word for word.
   - Atlas: the script writes it. The subsection keeps the status rules of
     §5.4 in short form and says that the script applies them. The stamp
     text of v0.18 is gone.
+- **`## Document Shapes`, after the trials.** Three rules of the execution
+  plan gain a sentence:
+  - Decisions: a decision carried from the previous plan keeps its ID, and
+    a new one takes the next free number in that plan's form, `D-n` in a
+    first plan.
+  - Step tables: the prefix of a new step is never `D`, `E`, `F` or `M`; a
+    carried step keeps its ID, and its Legend row lists the IDs one by one.
+  - Timeline: its week numbers are those of the milestone document; with no
+    milestone document, week 1 is the week that holds the plan's `Date`.
 - **Quality Gates.** The gate of §4.3 is added. The two gates for the
   atlas become one: "The atlas is the script's output, unedited." The gate
   on baselines and companion links names the header list.
@@ -1633,6 +1659,36 @@ now, equal to the blocks of chapter 3.
   `- {date}: created from the phase plans.`
 - The comment under the gate of the milestone document says what
   `{decision}` holds and when its box is ticked.
+- The `Defined in` cell of the open-question row of the Legend is fixed
+  text, ``Open questions in the spec of its node, under `hsdd/spec/` ``. It
+  held the slot `{node-id}`, and a trial run copied the braces into its plan.
+- The comment under the Legend table names the slots outside the code
+  cells: the file names in the Finding row and the Milestone row, and the
+  group name in a Step row. It said that every other cell is fixed text.
+- The comment under the Legend table says that the Decision row shows the
+  form of the plan's decisions, `D-n` unless the previous plan uses another
+  letter.
+- The comment under the Legend table says that a step carried from an older
+  plan keeps its ID when its prefix is `D`, `E`, `F` or `M`, and that the
+  row of that prefix lists the IDs one by one.
+- The comment under the gate status table of the progress report has a
+  variant for a phase that is in progress, `` ☐ `{phase-id}`, in progress ``,
+  and one for a phase that can start now, `` ☐ `{phase-id}`, not started ``.
+- The blocker item of the progress report reads
+  `Blocks {phase-ids, step-ids or milestones}`. It read
+  `Blocks {phase-ids or step-ids}`. The comment under it gives the end of an
+  item with more than one step, `Fix: steps {step-ids}.`, and says that a
+  problem that blocks no phase, no step and no milestone is a finding.
+- The Severity cell of the Findings register is the slot `{severity}`, and a
+  comment under the table gives its values: `High`, `Medium` or `Low`. The
+  cell held `High`, which the notation makes fixed text.
+- The progress report has a variant for a lane with no measured rate:
+  `not measured` in the Mandays, Observed rate and Rate used for planning
+  cells of the Velocity table, and `{lane}: not measured` in the Observed
+  rate row of the Bottom line.
+- The comment under the change log of the milestone document says that the
+  finding line is written only when the run found a problem that it does
+  not fix.
 
 ### 10.3 The calls made in this document
 

@@ -38,16 +38,18 @@ const has = (text, s) => assert.ok(norm(text).includes(norm(s)), s);
 const OLD_WORD = ["conting", "en"].join("");
 const OLD = new RegExp(OLD_WORD, "i");
 
+// The section of the specification, its template file, and the draft that §10.2 says holds the text as it is now.
 const TEMPLATES = [
-  ["### 3.1 Progress report", "skills/hsdd-checkpoint/templates/progress.md"],
-  ["### 3.2 Execution plan", "skills/hsdd-checkpoint/templates/execution-plan.md"],
-  ["### 3.3 Milestone document", "skills/hsdd-milestone/templates/milestones.md"],
+  ["### 3.1 Progress report", "skills/hsdd-checkpoint/templates/progress.md", "review/2026-12-17-management-templates/progress.md"],
+  ["### 3.2 Execution plan", "skills/hsdd-checkpoint/templates/execution-plan.md", "review/2026-12-17-management-templates/execution-plan.md"],
+  ["### 3.3 Milestone document", "skills/hsdd-milestone/templates/milestones.md", "review/2026-12-17-management-templates/milestones.md"],
 ];
 
-test("each template file is the specification's block, byte for byte", () => {
-  for (const [line, file] of TEMPLATES) {
+test("each template file and its draft are the specification's block, byte for byte", () => {
+  for (const [line, file, draft] of TEMPLATES) {
     assert.notEqual(specBlock(line), "", line);
     assert.equal(read(file), specBlock(line) + "\n", file);
+    assert.equal(read(draft), specBlock(line) + "\n", draft);
   }
 });
 
@@ -244,4 +246,62 @@ test("the other skills write the forms of 7.2", () => {
   ]) {
     for (const s of forms) has(read(`skills/${skill}/SKILL.md`), s);
   }
+});
+
+// The fix round after the trials of the v0.19 skills: the forms and rules that the trial runs lacked. A line of a
+// template is pinned whole, and as the text of a comment or as the text outside every comment, as it is meant.
+const PROGRESS_T = read("skills/hsdd-checkpoint/templates/progress.md");
+const PLAN_T = read("skills/hsdd-checkpoint/templates/execution-plan.md");
+const MILESTONES_T = read("skills/hsdd-milestone/templates/milestones.md");
+const COMMENT = /<!--[\s\S]*?-->/g;
+// The lines of the comments of a text, and the lines of the text outside them.
+const inComments = (text) => (text.match(COMMENT) ?? []).join("\n").split("\n");
+const outsideComments = (text) => text.replace(COMMENT, "").split("\n");
+const holdsLine = (lines, line) => assert.ok(lines.includes(line), line);
+
+const CODE_STEP = "Step: one row per prefix letter that the step tables use (S-n, C-n, H-n ...), with the name of its group.";
+const CODE_CARRIED = "A step carried from an older plan keeps its ID even when its prefix is D, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.";
+
+test("the Legend of the execution plan has no slot in the open-question row, and its comment says which cells are slots", () => {
+  const legend = section(PLAN_T, "## Legend");
+  holdsLine(outsideComments(legend), "| OQn, OQ-Xn | Open question | A question that nobody has answered yet. | Open questions in the spec of its node, under `hsdd/spec/` |");
+  const comment = inComments(legend);
+  for (const l of [
+    CODE_STEP,
+    CODE_CARRIED,
+    "Decision: the row shows the form that the plan's decisions have, D-n unless the previous plan uses another letter.",
+    "Outside the code cells, the file names in the Finding row and the Milestone row and the group name in a Step row are slots, and every other cell is fixed text.",
+  ]) holdsLine(comment, l);
+  assert.equal(comment[comment.indexOf(CODE_STEP) + 1], CODE_CARRIED, "the line on a carried step stands under the Step line");
+  assert.ok(!comment.includes("Every other cell is fixed text."), "the line that called every other cell fixed text");
+});
+
+test("the progress template gives the forms that the trials lacked", () => {
+  holdsLine(inComments(section(PROGRESS_T, "## Bottom line")), "Observed rate, for a lane with no measured rate:   {lane}: not measured");
+  const gates = inComments(section(PROGRESS_T, "## Milestone gate status"));
+  holdsLine(gates, "A phase that is in progress:     ☐ `{phase-id}`, in progress");
+  holdsLine(gates, "A phase that can start now:      ☐ `{phase-id}`, not started");
+  holdsLine(inComments(section(PROGRESS_T, "## Velocity")), "A lane with no measured rate:    | {lane} | {count} | {pe} | not measured | not measured | not measured |");
+  const blockers = section(PROGRESS_T, "## Blockers");
+  holdsLine(outsideComments(blockers), "1. **«write: the blocker, one sentence».** Blocks {phase-ids, step-ids or milestones}. Fix: step {step-id}.");
+  holdsLine(inComments(blockers), "For more than one step, the item ends with Fix: steps {step-ids}.");
+  holdsLine(inComments(blockers), "A problem that blocks no phase, no step and no milestone is a finding, not a blocker. -->");
+  const findings = section(PROGRESS_T, "## Findings register");
+  holdsLine(outsideComments(findings), "| F-{n} | {severity} | {area} | **«write: what is wrong, one short sentence».** «write: where it is and what it affects, one sentence» |");
+  // The values of the slot are the severities that hsdd-checkpoint names for a finding, in its order.
+  holdsLine(inComments(findings), "<!-- {severity}: High, Medium or Low -->");
+  has(section(CP, "## Document Shapes"), "Every defect the pass found is a row, with severity High, Medium or Low.");
+});
+
+test("the milestone template says when the finding line of its change log is written", () => {
+  holdsLine(inComments(section(MILESTONES_T, "## Change log")), "the finding line is written only when the run found a problem that it does not fix. -->");
+});
+
+test("hsdd-checkpoint states the rules of the execution plan that the trials lacked", () => {
+  const shapes = section(CP, "## Document Shapes");
+  for (const s of [
+    "plan. A decision carried from the previous plan keeps its ID, and a new decision takes the next free number in the form the previous plan uses, `D-n` in a first plan.",
+    "never reused. The prefix of a new step is never `D`, `E`, `F` or `M`, which the Legend gives to decisions, external tracks, findings and milestones. A step carried from an older plan keeps its ID even when its prefix is one of those; its Legend row then lists the IDs one by one (`F-1`), not as `F-n`.",
+    "**Timeline.** Its dates agree with the milestone document, and its week numbers are the ones of that document; with no milestone document, week 1 is the week that holds the plan's Date.",
+  ]) has(shapes, s);
 });

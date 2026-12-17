@@ -76,4 +76,5 @@ These phases are outside the launch gate. Each one starts when its answer arrive
 - {date}: created from [{progress-file}]({progress-file}).
 - {date}: finding, not fixed here: «write: one or two sentences». The next checkpoint takes it.
 
-<!-- the first line, when no progress report exists:   - {date}: created from the phase plans. -->
+<!-- the first line, when no progress report exists:   - {date}: created from the phase plans.
+the finding line is written only when the run found a problem that it does not fix. -->

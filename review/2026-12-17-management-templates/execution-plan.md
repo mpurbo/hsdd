@@ -21,15 +21,17 @@ Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{s
 | E-n | External track | An answer that the project waits for from outside the team. | [External tracks](#external-tracks) below |
 | F-n | Finding | A problem that the checkpoint found. | Findings register in [{progress-file}]({progress-file}) |
 | Mn | Milestone | A demo for stakeholders, with the phases it needs. | [{milestones-file}]({milestones-file}) |
-| OQn, OQ-Xn | Open question | A question that nobody has answered yet. | Open questions in the spec of its node, `hsdd/spec/{node-id}.md` |
+| OQn, OQ-Xn | Open question | A question that nobody has answered yet. | Open questions in the spec of its node, under `hsdd/spec/` |
 | ADR-nnn | Architecture decision record | A decision that applies to several nodes. | `hsdd/adr/` |
 | PE | Phase Equivalent | The size of one phase: about half a working day, with one review. | none, it is a unit |
 
 <!-- the Code table
 A row is written only for a code that this plan uses.
 Step: one row per prefix letter that the step tables use (S-n, C-n, H-n ...), with the name of its group.
+A step carried from an older plan keeps its ID even when its prefix is D, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.
+Decision: the row shows the form that the plan's decisions have, D-n unless the previous plan uses another letter.
 The letter n is written as it is: a code cell shows the form of the code, not one code.
-Every other cell is fixed text.
+Outside the code cells, the file names in the Finding row and the Milestone row and the group name in a Step row are slots, and every other cell is fixed text.
 -->
 
 How a step is run:

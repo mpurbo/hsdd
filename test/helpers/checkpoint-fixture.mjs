@@ -1,4 +1,4 @@
-import { mkdtempSync, cpSync, rmSync } from "node:fs";
+import { mkdtempSync, cpSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,12 +13,16 @@ export const V19 = fileURLToPath(new URL("../fixtures/management-v19/", import.m
 export const V19_FILES = ["2026-10-02-progress.md", "2026-10-02-execution-plan.md"];
 
 // The checkpoint model of the fixture tree with those two files in place of
-// its v0.18 ones, extracted from a throwaway copy.
-export function extractV19() {
+// its v0.18 ones, extracted from a throwaway copy. `texts` gives the text of
+// a file by its name, in place of the fixture's.
+export function extractV19(texts = {}) {
   const dir = mkdtempSync(join(tmpdir(), "hsdd-forms-"));
   try {
     cpSync(TREE, dir, { recursive: true });
-    for (const f of V19_FILES) cpSync(join(V19, f), join(dir, "hsdd/management", f));
+    for (const f of V19_FILES) {
+      if (Object.hasOwn(texts, f)) writeFileSync(join(dir, "hsdd/management", f), texts[f]);
+      else cpSync(join(V19, f), join(dir, "hsdd/management", f));
+    }
     return extractCheckpoint(dir, { specSha: "abc1234" });
   } finally {
     rmSync(dir, { recursive: true, force: true });

@@ -623,11 +623,17 @@ The template is `templates/execution-plan.md`.
 - **Decisions.** A decision is defined once, in the Agenda of its sync,
   with the artifact that its answer lands in. Steps, tracks and other syncs
   cite it by its ID. The answer is written in that artifact, never in the
-  plan.
+  plan. A decision carried from the previous plan keeps its ID, and a new
+  decision takes the next free number in the form the previous plan uses,
+  `D-n` in a first plan.
 - **Step tables.** A step keeps its ID from plan to plan, and an ID is
-  never reused. An Action cell holds one sentence. Content that needs a
-  second sentence, a list or more than two citations goes into the step's
-  detail block.
+  never reused. The prefix of a new step is never `D`, `E`, `F` or `M`,
+  which the Legend gives to decisions, external tracks, findings and
+  milestones. A step carried from an older plan keeps its ID even when its
+  prefix is one of those; its Legend row then lists the IDs one by one
+  (`F-1`), not as `F-n`. An Action cell holds one sentence. Content that
+  needs a second sentence, a list or more than two citations goes into the
+  step's detail block.
 - **Step details.** Every step in every step table has exactly one detail
   block: a prompt and a Validate line for a 🤖 or 🤝 step, a Why, Do and
   Done when briefing for a 👤 step.
@@ -637,7 +643,9 @@ The template is `templates/execution-plan.md`.
   and the Unblocks lines; at most 20 nodes. When the graph and the tables
   disagree, the tables are right. A scoped run draws it too. If
   `mermaid-pastel-style` is installed, follow it.
-- **Timeline.** Its dates agree with the milestone document.
+- **Timeline.** Its dates agree with the milestone document, and its week
+  numbers are the ones of that document; with no milestone document, week 1
+  is the week that holds the plan's Date.
 - **Guardrails.** An accepted rule of the previous plan keeps its number
   and is never deleted. A proposal that the sync
   accepted is copied without its `Proposed:` prefix, under the next free
