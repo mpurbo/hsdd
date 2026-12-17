@@ -177,27 +177,39 @@ test("hsdd-milestone says late, not red, and words the slip trigger as the reade
 const listFiles = (dir) => readdirSync(join(ROOT, dir), { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile()).map((e) => relative(ROOT, join(e.parentPath, e.name)));
 
+// §7.5 for a script: the whole source, with the names that §7.4 keeps and the parser's pattern for the old
+// marker (§7.3) taken out, holds no form of the word, in a string or in a comment.
+const KEPT = [`${OLD_WORD}tOn`, `"${OLD_WORD}t"`, `status-${OLD_WORD}t`, `/${OLD_WORD}t|waits on\\s+OQ/i`];
+const holdsWord = (source) => OLD.test(KEPT.reduce((t, k) => t.split(k).join(""), source));
+
+// Small sources, built from parts like the word itself.
+const W = `${OLD_WORD}t`;
+const CAP = `C${OLD_WORD.slice(1)}t`;
+
+for (const [name, source] of [
+  ["a single-quoted printed string", `row('${CAP} on', ids);`],
+  ["a string inside a nested template literal", "const cell = `<td>${chip(`" + CAP + " on ${id}`)}</td>`;"],
+  ["a string that also holds the CSS role", "const badge = `<span class=\"status-" + W + "\">" + CAP + " on ${id}</span>`;"],
+  ["a comment", `// a ${W} phase is drawn in amber\nconst amber = true;`],
+]) test(`the script check finds the word in ${name}`, () => assert.equal(holdsWord(source), true, source));
+
+test("the script check passes a source that holds only the kept names", () => {
+  const kept = [
+    `const ${W}On = phase.${W}On;`,
+    `add(node, "${W}", message);`,
+    `const role = "status-${W}";`,
+    `const waits = lines.filter((l) => /${W}|waits on\\s+OQ/i.test(l));`,
+  ].join("\n");
+  assert.equal(holdsWord(kept), false, kept);
+});
+
 test("no skill text, template or printed text holds the banned word", () => {
   const files = listFiles("skills").filter((f) => /SKILL\.md$|\/templates\/|\/[a-z-]+\.md$/.test(f));
   assert.ok(files.length > 0, "no skill text found");
   for (const f of files) assert.ok(!OLD.test(read(f)), f);
-  // Script sources: the word may stand in an identifier or in the pattern that reads the old marker, never in a string that is printed.
-  const allowed = new RegExp(`^"${OLD_WORD}t"$|status-${OLD_WORD}t`);
-  // The match below pairs quotes without parsing, so it also takes spans of code that hold the identifier
-  // or the pattern. Each entry names a file and the exact text in such a span; any other form of the word fails.
-  const notPrinted = [
-    // The plan parser, the same bytes in five skills.
-    ["/scripts/extract-plan.mjs", [`const ${OLD_WORD}tOn =`, `/${OLD_WORD}t|waits on\\s+OQ/i`, `${OLD_WORD}tOn,`]],
-    ["skills/hsdd-summary/scripts/views-plan.mjs", [`\${p.${OLD_WORD}tOn.join(", ")}`]],
-    ["skills/hsdd-jira/scripts/lib/desired.mjs", [`joined(phase.${OLD_WORD}tOn)`]],
-  ];
-  for (const f of listFiles("skills").filter((x) => /\.mjs$|\.js$/.test(x))) {
-    const code = notPrinted.filter(([file]) => f.endsWith(file)).flatMap(([, texts]) => texts);
-    for (const s of read(f).match(/"[^"\n]*"|`[^`]*`/g) ?? []) {
-      const rest = code.reduce((t, c) => t.split(c).join(""), s);
-      if (OLD.test(rest)) assert.match(s, allowed, `${f}: ${s}`);
-    }
-  }
+  const scripts = listFiles("skills").filter((x) => /\.mjs$|\.js$/.test(x));
+  assert.ok(scripts.length > 0, "no script source found");
+  for (const f of scripts) assert.ok(!holdsWord(read(f)), f);
 });
 
 // §7.5: the first block after the heading is the sentence for the Dependencies line, the block after the named line is the one for a `request` entry.

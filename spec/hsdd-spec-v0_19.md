@@ -1322,8 +1322,10 @@ appears in any of these places:
 
 - a `SKILL.md`;
 - a template file under `skills/`;
-- a string that a script prints into a document or a page. An identifier
-  of §7.4 is not such a string.
+- a string that a script prints into a document or a page. The test takes
+  the names that §7.4 keeps and the pattern that reads the old marker
+  (§7.3) out of the whole source of each script, and fails on any form of
+  the word that is left, in a string or in a comment.
 
 The guides may hold the word in one place, the note on upgrading from
 0.18.0 (§8.5).
@@ -1666,6 +1668,7 @@ them.
 | Week 1 of the milestone document is the week that holds its `Date`. The slip tolerance is that of the document it supersedes; for a first document the user gives it. `hsdd-milestone` states both. | Neither v0.18 nor the templates said where these numbers come from. |
 | The decision line of a gate names the open question's id and the decision in a few words, and its box is ticked when that question is `RESOLVED` in its spec. The comment of §3.3 says so, and so do `hsdd-milestone` and step 6 of `hsdd-checkpoint`. | A gate item must be either done or not done, and the checkpoint that ticks needs the rule. |
 | The line `Late for two reports in a row` says that it cannot be checked until two progress reports have evaluated the current milestone document. A report whose section says that there is no milestone document does not count. Step 6 of `hsdd-checkpoint` says so. | The first report after a milestone document is written has a previous report, but that report evaluated no document. |
+| The guard reads the whole source of each script, with the names that §7.4 keeps and the pattern that reads the old marker taken out, so a comment that holds the word fails as well as a printed string (§7.5). | The implementation plan scanned quoted strings. That scan missed single-quoted strings, a string inside a nested template literal, and a string that also held the CSS role. |
 
 ### 10.4 Considered and not chosen
 

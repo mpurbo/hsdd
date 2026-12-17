@@ -147,6 +147,12 @@ If the question has no minted ID, **stop**: the owning spec mints it
 is invisible to the checkpoint's health pass and to the milestone
 document's `Waiting on an external answer` section.
 
+> **Adopting on a v0.6.1 project.** The stop binds the waits that *this run*
+> authors. A pre-existing unnamed wait inherited from an earlier plan is
+> reported, not blocked: list it with the question it implies so the owning spec
+> can mint an ID, and carry on. Upgrading the skills never blocks work already
+> in flight.
+
 In a phase plan written before v0.19 another word stands before the id of
 the open question. A Dependencies entry that names an open-question id is a
 wait, whichever word stands before the id.
@@ -154,12 +160,6 @@ wait, whichever word stands before the id.
 In a `request` entry written before v0.19 the sub-item that lists the
 phases has another label. Read the sub-item that lists phase ids as
 `waiting phases:`, whichever label it has.
-
-> **Adopting on a v0.6.1 project.** The stop binds the waits that *this run*
-> authors. A pre-existing unnamed wait inherited from an earlier plan is
-> reported, not blocked: list it with the question it implies so the owning spec
-> can mint an ID, and carry on. Upgrading the skills never blocks work already
-> in flight.
 
 **Sibling isolation.** Never open another node's `## Phase Plan`, its
 pending section or its worktree: a sibling's half-written plan on the same
