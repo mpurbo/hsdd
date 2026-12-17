@@ -203,7 +203,8 @@ historical documents are never rewritten. The chain integrity check of
 document may link a v0.18 document.
 
 One header may hold both forms. A seal adds `- **Sealed:** YYYY-MM-DD` as a
-list item, also under a v0.18 header. Every reader reads such a header
+list item, also under a v0.18 header, where it stands after a blank line,
+before the first `##` heading, as before this release. Every reader reads such a header
 whole (§6.2).
 
 ### 2.5 The `Sealed` line
@@ -1154,7 +1155,8 @@ they give with the model of the same documents in the v0.18 form:
 
 When the header of the milestone document is a list, `close.mjs` adds the
 `Sealed` line directly after the last item of that list, with no blank
-line before it (§2.5). Under a v0.18 header it does what it does today.
+line before it (§2.5). The header is found as §2.1 defines it, so a line
+that is not a list item after the list does not move the item. Under a v0.18 header it does what it does today.
 
 ### 6.4 The phase plan
 
