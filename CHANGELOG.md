@@ -64,9 +64,10 @@ with the script's output.
   document is its template.
 - **Tests**: each template equal to its block of the specification; the
   atlas script against a golden file; the checkpoint page over a progress
-  report and an execution plan in each form; and a guard that fails when a
-  `SKILL.md`, a template or a script holds the word that "waits on"
-  replaces.
+  report and an execution plan in each form; and a guard that the skills,
+  the templates and the text that the scripts print no longer hold the word
+  that "waits on" replaces. The scripts keep the names of their own
+  identifiers that hold it.
 
 ### Changed
 
@@ -76,20 +77,27 @@ with the script's output.
   release stays as it is, and the chain integrity check accepts both forms.
 - **The progress report.** `Method` is `Mode`. The Bottom line opens with
   one sentence, then a table of ten rows with fixed labels. The gate status
-  table lists only the items that are not met and ends with two lines,
-  `Late for two reports in a row` and `Dates need a new plan`. A milestone
-  is late when it missed its target date by more than the slip tolerance.
+  table lists only the items that are not met, and the section ends with
+  two lines, `Late for two reports in a row` and `Dates need a new plan`. A
+  milestone is late when it missed its target date by more than the slip
+  tolerance.
 - **The execution plan** opens with a Legend: a table of the codes that the
   plan uses and where each is defined, then the three ways to run a step.
-  It no longer says who runs the steps or where a prompt is run.
-- **The milestone document.** A `Rate` item names the rate that the dates
-  come from. `## Launch window` holds the launch gate, the slip tolerance
-  and the optimistic, base and pessimistic cases. One fixed sentence says
-  when a box is ticked, and a gate's decision line is ticked when its open
-  question is resolved. The section for the phases that wait on an
-  external answer is `## Waiting on an external answer`, with fixed
-  columns. `Audience`, `Execution detail`, `## How to read this`,
-  `## Tracking` and the overview diagram are gone; the user's guide
+  The Legend replaces the operating-model preamble. The plan no longer has
+  a paragraph on which team works on which nodes, because the Ownership
+  split shows it, or on where a prompt is run. The Owner column of each
+  step table still names who runs the step.
+- **The milestone document.** A `Rate` item gives the rate used for
+  planning, which the dates come from. `## Launch window` holds the launch
+  gate, the slip tolerance and the optimistic, base and pessimistic cases.
+  One fixed sentence says that a box is ticked when the verification document of its phase is
+  merged to the main branch. A gate may also hold a decision line, for a
+  decision of the project's own organisation that a phase of the gate waits
+  on; its box is ticked when its open question is resolved. The section
+  for the phases that wait on an external answer is
+  `## Waiting on an external answer`, with fixed columns. `Audience`,
+  `Execution detail`, `## How to read this`, `## Tracking` and the
+  overview diagram are gone; the user's guide
   explains what they said.
 - **"Waits on."** A phase plan marks a waiting phase `waits on OQ-B7`, and
   a `request` entry lists its phases under `waiting phases:`.

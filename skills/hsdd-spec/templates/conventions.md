@@ -21,6 +21,7 @@ and per-phase contexts stay in each implementation repo (`hsdd-context/`).
 - `hsdd/scripts/seams/`                       seam extractor (copied verbatim from hsdd-adopt; present only in adopted trees)
 - `hsdd/scripts/seal/`                        seal scripts (copied verbatim from hsdd-seal; present only in sealed trees)
 - `hsdd/scripts/sweep/`                       sweep script (copied verbatim from hsdd-intake; present only in swept trees)
+- `hsdd/scripts/checkpoint/`                  atlas script (copied verbatim from hsdd-checkpoint; present after the first checkpoint)
 - `hsdd/templates/verification.md`            verification-doc template, copied from hsdd-config
 - `openspec/config.yaml` + `openspec/changes/` config and one change per phase
 - `hsdd-context/{phase-id}.md` (+ `hsdd-context/superpowers/{phase-id}.md`, or `hsdd-context/vanilla/{phase-id}.md` and `hsdd-context/vanilla/{phase-id}.plan.md`)  generic phase context and its derivative for the coding method, written by hsdd-config in the implementation repo; the plan file of the vanilla method, written by the coding session

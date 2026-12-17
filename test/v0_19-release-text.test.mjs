@@ -32,6 +32,9 @@ const SPEC = read("spec/hsdd-spec-v0_19.md");
 
 const README_ROW = README.split("\n").find((l) => l.startsWith("| `hsdd-milestone` |")) ?? "";
 const README_SPEC = README.split("\n").find((l) => l.startsWith("- [v0.19 specification](spec/hsdd-spec-v0_19.md):")) ?? "";
+// The whole item of the documents list, all its lines.
+const README_ITEM = between(README, "\n- [v0.19 specification](spec/hsdd-spec-v0_19.md):", "\n- [User's guide]");
+const CONVENTIONS = read("skills/hsdd-spec/templates/conventions.md");
 const ENTRY = between(CHANGELOG, "## [0.19.0]", "## [0.18.0]");
 const ENTRY_UPGRADE = between(ENTRY, "### Upgrading from 0.18.0\n", "\n### ");
 const MILESTONES = between(GUIDE, "### Milestones", "\n### ");
@@ -112,6 +115,12 @@ test("the milestone section states the settled rules of the release", () => {
   ]) has(MILESTONES, s);
   const reasons = between(MILESTONES, "**When the dates need a new plan.**", "**When the last box is ticked.**");
   for (const s of ["`Late for two reports in a row`", "`Dates need a new plan`", "the phase totals moved"]) has(reasons, s);
+  // The guide, the README and the interactive guide use the name of the operation, so the section defines it.
+  has(reasons, "Running `hsdd-milestone` again for one of these reasons is called a re-baseline, and it either changes the gates of the same document or writes a new dated document.");
+  // One name for the number that the dates come from.
+  const cases = between(MILESTONES, "**The three launch cases.**", "**When the dates need a new plan.**");
+  for (const s of ["The dates come from the rate used for planning.", "sets the rate used for planning from it", "further from the base date than they do with a rate used for planning"]) has(cases, s);
+  assert.ok(!/measured rate|calibrat/.test(GUIDE), "no other name for the rate used for planning");
 });
 
 test("the guide's example of a milestone document is its template, with a list header", () => {
@@ -168,6 +177,16 @@ test("the weekly checkpoint says that a script writes the atlas and that nobody 
   assert.ok(GUIDE.includes("\nhsdd/scripts/checkpoint/"), "the layout tree has the directory");
 });
 
+test("both layout lists name the atlas script's directory, beside seal and sweep", () => {
+  const conv = CONVENTIONS.split("\n");
+  const line = conv.find((l) => l.startsWith("- `hsdd/scripts/checkpoint/`")) ?? "";
+  has(line, "atlas script (copied verbatim from hsdd-checkpoint; present after the first checkpoint)");
+  assert.ok(conv.indexOf(line) > conv.findIndex((l) => l.startsWith("- `hsdd/scripts/sweep/`")), "after the sweep line");
+  const tree = between(GUIDE, "\n### Where everything lives\n", "\n```\n\n");
+  for (const dir of ["checkpoint", "seal", "sweep"]) assert.ok(tree.includes(`\nhsdd/scripts/${dir}/ `), dir);
+  has(tree, "atlas script (copied verbatim from hsdd-checkpoint; present after the first checkpoint)");
+});
+
 test("the guide names the waiting phase and its marker where it explains open questions", () => {
   for (const s of ["**waiting phase**", "`waits on OQ-B3`", "`Waits on` column", "`ext:`", "`Waiting on an external answer`"]) has(OPEN_QUESTIONS, s);
   has(between(GUIDE, "\n## Governance updates (pending reconcile)\n", "\n```\n"), "- waiting phases: acme.backend.billing.2");
@@ -207,14 +226,38 @@ test("the interactive guide uses the new words", () => {
   assert.ok(!/Regenerated whole every time/.test(GUIDE_JS), "the atlas card says who writes it");
   assert.ok(GUIDE_JS.includes("Written whole by a script at every checkpoint"), "the atlas card");
   assert.ok(!/gate red at two checkpoints/.test(GUIDE_JS), "the reasons for a new plan are the release's");
+  assert.ok(MILESTONE_VIEW.includes("If the dates move, hsdd-milestone writes a new document that states the previous window beside the new one."), "who writes the new document");
+  assert.ok(!/stakeholder checkpoint/i.test(GUIDE_JS), "a milestone is not called a checkpoint");
+  assert.ok(MILESTONE_VIEW.includes("M1 · target Nov 6") && !/window Nov/.test(MILESTONE_VIEW), "a milestone has a target, not a window");
 });
 
 // ---------- every added text ----------
+// The number of em dashes, and of the banned phrase, that each file held before this release,
+// counted in `git show main:{file}` on 2026-12-17. A file may hold no more: every line this release
+// adds or changes holds neither. The test reads no git.
+const BEFORE = {
+  "README.md": { dashes: 0, phrase: 0 },
+  "CHANGELOG.md": { dashes: 27, phrase: 3 },
+  "docs/users-guide.md": { dashes: 0, phrase: 0 },
+  "docs/guide/guide.js": { dashes: 0, phrase: 0 },
+  "skills/hsdd-spec/templates/conventions.md": { dashes: 9, phrase: 0 },
+};
+const count = (text, re) => (text.match(re) ?? []).length;
+
+test("no file this release touched holds more em dashes or banned phrases than before", () => {
+  for (const [file, before] of Object.entries(BEFORE)) {
+    const text = read(file);
+    assert.ok(text.length > 0, `${file} is present`);
+    assert.ok(count(text, new RegExp(EM_DASH, "g")) <= before.dashes, `${file}: em dashes`);
+    assert.ok(count(text, /load-bearing/gi) <= before.phrase, `${file}: the banned phrase`);
+  }
+});
+
 test("no added text holds an em dash or the banned phrase", () => {
   const added = {
     "the specification": SPEC,
     "the README's row": README_ROW,
-    "the README's documents line": README_SPEC,
+    "the README's documents item": README_ITEM,
     "the changelog entry": ENTRY,
     "the guide's milestone section": MILESTONES_ALL,
     "the guide's weekly checkpoint": CHECKPOINT,

@@ -212,7 +212,9 @@ hsdd/adr/{nnn}-{title}.md + INDEX.md       cross-cutting decisions (hsdd-adr, re
 hsdd/scripts/gen-registry.mjs              registry generator (copied from hsdd-contract)
 hsdd/scripts/seams/                        seam extractor (copied from hsdd-adopt; adopted trees only)
 hsdd/scripts/summary/                      hsdd-summary's scripts (copied verbatim)
-hsdd/scripts/checkpoint/                   the script that writes the atlas (copied verbatim by hsdd-checkpoint's first run)
+hsdd/scripts/checkpoint/                   atlas script (copied verbatim from hsdd-checkpoint; present after the first checkpoint)
+hsdd/scripts/seal/                         seal scripts (copied verbatim from hsdd-seal; sealed trees only)
+hsdd/scripts/sweep/                        sweep script (copied verbatim from hsdd-intake; swept trees only)
 hsdd/scripts/auto/                         hsdd-auto's scripts (copied by its first setup step; unattended runs only)
 hsdd/scripts/jira/                         hsdd-jira's scripts (copied verbatim by the skill)
 hsdd/templates/verification.md             verification-doc template, copied from hsdd-config
@@ -1962,7 +1964,7 @@ The atlas has no part that needs judgment, so no agent writes any of it.
 A script writes the whole file. The checkpoint fetches the spec repo's main
 branch, then runs
 `node hsdd/scripts/checkpoint/atlas.mjs --date YYYY-MM-DD` and passes the
-path of each other implementation repo with `--repo`. The first checkpoint
+path of every other implementation repo with `--repo`. The first checkpoint
 of a project copies the script to `hsdd/scripts/checkpoint/`. Do not edit
 the atlas: the next checkpoint overwrites it. Something in the atlas that
 looks wrong is a finding in the progress report, and its fix goes in the
@@ -2031,9 +2033,10 @@ headings, labels and fixed sentences are the same in every campaign. The
 document does not explain how milestones work. This section does.
 
 **When a box is ticked.** A box is ticked when the verification doc of its
-phase is merged to the spec repo's main branch. The document says so in
-one fixed sentence, with the name of your main branch: "A box is ticked
-when the verification document of its phase is merged to `main`." Nobody
+phase is merged to the spec repo's main branch. The document states this
+rule in one fixed sentence, which calls the verification doc by its full
+name and gives the name of your main branch: "A box is ticked when the
+verification document of its phase is merged to `main`." Nobody
 ticks a box by hand, and `hsdd-milestone` never ticks one. The weekly
 checkpoint, `hsdd-checkpoint`, ticks the boxes from the same evidence that
 it counts in the progress report. A gate can also hold a line for a
@@ -2053,15 +2056,19 @@ one.
 **The three launch cases.** The launch gate is the set of milestones that
 must be met before the launch, from M1 to the last one. The `Launch window`
 section names them and counts their phases, and its table gives three
-launch dates. The base case is the launch date at the rate used for
-planning in the newest progress report. The document names that rate, in
-PE per manday, in its `Rate` item. The optimistic case and the pessimistic
-case are the earliest and the latest launch date that the same evidence
-supports, and each row says what its case assumes. Before the first
-progress report there is no measured rate, so the document uses the rate
-that the phase plans assume, and the optimistic and the pessimistic dates
-lie further from the base date. Week 1 is the week that holds the
-document's date.
+launch dates. The dates come from the rate used for planning. Each weekly
+checkpoint measures an observed rate, in PE per manday, from the phases
+that were finished, and sets the rate used for planning from it. The
+Velocity table of the progress report shows both. The milestone document
+gives the rate used for planning of its Basis report in its `Rate` item.
+The base case is the launch date at the rate used for planning. The
+optimistic case and the pessimistic case are the earliest and the latest
+launch date that the same evidence supports, and each row says what its
+case assumes. Before the first progress report there is no rate used for
+planning yet, so the document uses the rate that the phase plans assume.
+The optimistic and the pessimistic dates then lie further from the base
+date than they do with a rate used for planning. Week 1 is the week that
+holds the document's date.
 
 **When the dates need a new plan.** Every weekly checkpoint compares the
 gates with their target dates and writes the result in the progress
@@ -2075,35 +2082,39 @@ report's `Milestone gate status` section. The section ends with two lines:
   is on the line above, or the phase totals moved because the scope
   changed. The line gives the reason and tells you to run `hsdd-milestone`.
 
-When you run `hsdd-milestone` again, it checks whether the dates still
-hold. If they do, it changes the gates in the same file and adds a line to
-the change log that says why the dates hold. If they do not, it writes a
-new dated document. The new document links the old one in its `Supersedes`
-item, and its `Launch window` section gives the previous base date beside
-the new one and says why it moved, so that the slip stays visible. You can
-also run `hsdd-milestone` yourself when you learn of a slip or a change of
-scope before a report shows it.
+Running `hsdd-milestone` again for one of these reasons is called a
+re-baseline, and it either changes the gates of the same document or
+writes a new dated document. When the dates still hold, it changes the
+gates in the same file and adds a line to the change log that says why the
+dates hold. When the dates move, it writes the new document. The new
+document links the old one in its `Supersedes` item, and its
+`Launch window` section gives the previous base date beside the new one
+and says why it moved, so that the slip stays visible. You can also start
+a re-baseline yourself when you learn of a slip or a change of scope
+before a report shows it.
 
 **When the last box is ticked.** The campaign is over. The checkpoint that
 ticks the last box seals the document: it adds `- **Sealed:** {date}` as
 the last item of the header, adds a line to the change log, and moves the
 file to `hsdd/management/archive/`. Nobody ticks or edits a sealed document
-again. A project has one unsealed milestone document at a time, so run
-`hsdd-milestone` to write the document of the next campaign. When
-`hsdd-seal` closes a released tree, it seals the document in the same way.
+again. After the seal the project has no unsealed milestone document, so
+run `hsdd-milestone` to write the document of the next campaign. A project
+never has more than one unsealed milestone document. When `hsdd-seal`
+closes a released tree, it seals the document in the same way.
 
 **Phases that wait on an external answer.** A phase waits on an external
 answer when its Dependencies line names an open question that has `ext:`
-in the `Waits on` column of its spec's table of open questions, and that
-question is not resolved. The project cannot promise a date that another
-organization controls, so such a phase is outside the launch gate. The
-document lists it in the section `Waiting on an external answer`, with the
-question it waits on and who answers it, when it can start, its estimate,
-and what ships without it. What ships without it is the fallback that the
-stakeholders accept in advance, so that a late answer does not move the
-launch. A phase that waits on a decision of your own organization stays in
-its gate, with the decision line described above, because someone in your
-organization can be asked to decide.
+in the `Waits on` column of the open questions table in the spec that owns
+the question, and that question is not resolved. The project cannot
+promise a date that another organization controls, so such a phase is
+outside the launch gate. The document lists it in the section
+`Waiting on an external answer`, with the question it waits on and who
+answers it, when it can start, its estimate, and what ships without it.
+What ships without it is the fallback that the stakeholders accept in
+advance, so that a late answer does not move the launch. A phase that
+waits on a decision of your own organization stays in its gate, with the
+decision line described above, because someone in your organization can
+be asked to decide.
 
 A milestone document for a small campaign of the acme example, as
 `hsdd-milestone` writes it:
@@ -2143,7 +2154,7 @@ A box is ticked when the verification document of its phase is merged to `main`.
 
 - **Target:** week 3 (2026-11-20)
 - **Demo:** On staging, a merchant signs up through the API and receives a
-  token. The billing API accepts the token.
+  token.
 
 **Gate:**
 
@@ -2926,9 +2937,10 @@ inside a phase plan that has no number, such as "Decisions", is not a phase.
 The file lists it under "Sections not read as phases" so that you can check
 it. The script cannot see a phase that
 is really bigger than one Phase Equivalent. Mandays appear only when you pass
-`--rate`, the number of Phase Equivalents your team finishes in a day. The
-calibration in your newest progress report replaces this file once you have
-one. If the tree is not planned yet, use the recipe below.
+`--rate`, the number of Phase Equivalents your team finishes in a day. Once
+you have a progress report, its remaining effort and its expected finish
+replace this file; the expected finish comes from the rate used for
+planning. If the tree is not planned yet, use the recipe below.
 
 **Before the first spec, with only a PRD.**
 
@@ -3884,8 +3896,8 @@ Reinstall the fourteen skills. No existing document is rewritten. The
 release changes how the four management files are written: the progress
 report, the execution plan and the milestone document come from templates,
 a script writes the atlas, and the header of each file is a list. It also
-changes the words for a phase that waits on an open question. Copy the
-scripts once:
+changes the words for a phase that waits on an open question. Then copy
+the scripts:
 
 - Copy `hsdd-checkpoint`'s `scripts/` directory to
   `hsdd/scripts/checkpoint/`. It holds the script that writes the atlas. If

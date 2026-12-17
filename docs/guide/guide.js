@@ -103,7 +103,7 @@ const GLOSSARY = [
   ["backfill", "Backfill", "The finding filed when commits ship with no phase and no sweep row, such as a hotfix. Its step is a sweep over the unswept range, and a retro row in that sweep is what earns a retro phase, with a verification doc marked retroactive."],
   ["checkpoint", "Checkpoint", "hsdd-checkpoint: one evidence pass over the spec repo and every implementation repo, usually weekly, producing a progress report, an execution plan, the atlas, and ticked milestone gates."],
   ["atlas", "Atlas", "hsdd/management/atlas.md: a bird's-eye view of the tree with phase status, the contract graph, and ADR coverage. A script writes the whole file at every checkpoint, and nobody edits it. If it disagrees with the artifacts, the fix goes in the tree."],
-  ["milestone", "Milestone", "A stakeholder checkpoint: a demo someone can watch work, plus a gate of yes/no checkboxes. A phase that waits on an external answer is listed outside the launch gate, under Waiting on an external answer."],
+  ["milestone", "Milestone", "A demo for stakeholders with a target date: something they can watch work, plus a gate of yes/no checkboxes, one for each phase it needs. A phase that waits on an external answer is listed outside the launch gate, under Waiting on an external answer."],
   ["reading-aid", "Reading aid", "An optional offline HTML page rendered by hsdd-summary over the canonical files: the plan page for reviewers and the checkpoint page for the weekly sync. Derived, never edited."],
   ["segment", "Run and segment", "An unattended run is one hsdd-auto effort on one branch, configured by hsdd/auto/run.yaml. A segment is one stretch of it, opened by one owner instruction (the first /hsdd-auto, an intake, or an answer to STOP.md), with one mode, one stop policy and one report."],
   ["orchestrator", "Orchestrator", "The agent session that runs hsdd-auto. It launches one fresh subagent per step, answers stops as the owner's stand-in or ends the run, reviews each step, and runs the scripts that gate, commit and record. It never runs a planning skill in its own context."],
@@ -1112,11 +1112,11 @@ function loopView() {
 
 function milestoneView() {
   return `<div class="ms">
-    <div class="ms-card"><span class="eyebrow">M1 · base Nov 6 · window Nov 4-12</span><h3>Demo: a merchant signs up on web and receives a token</h3><ul><li><span class="box">[x]</span>acme.backend.auth.1-4 done</li><li><span class="box">[x]</span>acme.web.signup.1 done</li><li><span class="box">[ ]</span>acme.web.signup.2 done</li></ul></div>
-    <div class="ms-card"><span class="eyebrow">M2 · base Nov 27 · window Nov 24-Dec 5</span><h3>Demo: a merchant pays the first invoice</h3><ul><li><span class="box">[ ]</span>acme.backend.billing.1-3 done</li><li><span class="box">[ ]</span>acme.web.billing.1 done</li></ul></div>
+    <div class="ms-card"><span class="eyebrow">M1 · target Nov 6</span><h3>Demo: a merchant signs up on web and receives a token</h3><ul><li><span class="box">[x]</span>acme.backend.auth.1-4 done</li><li><span class="box">[x]</span>acme.web.signup.1 done</li><li><span class="box">[ ]</span>acme.web.signup.2 done</li></ul></div>
+    <div class="ms-card"><span class="eyebrow">M2 · target Nov 27</span><h3>Demo: a merchant pays the first invoice</h3><ul><li><span class="box">[ ]</span>acme.backend.billing.1-3 done</li><li><span class="box">[ ]</span>acme.web.billing.1 done</li></ul></div>
     <div class="ms-card tail"><span class="eyebrow">Waiting on an external answer · outside the launch gate</span><h3>Bank payout rails</h3><ul><li>Waits on: the bank's sandbox (OQ-B3)</li><li>What ships without it: manual payouts at launch</li></ul></div>
   </div>
-  <div class="verdict neutral">Each milestone is a demo someone can watch work plus yes/no gate items. The weekly checkpoint ticks a box when the phase's verification doc is merged to main. The dates need a new plan when a milestone is late in two progress reports in a row, or when the phase totals move. The new document states the previous window beside the new one.</div>`;
+  <div class="verdict neutral">Each milestone is a demo someone can watch work plus yes/no gate items. The weekly checkpoint ticks a box when the phase's verification doc is merged to main. The dates need a new plan when a milestone is late in two progress reports in a row, or when the phase totals move. If the dates move, hsdd-milestone writes a new document that states the previous window beside the new one.</div>`;
 }
 
 // ---------------------------------------------------------------- chapter: begin
