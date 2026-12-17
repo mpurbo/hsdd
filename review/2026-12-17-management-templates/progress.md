@@ -1,0 +1,91 @@
+# {project} · Progress report ({date})
+
+- **Date:** {date}
+- **Supersedes:** [{old-progress-file}]({old-progress-file})
+- **Mode:** full
+- **Repo baselines:**
+  - `{repo}@{sha}` (branch `{branch}`)
+  - `{repo}@{sha}` (branch `{branch}`)
+- **Companion docs:** [{plan-file}]({plan-file}) · [atlas.md](atlas.md)
+- **Stale summaries:** none
+
+<!-- variants of the header lines
+Supersedes, for the first report:   - **Supersedes:** none
+Mode, for a scoped run:             - **Mode:** scoped to {commits or documents}
+Stale summaries:                    written only when hsdd/summary/ exists
+-->
+
+## Bottom line
+
+«write: one sentence that a manager can repeat: where the project stands and
+the main risk»
+
+| | |
+|---|---:|
+| **Phases planned** | {planned} |
+| **Phases done** | {done} ({percent} %) |
+| **Phases remaining** | {remaining} |
+| **Waiting on an external answer** | {count} |
+| **Claimed, not verified** | {count} |
+| **Dropped** | {count}: {phase-ids} |
+| **Observed rate** | {lane}: {rate} PE per week · {lane}: {rate} PE per week |
+| **Remaining effort** | {pe} PE |
+| **Expected finish** | {date}, or the reason there is no date |
+| **Grandfathered contracts** | {count} (previous: {count}) · set source: {source} |
+
+## Milestone gate status
+
+| Milestone | Gate | Not met yet |
+|---|---|---|
+| M{n} · {name} ({target date}) | {met} / {total} | ☐ `{phase-id}`, waits on {phase-id or OQ-id} · ☐ `{phase-id}`, waits on {phase-id or OQ-id} |
+| M{n} · {name} ({target date}) | {total} / {total}, reached | |
+
+- **Late for two reports in a row:** {milestones, or none}
+- **Dates need a new plan:** no
+
+<!-- variants
+No milestone document:           the section holds one line: No milestone document yet.
+Fewer than two reports:          - **Late for two reports in a row:** cannot be checked before the second report.
+The dates need a new plan:       - **Dates need a new plan:** yes. Run `hsdd-milestone`. Reason: {reason}
+-->
+
+## What is done
+
+A phase is done when its verification document is merged to `{main-branch}` and a person signed it.
+
+### {node-id}
+
+| Phase | Tier | Verification document | Sign-off |
+|---|---|---|---|
+| `{phase-id}` {phase title} | {tier} | `{path}` | {person} |
+| `{phase-id}` {phase title} | {tier} | claimed, no document | none |
+
+## Velocity
+
+| Lane | Phases done | PE done | Weeks | Observed rate | Rate used for planning |
+|---|---:|---:|---:|---:|---:|
+| {lane} | {count} | {pe} | {weeks} | {rate} | {rate} |
+
+- **Left out of the rate:** {count} retro phases.
+- «write: one item per reason that the rate may be wrong, one sentence each. No item when there is none.»
+
+## Blockers
+
+1. **«write: the blocker, one sentence».** Blocks {phase-ids or step-ids}. Fix: step {step-id}.
+
+<!-- most urgent first; when there is no blocker, the section holds one word: None. -->
+
+## Findings register
+
+| ID | Severity | Area | Finding |
+|---|---|---|---|
+| F-{n} | High | {area} | **«write: what is wrong, one short sentence».** «write: where it is and what it affects, one sentence» |
+
+## Verdict
+
+«write: at most three sentences. Is the way of working holding, and what is
+the biggest threat to the dates.»
+
+## Change log
+
+- {date}: created.
