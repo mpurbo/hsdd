@@ -644,7 +644,9 @@ The template is `templates/execution-plan.md`.
   cite it by its ID. The answer is written in that artifact, never in the
   plan. A decision carried from the previous plan keeps its ID, and a new
   decision takes the next free number in the form the previous plan uses,
-  `D-n` in a first plan.
+  `D-n` in a first plan. When the previous plan names a decision by the
+  letter of its sync (`A-n` in Sync A), a new decision takes the letter of
+  its own sync.
 - **Step tables.** A step keeps its ID from plan to plan, and an ID is
   never reused. The prefix of a new step is never a letter that the Legend
   gives to another code: a letter that the plan's decisions use (`D` in a

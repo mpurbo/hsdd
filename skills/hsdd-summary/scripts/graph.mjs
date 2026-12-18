@@ -168,7 +168,7 @@ export function stepRefsIn(text, stepIds) {
 // A decision stands for the sync whose agenda defines it. A D-n id is a
 // decision, or unresolved when no agenda defines it. An id of another letter
 // is a decision when an agenda defines it (A-1 in a plan that hsdd-auto
-// started), else a step or unresolved.
+// started), also when a step has the same id; else a step or unresolved.
 export function dependsRefs(text, stepIds, syncIds, decisionHome) {
   const out = { steps: [], syncs: [], decisions: [], unresolved: [] };
   const t = String(text ?? "").replace(/`/g, "");

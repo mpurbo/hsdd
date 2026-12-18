@@ -1465,7 +1465,9 @@ pins in a skill stays word for word.
   plan gain a sentence:
   - Decisions: a decision carried from the previous plan keeps its ID, and
     a new one takes the next free number in that plan's form, `D-n` in a
-    first plan.
+    first plan. When the previous plan names a decision by the letter of
+    its sync (`A-n` in Sync A), a new decision takes the letter of its own
+    sync.
   - Step tables: the prefix of a new step is never a letter that the
     Legend gives to another code, a letter that the plan's decisions use
     (`D` in a first plan), `E`, `F` or `M`; a carried step keeps its ID,

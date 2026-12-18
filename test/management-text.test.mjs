@@ -307,7 +307,7 @@ test("the milestone template says when the finding line of its change log is wri
 test("hsdd-checkpoint states the rules of the execution plan that the trials lacked", () => {
   const shapes = section(CP, "## Document Shapes");
   for (const s of [
-    "plan. A decision carried from the previous plan keeps its ID, and a new decision takes the next free number in the form the previous plan uses, `D-n` in a first plan.",
+    "plan. A decision carried from the previous plan keeps its ID, and a new decision takes the next free number in the form the previous plan uses, `D-n` in a first plan. When the previous plan names a decision by the letter of its sync (`A-n` in Sync A), a new decision takes the letter of its own sync.",
     "never reused. The prefix of a new step is never a letter that the Legend gives to another code: a letter that the plan's decisions use (`D` in a first plan), `E`, `F` or `M`. A step carried from an older plan keeps its ID even when its prefix is one of those; its Legend row then lists the IDs one by one (`F-1`), not as `F-n`.",
     "**Timeline.** Its dates agree with the milestone document, and its week numbers are the ones of that document; with no milestone document, week 1 is the week that holds the plan's Date.",
   ]) has(shapes, s);
