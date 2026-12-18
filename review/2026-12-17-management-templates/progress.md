@@ -61,7 +61,7 @@ The dates need a new plan:                                  - **Dates need a new
 
 ## What is done
 
-A phase is done when its verification document is merged to `{main-branch}` and a person signed it.
+A phase is done when its verification document is merged to `{main-branch}` with a sign-off.
 
 ### {node-id}
 

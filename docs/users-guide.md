@@ -1974,7 +1974,10 @@ The plan is written for its readers, not its author. Agent-run steps (🤖/🤝)
 carry the exact prompt to paste and a *Validate:* line. Human-only steps (👤)
 carry a *Why / Do / Done when* briefing, the fullest write-up in the plan
 rather than the tersest, because an agent mid-task can be re-prompted while
-the human at Monday's sync has only what the plan gave them.
+the human at Monday's sync has only what the plan gave them. A step that
+runs only when a condition holds opens its detail with a *When:* line. A
+step that needs several prompts holds them in one code block, one prompt on
+each line, in the order to run them.
 
 **When new context lands mid-week** (a PRD revision, a design drop, a decision):
 
@@ -2080,7 +2083,10 @@ report's `Milestone gate status` section. The section ends with two lines:
   checked before the second report".
 - `Dates need a new plan` reads `yes` for one of two reasons: a milestone
   is on the line above, or the phase totals moved because the scope
-  changed. The line gives the reason and tells you to run `hsdd-milestone`.
+  changed. The phase totals moved when the gates of the milestone document
+  no longer hold the plan: a planned phase of a node that the gates name is
+  in no gate, or a gate names a phase that is dropped. The line gives the
+  reason and tells you to run `hsdd-milestone`.
 
 Running `hsdd-milestone` again for one of these reasons is called a
 re-baseline, and it either changes the gates of the same document or

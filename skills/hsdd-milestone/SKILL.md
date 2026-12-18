@@ -33,8 +33,11 @@ is not also written in a spec, an ADR or a contract.
   reads `yes`, or the user reports a slip or a change of scope. Either
   trigger starts it: the **slip trigger**, a milestone late in two progress
   reports in a row, or the **scope trigger**, a change that moved the phase
-  totals. A milestone is late when it missed its target date by more than
-  the slip tolerance of the milestone document.
+  totals. The phase totals moved when the gates of the milestone document
+  no longer hold the plan: a planned phase of a node that the gates name is
+  in no gate, or a gate names a phase that is dropped. A milestone is late
+  when it missed its target date by more than the slip tolerance of the
+  milestone document.
 
 > **Fewer than two progress reports have evaluated the current milestone
 > document?** The slip trigger compares the gate status of two reports in a

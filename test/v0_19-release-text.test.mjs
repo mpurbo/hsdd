@@ -67,6 +67,31 @@ test("the changelog's upgrade note names the one copy, the recopies, and that no
   for (const s of ["Specification: `spec/hsdd-spec-v0_19.md`.", "### Added", "### Changed", "`## Waiting on an external answer`"]) has(ENTRY, s);
 });
 
+// The decisions made for the owner on 2026-12-18 (specification §10.5).
+const TOTALS_MOVED = "The phase totals moved when the gates of the milestone document no longer hold the plan: a planned phase of a node that the gates name is in no gate, or a gate names a phase that is dropped.";
+
+test("the changelog entry names the decisions of 2026-12-18 and says what happened to the tutorials", () => {
+  for (const s of [
+    "`extract-checkpoint.mjs`",
+    "`graph.mjs`",
+    "one or two capital letters, a hyphen and a number",
+    "`**When:**`",
+    "one code block, one prompt on each line, in the order to run them",
+    "A phase is done when its verification document is merged to the main branch with a sign-off.",
+    TOTALS_MOVED,
+    "are written again in the new form",
+    "The specs, the phase plans and the records of the runs stay as recorded.",
+  ]) has(ENTRY, s);
+  // The opening speaks of an upgrade; the tutorials' files are written again.
+  assert.ok(!norm(ENTRY).includes("and no existing document is rewritten."), "the opening of the entry");
+  has(ENTRY, "and an upgrade rewrites no existing document.");
+});
+
+test("the guide says when the phase totals moved, and what a step detail may hold", () => {
+  has(between(MILESTONES, "**When the dates need a new plan.**", "**When the last box is ticked.**"), TOTALS_MOVED);
+  has(CHECKPOINT, "A step that runs only when a condition holds opens its detail with a *When:* line. A step that needs several prompts holds them in one code block, one prompt on each line, in the order to run them.");
+});
+
 // ---------- the README ----------
 test("the README's row for hsdd-milestone and its documents list name the release", () => {
   has(README, "[v0.19 specification](spec/hsdd-spec-v0_19.md)");

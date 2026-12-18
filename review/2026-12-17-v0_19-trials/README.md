@@ -276,7 +276,10 @@ A model holds every bottom-line row (21, 21 (100 %), 0, 0, 0, 0: none, 0 PE,
 "No date, because no phase remains.") and no milestone.
 
 The tree A model holds no decision in any run, the control included: the
-extractor read only `D-n` ids, and tree A's decisions are `A-n`.
+extractor read only `D-n` ids, and tree A's decisions are `A-n`. On
+2026-12-18, after the trials, the checkpoint page was changed to read a
+decision id of any letter, and the model of tree A's plan of 2026-11-01 now
+holds `A-1` to `A-11` under Sync A.
 
 ### Second round
 

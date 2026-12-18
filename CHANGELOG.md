@@ -18,7 +18,7 @@ atlas, and no model writes any part of it. The header of each file is a
 list, so a renderer shows one field on each line. A document generated from
 this release on says that a phase "waits on" an open question. Every script
 that reads these files reads the form that a document had before this
-release and the new form, and no existing document is rewritten.
+release and the new form, and an upgrade rewrites no existing document.
 `hsdd-auto` is unchanged.
 
 Specification: `spec/hsdd-spec-v0_19.md`. Design record:
@@ -62,6 +62,12 @@ with the script's output.
   part inside its note, and uses the words "waits on", "cannot be checked"
   and "need a new plan". One quality gate in each skill checks that each
   document is its template.
+- **A condition and several prompts in a step detail.** A step that does
+  not run as soon as its Depends cell is met opens its detail block with a
+  `**When:**` line, one sentence that states the condition. A step that
+  needs more than one prompt holds them in one code block, one prompt on
+  each line, in the order to run them. A condition is never written in an
+  Unblocks line, in an Action cell or after the prompt.
 - **Tests**: each template equal to its block of the specification; the
   atlas script against a golden file; the checkpoint page over a progress
   report and an execution plan in each form; and a guard that the skills,
@@ -80,7 +86,13 @@ with the script's output.
   table lists only the items that are not met, and the section ends with
   two lines, `Late for two reports in a row` and `Dates need a new plan`. A
   milestone is late when it missed its target date by more than the slip
-  tolerance.
+  tolerance. The dates need a new plan when a milestone is late in two
+  reports in a row (the slip trigger) or when the phase totals moved (the
+  scope trigger). The phase totals moved when the gates of the milestone
+  document no longer hold the plan: a planned phase of a node that the
+  gates name is in no gate, or a gate names a phase that is dropped. The
+  section `What is done` opens with the rule: A phase is done when its
+  verification document is merged to the main branch with a sign-off.
 - **The execution plan** opens with a Legend: a table of the codes that the
   plan uses and where each is defined, then the three ways to run a step.
   The Legend replaces the operating-model preamble. The plan no longer has
@@ -109,6 +121,19 @@ with the script's output.
   header, the new atlas table and the `Reason` column of the waivers. A
   decision's options show as a list, and a reached milestone with no items
   says `Every gate item is met.`
+- **The checkpoint page reads a decision id of any letter**: one or two
+  capital letters, a hyphen and a number, such as `A-1` in a plan that
+  `hsdd-auto` started. `extract-checkpoint.mjs` reads such a decision in the
+  Agenda of its sync, `graph.mjs` reads a Depends cell that names it, and
+  the schema of the checkpoint model accepts it. Before, only `D-n` was
+  read, so such a sync showed an empty agenda and each Depends cell that
+  named one of its decisions was an unresolved reference.
+- **The tutorials.** On the owner's request, the progress reports,
+  execution plans and atlases of the `simple-login-update` and
+  `meeting-rooms` tutorials are written again in the new form. Each keeps
+  its date, its IDs, its facts, its ticks and its links, and each atlas is
+  the script's output. The specs, the phase plans and the records of the
+  runs stay as recorded.
 - **`hsdd-seal`** adds the `Sealed` line as the last item of a list header.
   Under an older header it adds the line as before.
 - **The user's guide** explains what the milestone document no longer says

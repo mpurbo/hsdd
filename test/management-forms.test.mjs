@@ -168,6 +168,40 @@ test("the v0.19 words the template gives are read as written", () => {
   assert.deepEqual(m2.items.filter((i) => !i.met).map((i) => i.text), ["`api.3`, waits on OQ1", "`console.2`, waits on `api.3`", "OQ1, waits on the infra team"]);
 });
 
+// A step detail with a condition and two prompts, in the forms that the Step details of the plan template give:
+// the When line of each form, taken from the template, and two prompts in one code block. The reader needs no
+// change: it takes the first code block after the Prompt line, and keeps the whole block of a detail in `body`.
+test("a step detail with a When line and two prompts is read with its prompts, its Validate line and no unparsed entry", () => {
+  const tpl = template("execution-plan.md");
+  const whens = tpl.filter((l) => l.startsWith("**When:** "));
+  assert.equal(whens.length, 2, "the template's When line, in each form");
+  assert.ok(tpl.some((l) => l.startsWith("Prompt, for a step that needs more than one prompt:")), "the template's variant for several prompts");
+  const when = (cond) => whens[0].replace(/«write:[^»]*»/, cond);
+  const text = [
+    [
+      "### F-1 · build the outlet screens 🤖 (Web)\n\n**Prompt:**\n\n```\n/hsdd-phase acme.web.console.2\n```\n",
+      `### F-1 · build the outlet screens 🤖 (Web)\n\n${when("`api.3` is deployed on staging, not only merged.")}\n\n**Prompt:**\n\n\`\`\`\n/hsdd-phase acme.web.console.2\n/hsdd-phase acme.web.console.3\n\`\`\`\n`,
+    ],
+    [
+      "### C-6 · collect the reviewer sign-off 👤 (both)\n\n**Why:**",
+      `### C-6 · collect the reviewer sign-off 👤 (both)\n\n${when("the reviewer is back on Monday.")}\n\n**Why:**`,
+    ],
+  ].reduce((t, [from, to]) => {
+    assert.ok(t.includes(from), from);
+    return t.replace(from, to);
+  }, readFileSync(join(V19, V19_FILES[1]), "utf8"));
+  const m = extractV19({ [V19_FILES[1]]: text });
+  const d = new Map(m.plan.details.map((x) => [x.id, x]));
+  assert.equal(d.get("F-1").prompt, "/hsdd-phase acme.web.console.2\n/hsdd-phase acme.web.console.3");
+  assert.equal(d.get("F-1").validate, "both verification docs are on main.");
+  assert.ok(d.get("F-1").body.some((b) => b.type === "p" && b.text === "**When:** `api.3` is deployed on staging, not only merged."), "the When line is in the body");
+  const old = new Map(neu.plan.details.map((x) => [x.id, x]));
+  for (const k of ["why", "doneWhen", "do"]) assert.deepEqual(d.get("C-6")[k], old.get("C-6")[k], k);
+  assert.deepEqual(m.unparsed.map((u) => u.path), neu.unparsed.map((u) => u.path));
+  // completedCheckpoint changes the model it is given, so the comparison takes a fresh one.
+  assert.deepEqual(crossCheckCheckpoint(completedCheckpoint(m)).findings, crossCheckCheckpoint(completedCheckpoint(extractV19())).findings);
+});
+
 // The forms that the comments of the progress template give, taken from the template and filled with the
 // fixture's values in place of the fixture's own lines: an unmet gate item whose phase is in progress or can
 // start now, a blocker of a milestone with the item's end for several steps, and a lane with no measured rate.

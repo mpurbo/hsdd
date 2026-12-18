@@ -20,6 +20,13 @@ const section = (text, heading) => {
   const j = text.indexOf("\n## ", i + 1);
   return text.slice(i + 1, j < 0 ? undefined : j);
 };
+// From the start of `a` to the start of the next `b` (or the end of the text), or "" when `a` is absent.
+const between = (text, a, b) => {
+  const i = text.indexOf(a);
+  if (i < 0) return "";
+  const j = b === null ? -1 : text.indexOf(b, i + a.length);
+  return j < 0 ? text.slice(i) : text.slice(i, j);
+};
 
 // The v0.19 specification is the source of every text below that a template or a skill carries word for word.
 const SPEC19 = read("spec/hsdd-spec-v0_19.md");
@@ -260,7 +267,7 @@ const outsideComments = (text) => text.replace(COMMENT, "").split("\n");
 const holdsLine = (lines, line) => assert.ok(lines.includes(line), line);
 
 const CODE_STEP = "Step: one row per prefix letter that the step tables use (S-n, C-n, H-n ...), with the name of its group.";
-const CODE_CARRIED = "A step carried from an older plan keeps its ID even when its prefix is the decisions' letter, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.";
+const CODE_CARRIED = "A step carried from an older plan keeps its ID even when its prefix is a letter that the plan's decisions use, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.";
 
 test("the Legend of the execution plan has no slot in the open-question row, and its comment says which cells are slots", () => {
   const legend = section(PLAN_T, "## Legend");
@@ -301,7 +308,7 @@ test("hsdd-checkpoint states the rules of the execution plan that the trials lac
   const shapes = section(CP, "## Document Shapes");
   for (const s of [
     "plan. A decision carried from the previous plan keeps its ID, and a new decision takes the next free number in the form the previous plan uses, `D-n` in a first plan.",
-    "never reused. The prefix of a new step is never a letter that the Legend gives to another code: the letter of the plan's decisions (`D` in a first plan), `E`, `F` or `M`. A step carried from an older plan keeps its ID even when its prefix is one of those; its Legend row then lists the IDs one by one (`F-1`), not as `F-n`.",
+    "never reused. The prefix of a new step is never a letter that the Legend gives to another code: a letter that the plan's decisions use (`D` in a first plan), `E`, `F` or `M`. A step carried from an older plan keeps its ID even when its prefix is one of those; its Legend row then lists the IDs one by one (`F-1`), not as `F-n`.",
     "**Timeline.** Its dates agree with the milestone document, and its week numbers are the ones of that document; with no milestone document, week 1 is the week that holds the plan's Date.",
   ]) has(shapes, s);
 });
@@ -344,4 +351,86 @@ test("hsdd-checkpoint states the rules that the final review asked for", () => {
     "An Unblocks line lists only the steps that wait on nothing but the sync. A step that also waits on another step is left out of the line, and its Depends cell names both.",
     "A proposal has no number of its own until it is accepted; number the list in order, accepted rules first. An accepted rule never changes its number.",
   ]) has(shapes, s);
+});
+
+// The decisions that the author made for the owner on 2026-12-18 (specification §10.5).
+const DONE_RULE = "A phase is done when its verification document is merged to `{main-branch}` with a sign-off.";
+const TOTALS_MOVED = "The phase totals moved when the gates of the milestone document no longer hold the plan: a planned phase of a node that the gates name is in no gate, or a gate names a phase that is dropped.";
+const WHEN_LINE = "**When:** «write: the condition under which the step runs, one sentence»";
+const WHEN_VARIANT = "When:                                                 left out when the step runs as soon as its Depends cell is met";
+const PROMPTS_VARIANT = "Prompt, for a step that needs more than one prompt:   one code block, one prompt on each line, in the order to run them";
+
+test("the sentence above the tables of What is done holds for a delegated sign-off", () => {
+  holdsLine(outsideComments(section(PROGRESS_T, "## What is done")), DONE_RULE);
+  const fixture = read("test/fixtures/management-v19/2026-10-02-progress.md");
+  holdsLine(fixture.split("\n"), DONE_RULE.replace("{main-branch}", "main"));
+  // Chapter 10 quotes the older ending as a record; the block of §3.1 does not hold it.
+  for (const [name, text] of [["the template", PROGRESS_T], ["the block of 3.1", specBlock("### 3.1 Progress report")], ["the fixture", fixture]]) {
+    assert.ok(!text.includes("and a person signed it"), name);
+  }
+});
+
+test("a step detail of the execution plan may open with a When line and may hold several prompts", () => {
+  const details = section(PLAN_T, "## Step details");
+  const out = outsideComments(details);
+  // The When line is the first line of each form: before the Prompt of the first, before the Why of the second.
+  assert.equal(out.filter((l) => l === WHEN_LINE).length, 2, "one When line in each form");
+  assert.equal(out[out.indexOf(WHEN_LINE) + 2], "**Prompt:**");
+  assert.equal(out[out.lastIndexOf(WHEN_LINE) + 2], "**Why:** «write: one or two sentences» ({F-ids})");
+  for (const i of [out.indexOf(WHEN_LINE), out.lastIndexOf(WHEN_LINE)]) assert.match(out[i - 2], /^### \{step-id\} · \{title\} /);
+  const comment = inComments(details);
+  holdsLine(comment, "<!-- variants of a step detail");
+  holdsLine(comment, WHEN_VARIANT);
+  holdsLine(comment, PROMPTS_VARIANT);
+});
+
+test("hsdd-checkpoint's Step details rule gives the When line and several prompts", () => {
+  const shapes = section(CP, "## Document Shapes");
+  for (const s of [
+    "A step that does not run as soon as its Depends cell is met opens its block with a `When` line, one sentence that states the condition.",
+    "A condition is never written in the Unblocks line of a sync, in the Action cell or after the prompt.",
+    "A step that needs more than one prompt holds them in one code block, one prompt on each line, in the order to run them.",
+  ]) has(shapes, s);
+});
+
+test("both skills name the slip trigger and the scope trigger and say when the phase totals moved, in the same words", () => {
+  const step6 = between(section(CP, "## Process"), "6. **Tick the milestone gates**", "\n7. ");
+  assert.notEqual(step6, "", "step 6 of hsdd-checkpoint");
+  for (const s of ["The **slip trigger** fires when a milestone is on that line.", "The **scope trigger** fires when the phase totals moved.", TOTALS_MOVED]) has(step6, s);
+  assert.ok(!/or totals\s+moved/.test(CP), "the older words");
+  const when = section(MS, "## When to Use");
+  for (const s of ["the **scope trigger**, a change that moved the phase totals.", TOTALS_MOVED]) has(when, s);
+});
+
+test("the specification records the decisions of 2026-12-18 and what is true of the tutorials now", () => {
+  const ch10 = between(SPEC19, "\n## 10. Rulings and Calls\n", null);
+  const heading = "\n### 10.5 Decided for the owner on 2026-12-18\n";
+  assert.ok(ch10.indexOf("\n### 10.4 Considered and not chosen\n") > 0, "10.4");
+  assert.ok(ch10.indexOf(heading) > ch10.indexOf("\n### 10.4 Considered and not chosen\n"), "10.5 after 10.4");
+  const s105 = between(ch10, heading, null);
+  has(s105, "On 2026-12-18 the owner asked the author to make the open decisions for him and to write the tutorials' management files again. The decisions in the table are the author's, made on that request; the owner can still correct each one.");
+  const lines = s105.split("\n");
+  const head = lines.indexOf("| Decision | Reason |");
+  assert.ok(head > 0, "the table");
+  const rows = lines.slice(head + 2).filter((l, i, all) => all.slice(0, i + 1).every((x) => x.startsWith("|")));
+  assert.equal(rows.length, 9, "N1 to N7 and two rows on the tutorials");
+  for (const s of [DONE_RULE, TOTALS_MOVED, "a letter that the plan's decisions use", "one or two capital letters, a hyphen and a number", "`When` line"]) has(s105, s);
+  // §10.1 has the owner's words of that day, and its opening stays true.
+  const s101 = between(ch10, "\n### 10.1 The owner's rulings\n", "\n### 10.2 ");
+  has(s101, "\"regenerate those files\"");
+  assert.ok(!s101.includes("Each is the owner's, of 2026-12-17.\n"), "the opening of 10.1");
+  // §10.2 and §10.3 say that the calls stand unless he corrects one.
+  for (const h of ["\n### 10.2 ", "\n### 10.3 "]) {
+    has(between(ch10, h, "\n| "), "On 2026-12-18 he asked the author to decide the open points for him, and the calls stand (§10.5) unless he corrects one.");
+  }
+  const old = "| The tutorials are not regenerated in this release. |";
+  assert.ok(!SPEC19.includes(old), "the row of 10.2 is marked");
+  has(SPEC19, "| The tutorials are not regenerated in this release. Reversed by the owner on 2026-12-18 (§10.1, §10.5). |");
+  // The statements that said the opposite.
+  for (const gone of ["This release does not regenerate them.", "No management file, phase plan, tutorial file, earlier specification or past changelog entry is edited."]) {
+    assert.ok(!norm(SPEC19).includes(norm(gone)), gone);
+  }
+  has(between(SPEC19, "\n### 8.5 ", "\n## 9. "), "Each dated document keeps its date, its IDs, its facts, its ticks and its links; only the form changes.");
+  // The reader of the checkpoint page (§6.2) states the form of a decision id.
+  has(between(SPEC19, "\n### 6.2 The checkpoint page\n", "\n### 6.3 "), "A decision id is one or two capital letters, a hyphen and a number");
 });

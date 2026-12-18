@@ -29,7 +29,7 @@ Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{s
 <!-- the Code table
 A row is written only for a code that this plan uses.
 Step: one row per prefix letter that the step tables use (S-n, C-n, H-n ...), with the name of its group.
-A step carried from an older plan keeps its ID even when its prefix is the decisions' letter, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.
+A step carried from an older plan keeps its ID even when its prefix is a letter that the plan's decisions use, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.
 Decision: the row shows the form that the plan's decisions have, D-n unless the previous plan uses another letter.
 The letter n is written as it is: a code cell shows the form of the code, not one code.
 Outside the code cells, the file names in the Finding row and the Milestone row and the group name in a Step row are slots, and every other cell is fixed text.
@@ -121,6 +121,8 @@ column and the Unblocks lines}
 
 ### {step-id} · {title} 🤖 ({owner})
 
+**When:** «write: the condition under which the step runs, one sentence»
+
 **Prompt:**
 
 ```
@@ -131,6 +133,8 @@ column and the Unblocks lines}
 
 ### {step-id} · {title} 👤 ({owner})
 
+**When:** «write: the condition under which the step runs, one sentence»
+
 **Why:** «write: one or two sentences» ({F-ids})
 
 **Do:**
@@ -138,6 +142,11 @@ column and the Unblocks lines}
 - [ ] «write: one action, with the file, branch or person it applies to»
 
 **Done when:** «write: one thing a person can check, one sentence»
+
+<!-- variants of a step detail
+When:                                                 left out when the step runs as soon as its Depends cell is met
+Prompt, for a step that needs more than one prompt:   one code block, one prompt on each line, in the order to run them
+-->
 
 ## External tracks
 

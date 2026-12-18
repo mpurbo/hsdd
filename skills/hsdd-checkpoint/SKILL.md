@@ -360,8 +360,12 @@ that holds `hsdd/`.
    current milestone document, that line takes the template's wording
    `cannot be checked before the second report`. A previous report whose
    section says that there is no milestone document does not count.
-   Evaluate the re-baseline trigger: a milestone on that line, or totals
-   moved. When it fires, the `Dates need a new plan` line reads `yes`
+   Evaluate the two re-baseline triggers. The **slip trigger** fires when a
+   milestone is on that line. The **scope trigger** fires when the phase
+   totals moved. The phase totals moved when the gates of the milestone
+   document no longer hold the plan: a planned phase of a node that the
+   gates name is in no gate, or a gate names a phase that is dropped. When
+   a trigger fires, the `Dates need a new plan` line reads `yes`
    with its reason, the closing report says so first, and the run hands off
    to `hsdd-milestone`; do not re-baseline here. With no current document
    (after a seal, or before any milestone document exists), the section
@@ -643,7 +647,7 @@ The template is `templates/execution-plan.md`.
   `D-n` in a first plan.
 - **Step tables.** A step keeps its ID from plan to plan, and an ID is
   never reused. The prefix of a new step is never a letter that the Legend
-  gives to another code: the letter of the plan's decisions (`D` in a
+  gives to another code: a letter that the plan's decisions use (`D` in a
   first plan), `E`, `F` or `M`. A step carried from an older plan keeps
   its ID even when its prefix is one of those; its Legend row then lists
   the IDs one by one (`F-1`), not as `F-n`. An Action cell holds one
@@ -651,7 +655,12 @@ The template is `templates/execution-plan.md`.
   citations goes into the step's detail block.
 - **Step details.** Every step in every step table has exactly one detail
   block: a prompt and a Validate line for a 🤖 or 🤝 step, a Why, Do and
-  Done when briefing for a 👤 step.
+  Done when briefing for a 👤 step. A step that does not run as soon as
+  its Depends cell is met opens its block with a `When` line, one sentence
+  that states the condition. A condition is never written in the Unblocks
+  line of a sync, in the Action cell or after the prompt. A step that needs
+  more than one prompt holds them in one code block, one prompt on each
+  line, in the order to run them.
 - **Plan graph.** Draw it from the step tables and the sync sections: one
   node per sync that has a section, one node per batch of steps inside its
   lane's subgraph, never one node per phase; edges from the Depends cells
@@ -735,7 +744,7 @@ writes live under `hsdd/management/`, plus `hsdd/summary/` through
 - [ ] Every decision queued for a sync is defined once, in that sync's
       Agenda, and only cited everywhere else.
 - [ ] The atlas is the script's output, unedited.
-- [ ] Milestone gates ticked; re-baseline trigger evaluated and reported.
+- [ ] Milestone gates ticked; both re-baseline triggers evaluated and reported.
 - [ ] No file outside `hsdd/management/` modified, except `hsdd/summary/`
       through step 7 and `hsdd/scripts/checkpoint/` at Setup.
 - [ ] When `hsdd/summary/` exists: the Stale summaries item is filled, the
@@ -793,7 +802,7 @@ writes live under `hsdd/management/`, plus `hsdd/summary/` through
 | "I found something contested — I'll ask the operator to decide before I finish" | The plan is the decision's home and the sync is its venue. Write the step, name the owner, and point at it. A decision extracted from whoever happened to run the checkpoint is one the team never saw. |
 | "The other repo's path wasn't given; I'll review what I can see" | A report that counts one lane of a two-lane project is wrong, not partial. Ask for the paths and stop until you have them. |
 | "I'll run this in the spec repo — that's where the documents go" | The spec repo has no code, no openspec, no gates, and editing a standalone clone strands every submodule pointer. Run from an implementation repo; the tree is at `hsdd/`. |
-| "The milestone is late again; I'll adjust the dates" | A milestone late in two reports in a row fires the re-baseline trigger, which belongs to hsdd-milestone and the stakeholders. Tick, report, hand off. |
+| "The milestone is late again; I'll adjust the dates" | A milestone late in two reports in a row fires the slip trigger, which belongs to hsdd-milestone and the stakeholders. Tick, report, hand off. |
 | "The table cell already says everything the briefing would" | Then the cell is unreadable, which is the defect. The agent running a 🤖 step can be re-prompted mid-task; the human running a 👤 step has only what the plan gave them. The cell indexes, the block instructs. |
 | "The Depends column already encodes the graph" | Rows are read one at a time; parallelism and funnels are shapes, invisible until drawn. The first thing the field asked for back was the diagram. Derive it from the tables and draw it. |
 | "The sync has an agenda row in the table — that's the checklist" | An agenda names topics; a gate needs entry criteria, exit criteria, and what they unblock. Steps depend on this sync: if nothing defines its discharge, every one of them inherits an undefined dependency. |

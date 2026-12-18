@@ -8,7 +8,7 @@
 > each file is a list. A generated document says that a phase "waits on" an
 > open question, and no longer uses the older word for it (chapter 7).
 > Every script that reads these files reads the v0.18 form and the v0.19
-> form, and no existing document is rewritten. Read it against v0.10.2,
+> form, and an upgrade rewrites no existing document. Read it against v0.10.2,
 > v0.11.0, v0.12.0, v0.13.1, v0.14.0, v0.15.2, v0.17.0 and v0.18.0; only
 > the changes are stated here. Everything in those documents not touched
 > below still stands.
@@ -104,8 +104,11 @@ fine, I just want the document generated (from now on) avoids that word."
 - **Who writes the three documents.** No script writes the progress
   report, the execution plan or the milestone document. The model fills
   their templates.
-- **Any existing document.** No management file, phase plan, tutorial
-  file, earlier specification or past changelog entry is edited. The
+- **Any existing document.** No management file, phase plan, earlier
+  specification or past changelog entry is edited. The tutorials are the
+  one exception: on the owner's request of 2026-12-18, their progress
+  reports, execution plans and atlases are written again in the v0.19
+  form, and every other tutorial file stays as recorded (§8.5). The
   scripts keep reading the forms those documents use.
 - **Intake records, sweep records and seal plans.** Their headers are lists
   already.
@@ -242,7 +245,8 @@ The block in each of §3.1 to §3.3 is the template, and the template file is
 that block byte for byte with one newline at its end.
 `test/management-text.test.mjs` holds each file equal to its block. The
 fixed text is the owner's. A change to it is made here first and needs his
-confirmation, and §10.2 lists the changes that still wait for it.
+confirmation. §10.2 lists the changes made after he confirmed the drafts,
+and §10.5 those of 2026-12-18, which he asked the author to decide for him.
 
 The atlas has no template file. The block of §3.4 is the shape of what the
 script of chapter 5 writes.
@@ -319,7 +323,7 @@ The dates need a new plan:                                  - **Dates need a new
 
 ## What is done
 
-A phase is done when its verification document is merged to `{main-branch}` and a person signed it.
+A phase is done when its verification document is merged to `{main-branch}` with a sign-off.
 
 ### {node-id}
 
@@ -451,7 +455,7 @@ Repo baselines, for a repository that holds hsdd/ as a submodule:   - `{repo}@{s
 <!-- the Code table
 A row is written only for a code that this plan uses.
 Step: one row per prefix letter that the step tables use (S-n, C-n, H-n ...), with the name of its group.
-A step carried from an older plan keeps its ID even when its prefix is the decisions' letter, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.
+A step carried from an older plan keeps its ID even when its prefix is a letter that the plan's decisions use, E, F or M. The row of that prefix then lists the IDs one by one (F-1), not as F-n.
 Decision: the row shows the form that the plan's decisions have, D-n unless the previous plan uses another letter.
 The letter n is written as it is: a code cell shows the form of the code, not one code.
 Outside the code cells, the file names in the Finding row and the Milestone row and the group name in a Step row are slots, and every other cell is fixed text.
@@ -543,6 +547,8 @@ column and the Unblocks lines}
 
 ### {step-id} · {title} 🤖 ({owner})
 
+**When:** «write: the condition under which the step runs, one sentence»
+
 **Prompt:**
 
 ```
@@ -553,6 +559,8 @@ column and the Unblocks lines}
 
 ### {step-id} · {title} 👤 ({owner})
 
+**When:** «write: the condition under which the step runs, one sentence»
+
 **Why:** «write: one or two sentences» ({F-ids})
 
 **Do:**
@@ -560,6 +568,11 @@ column and the Unblocks lines}
 - [ ] «write: one action, with the file, branch or person it applies to»
 
 **Done when:** «write: one thing a person can check, one sentence»
+
+<!-- variants of a step detail
+When:                                                 left out when the step runs as soon as its Depends cell is met
+Prompt, for a step that needs more than one prompt:   one code block, one prompt on each line, in the order to run them
+-->
 
 ## External tracks
 
@@ -599,7 +612,9 @@ What differs from v0.18 (v0.10.0 §12.4):
 - **Step tables and step details.** Each has one section: `## Step tables`
   with one `###` heading per lane or group, and `## Step details`. v0.10.0
   §12.4 also allows a detail block under its sync section, which the
-  checkpoint page does not read.
+  checkpoint page does not read. A detail block opens with a `When` line
+  when the step does not run as soon as its Depends cell is met, and its
+  code block may hold several prompts, one on each line.
 - **Waived.** The second column of the table is `Reason`. The table is
   left out when no finding is waived.
 - **External tracks.** The columns are fixed. The section holds the one
@@ -1149,7 +1164,7 @@ form, and each has a fixture in the v0.18 form that must still pass.
 
 ### 6.2 The checkpoint page
 
-`extract-checkpoint.mjs` of `hsdd-summary` changes in three places:
+`extract-checkpoint.mjs` of `hsdd-summary` changes in four places:
 
 - **Header fields.** A field is read from a list item (`- **Field:**
   value`) as well as from a paragraph line (`**Field:** value`). A nested
@@ -1166,8 +1181,13 @@ form, and each has a fixture in the v0.18 form that must still pass.
   the script wrote.
 - **Waivers.** The table is read with a `Reason` column as well as with a
   `Disposition` column.
+- **Decision ids** (§10.5). A decision id is one or two capital letters, a
+  hyphen and a number, such as `D-1` or `A-1`. An Agenda paragraph that
+  starts with such an id in bold is a decision; before, only `D-n` was
+  read. A plan that `hsdd-auto` started names its decisions by the letter
+  of the sync, and a carried decision keeps its id (§8.1).
 
-The extractor changes in these three places only. The templates keep
+The extractor changes in these four places only. The templates keep
 every other form it reads (chapter 3). These differences need no code:
 
 - `Mode` for `Method`, and `Date` for `Created`. No script reads any of
@@ -1190,7 +1210,10 @@ badly in them:
   items shows its row of the table, as before.
 
 No other view, check or schema changes, except the label and the message
-of §7.2.
+of §7.2 and the decision ids. For the decision ids, `dependsRefs` in
+`graph.mjs` reads an id in a Depends cell as a decision when an Agenda
+defines it, and the schema of the checkpoint model takes the id of the
+form above. A `D-n` id is read as before.
 
 `test/management-forms.test.mjs` holds the fixture tree's progress report
 and execution plan of 2026-10-02 in the v0.19 form, and compares the model
@@ -1319,8 +1342,9 @@ of the plan model, the check id `contingent`, and the CSS role
 schema of the plan model does not change.
 
 Documents that exist keep the word: phase plans in existing trees, the
-tutorials' recorded files, the specifications of earlier releases and past
-changelog entries. No skill rewrites a marker in a phase plan that exists.
+tutorials' recorded files other than the management files that §8.5
+names, the specifications of earlier releases and past changelog entries.
+No skill rewrites a marker in a phase plan that exists.
 
 ### 7.5 The sentences about older plans, and the guard
 
@@ -1403,7 +1427,12 @@ pins in a skill stays word for word.
   document, the section holds the one line that the template gives. When
   a tick seals the milestone document, the Bottom line sentence of the
   progress report says that the campaign closed, and the closing report
-  recommends `hsdd-milestone`.
+  recommends `hsdd-milestone`. The step names the two re-baseline triggers
+  as `hsdd-milestone` does, the slip trigger and the scope trigger, and
+  carries this sentence (§10.5): "The phase totals moved when the gates of
+  the milestone document no longer hold the plan: a planned phase of a
+  node that the gates name is in no gate, or a gate names a phase that is
+  dropped."
 - **`## Writing a Management File`**, the block of §4.1, directly before
   `## Document Shapes`.
 - **`## Document Shapes`.** The section no longer lists the sections of a
@@ -1438,15 +1467,22 @@ pins in a skill stays word for word.
     a new one takes the next free number in that plan's form, `D-n` in a
     first plan.
   - Step tables: the prefix of a new step is never a letter that the
-    Legend gives to another code, the letter of the plan's decisions (`D`
-    in a first plan), `E`, `F` or `M`; a carried step keeps its ID, and its
-    Legend row lists the IDs one by one.
+    Legend gives to another code, a letter that the plan's decisions use
+    (`D` in a first plan), `E`, `F` or `M`; a carried step keeps its ID,
+    and its Legend row lists the IDs one by one.
   - Timeline: its week numbers are those of the milestone document; with no
     milestone document, week 1 is the week that holds the plan's `Date`.
     The skill adds no sentence for the case after a re-baseline: a plan is
     not rewritten after it is published, so its week numbers stay those of
     the milestone document that was current when it was written, until the
     next checkpoint.
+- **`## Document Shapes`, on 2026-12-18 (§10.5).** The Step details rule
+  of the execution plan gains three sentences: a step that does not run as
+  soon as its Depends cell is met opens its block with a `When` line, one
+  sentence that states the condition; a condition is never written in the
+  Unblocks line of a sync, in the Action cell or after the prompt; a step
+  that needs more than one prompt holds them in one code block, one prompt
+  on each line, in the order to run them.
 - **Quality Gates.** The gate of §4.3 is added. The two gates for the
   atlas become one: "The atlas is the script's output, unedited." The gate
   on baselines and companion links names the header list.
@@ -1476,7 +1512,9 @@ and copy no comment. `## Writing a Management File` above gives the rules.
 - **When to Use.** The two triggers have one wording, the same two
   conditions as step 6 of `hsdd-checkpoint`: the slip trigger is a
   milestone late in two progress reports in a row, and the scope trigger
-  is a change that moved the phase totals. The opening names no trigger.
+  is a change that moved the phase totals. When to Use carries the
+  sentence of §8.1, step 6, that says when the phase totals moved, word for
+  word. The opening names no trigger.
 - **Process, step 2.** The source of the rate goes to the `Rate` line of
   the header (§3.3).
 - **Process, step 5.** The step keeps its two rules: the `ext:` mark
@@ -1521,7 +1559,8 @@ tells an agent or a script what to read in an older document stays.
 | File | Change | Stated in |
 |------|--------|-----------|
 | `skills/hsdd-checkpoint/scripts/` (new) | The atlas script and its two vendored files | chapter 5 |
-| `skills/hsdd-summary/scripts/extract-checkpoint.mjs` | List headers, the atlas table, the `Reason` column | §6.2 |
+| `skills/hsdd-summary/scripts/extract-checkpoint.mjs` | List headers, the atlas table, the `Reason` column, decision ids | §6.2 |
+| `skills/hsdd-summary/scripts/graph.mjs` and `checkpoint-model.schema.json` | Decision ids | §6.2 |
 | `skills/hsdd-summary/scripts/views-checkpoint.mjs` | A decision's options as a list, and the gate of a reached milestone with no items | §6.2 |
 | `skills/hsdd-summary/scripts/extract-plan.mjs` and its copies | The second marker | §7.3, §6.6 |
 | `skills/hsdd-summary/scripts/checks-plan.mjs` | The message of the check | §7.2 |
@@ -1551,8 +1590,18 @@ tells an agent or a script what to read in an older document stays.
 - **`CHANGELOG.md`:** the entry for 0.19.0, with a note on upgrading from
   0.18.0.
 
-The tutorials' management files are history. This release does not
-regenerate them.
+The tutorials, on the owner's request of 2026-12-18 (§10.1):
+
+- The progress reports, execution plans and atlases under
+  `docs/tutorial/simple-login-update/` and `docs/tutorial/meeting-rooms/`
+  are written again in the form of this release. Each dated document keeps
+  its date, its IDs, its facts, its ticks and its links; only the form
+  changes. The atlas of each tree is written by the atlas script, run
+  inside this repository, so its Baselines item names this repository's
+  commit.
+- Everything else in the tutorials stays as recorded: the specs, the phase
+  plans (which keep the older marker of a waiting phase), the intake
+  records, the run's records and the process logs.
 
 ---
 
@@ -1636,7 +1685,8 @@ frozen set when v0.19.0 is released.
 
 ### 10.1 The owner's rulings
 
-Each is the owner's, of 2026-12-17.
+Each is the owner's, of 2026-12-17, except the last row, which is of
+2026-12-18.
 
 | Ruling | His words or his act |
 |--------|----------------------|
@@ -1647,11 +1697,14 @@ Each is the owner's, of 2026-12-17.
 | The first section of an execution plan explains the codes that the plan uses, with where each is defined. | His request for the Legend table. |
 | The atlas is written by a script. | "Let's render atlas by script." |
 | No document that is generated from this release on holds the word that chapter 7 replaces. Reading it stays allowed. | "reading it is fine, I just want the document generated (from now on) avoids that word." |
+| The tutorials' management files are written again in the form of this release (§8.5). | "regenerate those files", on 2026-12-18, in the same request that asked the author to make the open decisions for him (§10.5). |
 
 ### 10.2 The calls of the design record, and what changed in the drafts
 
 These are the author's calls in the design record. The owner has not ruled
-on them; each is open to his correction.
+on them; each is open to his correction. On 2026-12-18 he asked the author
+to decide the open points for him, and the calls stand (§10.5) unless he
+corrects one.
 
 | Call | Reason |
 |------|--------|
@@ -1662,14 +1715,15 @@ on them; each is open to his correction.
 | The overview diagram of the milestone document is dropped. | The new table shows the sequence (§3.3). |
 | `Audience` and `Execution detail` leave the header of the milestone document. | The reader knows the audience, and `Companion docs` links the plan. |
 | The table of codes is in the execution plan only. The progress report has none. | The owner asked for it in the execution plan. |
-| The tutorials are not regenerated in this release. | Their management files are history. |
+| The tutorials are not regenerated in this release. Reversed by the owner on 2026-12-18 (§10.1, §10.5). | Their management files are history. |
 | Where the checkpoint page reads a form, the templates keep the v0.18 form (the lists of "what was kept" in chapter 3). Against the drafts that the owner first confirmed, this changed the step table (no `Mode` column, a `Finding` column), the Findings register (no column for the plan step), the Blockers (a numbered list, not a table), the heading of a sync section, and the briefing of a step for a person (paragraphs, not a list). | The checkpoint page reads these forms, and they are not what made the documents hard to read. A reviewer's check of the drafts found this. |
 | The atlas reads `origin/{main}` before the local `{main}`. | A submodule is often on a detached `HEAD` with no local `{main}`, and a local branch may be behind the server (§5.3). |
 | The replacement word is "waits on", in the forms of §7.2, and the text of the skills changes with it. | The model copies the skills' text into the documents. |
 | A phase plan that exists keeps its marker. No skill rewrites it. | Existing documents are not rewritten (§7.4). |
 
 The owner confirmed the four drafts on 2026-12-17. The drafts changed after
-that in the places below, and the owner has not ruled on these changes. The
+that in the places below, and the owner has not ruled on these changes. On
+2026-12-18 the author decided for him that they stand (§10.5). The
 files in `review/2026-12-17-management-templates/` hold the text as it is
 now, equal to the blocks of chapter 3.
 
@@ -1722,8 +1776,9 @@ now, equal to the blocks of chapter 3.
   form of the plan's decisions, `D-n` unless the previous plan uses another
   letter.
 - The comment under the Legend table says that a step carried from an older
-  plan keeps its ID when its prefix is the decisions' letter, `E`, `F` or
-  `M`, and that the row of that prefix lists the IDs one by one.
+  plan keeps its ID when its prefix is a letter that the plan's decisions
+  use, `E`, `F` or `M`, and that the row of that prefix lists the IDs one by
+  one. Before 2026-12-18 it said "the decisions' letter" (§10.5).
 - The comment under the gate status table of the progress report has a
   variant for a phase that is in progress, `` ☐ `{phase-id}`, in progress ``,
   and one for a phase that can start now, `` ☐ `{phase-id}`, not started ``.
@@ -1755,12 +1810,17 @@ now, equal to the blocks of chapter 3.
 - A comment under the Milestones table of the milestone document says that
   the row `Waiting on an external answer` is left out when no phase waits
   on an external answer.
+- On 2026-12-18 (§10.5): the sentence above the tables of `What is done`
+  ends `with a sign-off`, where it ended `and a person signed it`; each form
+  of a step detail opens with a `When` line, and a comment gives its
+  variant and the one for several prompts.
 
 ### 10.3 The calls made in this document
 
 These were made while this document was written, where the design record
 was silent or left the choice to the builder. The owner has not ruled on
-them.
+them. On 2026-12-18 he asked the author to decide the open points for him,
+and the calls stand (§10.5) unless he corrects one.
 
 | Call | Reason |
 |------|--------|
@@ -1808,4 +1868,23 @@ them.
 |-------------|---------|
 | Templates filled by the model for all four files, with no script. | The atlas has no part that needs judgement, so a model would only copy values. |
 | A script that assembles every document from a data file that the model writes. | It gives the largest saving and makes the largest change: a new data format, and a script inside the evidence pass, which works today. |
-| Editing existing documents to the new header or the new word. | Historical documents are never rewritten, and the owner's ruling is about documents generated from now on. |
+| Editing existing documents to the new header or the new word. | Historical documents are never rewritten, and the owner's ruling is about documents generated from now on. The tutorials' management files are the one exception, on the owner's request of 2026-12-18 (§8.5). |
+
+### 10.5 Decided for the owner on 2026-12-18
+
+On 2026-12-18 the owner asked the author to make the open decisions for
+him and to write the tutorials' management files again. The decisions in
+the table are the author's, made on that request; the owner can still
+correct each one.
+
+| Decision | Reason |
+|----------|--------|
+| The checkpoint page reads a decision id of any letter. A decision id is one or two capital letters, a hyphen and a number. `extract-checkpoint.mjs` reads an Agenda paragraph that starts with such an id in bold as a decision, `dependsRefs` in `graph.mjs` reads an id in a Depends cell as a decision when an Agenda defines it, and the schema of the checkpoint model takes the id (§6.2). A `D-n` id is read as before. | A plan that `hsdd-auto` started names its decisions by the letter of the sync (`A-1` to `A-11` in Sync A of the `meeting-rooms` tutorial), and this release says that a carried decision keeps its ID. Before the change such a sync showed an empty agenda, each Depends cell that named one of its decisions was an unresolved reference, and nothing said that anything was missing. The final review found the gap, which is older than this release, and it was left for the owner. The schema changes too, because without it the page refuses to render such a plan. |
+| The fixed sentence above the tables of `What is done` reads "A phase is done when its verification document is merged to `{main-branch}` with a sign-off." It said "and a person signed it". | A sign-off may be delegated (`{agent} for {person}`), and the old sentence was not true for those rows. `hsdd-checkpoint` keeps its rule for a delegated sign-off: the delegated sign-offs form one finding, for the person to ratify. |
+| The phase totals moved when the gates of the milestone document no longer hold the plan: a planned phase of a node that the gates name is in no gate, or a gate names a phase that is dropped. Step 6 of `hsdd-checkpoint` and When to Use of `hsdd-milestone` carry this sentence, and both call the two re-baseline triggers the slip trigger and the scope trigger (§8.1, §8.2). The user's guide says the same. | Neither skill said what the totals are compared with. The definition can be checked at every checkpoint from the milestone document and the phase plans, and it stays true until a re-baseline changes the gates. |
+| The atlas script keeps its warning on a third-level heading under `## Phase Plan` that is not a phase, and the tutorials' specs that hold a `### Decisions` section there keep it. No script and no spec changes. | The warning is the plan reader's own entry, "could not be read", the same entry that the plan page shows, so the atlas and the page agree. The specs are records. A project with such a heading files one finding and either waives it or moves the heading. |
+| The template text that changed after the owner confirmed the drafts stands as §10.2 lists it, with the calls of §10.3. | Each change answers a case that a trial run or a review found. Taking one back would bring its case back. |
+| A step detail may open with a `When` line, one sentence that states the condition under which the step runs; the line is left out when the step runs as soon as its Depends cell is met. A step that needs more than one prompt holds them in one code block, one prompt on each line, in the order to run them. A condition is never written in the Unblocks line of a sync, in the Action cell or after the prompt (§3.2, §8.1). | In all three rounds of the trials a run wrote a sentence that says when a step runs, and a step with two prompts, where the form had no place for either. The checkpoint page needs no change: it takes the first code block after `**Prompt:**`, and it shows the whole block of a detail. |
+| The prefix of a new step is never a letter that the plan's decisions use (`D` in a first plan), `E`, `F` or `M`. The rule of `hsdd-checkpoint`, §8.1 and the comment under the Legend said "the letter of the plan's decisions" or "the decisions' letter". | A plan that `hsdd-auto` started names its decisions by the letter of each sync, so one plan can use several letters for its decisions (`A-n`, `B-n`). |
+| The progress reports, execution plans and atlases under `docs/tutorial/simple-login-update/` and `docs/tutorial/meeting-rooms/` are written again in the form of this release. Each dated document keeps its date, its IDs, its facts, its ticks and its links; only the form changes. The atlas of each tree is written by the atlas script, run inside this repository, so its Baselines item names this repository's commit (§8.5). | The owner asked for it (§10.1). The files are written again as a transposition, not by a new checkpoint run, because a new run would add documents of 2026-12-18 and change the story that the tutorials record. The repository of the recorded run no longer exists, and a run of the script inside this repository can be repeated by anyone at that commit. The atlas's baseline then differs from the baselines that the progress report of the same day names. |
+| Everything else in the tutorials stays as recorded: the specs, the phase plans (which keep the older marker of a waiting phase), the intake records, the run's records and the process logs. | They record what the runs did. The scripts read both markers of a waiting phase (§7.3), and no skill rewrites a phase plan that exists (§7.4). |
