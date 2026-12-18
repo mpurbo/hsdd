@@ -157,6 +157,7 @@ const EXEC = [
         "Every finding is in the register and has a plan step that owns it.",
       ])}
       <p class="hint">With HSDD v0.10.2 or later, the checkpoint also reports v1's migrated consumers for reconcile to move to former_consumers, and lists the delegated sign-offs in one finding for the owner to ratify.</p>
+      <p class="hint">The progress report, the execution plan and the atlas shown at this stage were written again in the form of HSDD v0.19.0 on 2026-12-18. Their dates, IDs and facts are the run's.</p>
       <p class="files-line">Compare: ${fileBtn(RECORD)}</p>`,
     visual: (s) => `<h3>What the checkpoint did</h3>${checkpointView(s)}`,
   },

@@ -203,6 +203,7 @@ const EXEC = [
         "Your review lines are in the findings if they disagree with what shipped.",
         "Every finding has a step or an agenda item that owns it.",
       ])}
+      <p class="hint">The progress report, the execution plan and the atlas shown here were written again in the form of HSDD v0.19.0 on 2026-12-18. Their dates, IDs and facts are the run's.</p>
       <p class="files-line">Compare: ${fileBtn(RECORD)} ${fileBtn("hsdd/management/2026-11-01-progress.md")} ${fileBtn("hsdd/management/2026-11-01-execution-plan.md")}</p>`,
     visual: (s) => `<h3>What the checkpoint did</h3>${checkpointView(s)}`,
   },
