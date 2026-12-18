@@ -207,7 +207,9 @@ function syncId(text) {
 
 // An Agenda's decisions, in either form: a paragraph led by
 // "**D-49 · question?**" (the bold may wrap lines) followed by its options,
-// or a table with ID and Decision columns.
+// or a table with ID and Decision columns. The id may have any one or two
+// capital letters: a plan that hsdd-auto started names its decisions by the
+// letter of the sync (A-1, B-2), and a later plan keeps that form.
 function decisions(ls, from, to) {
   const t = tables(ls, from, to).find((x) => column(x, "id") >= 0 && column(x, "decision") >= 0);
   if (t) {
@@ -217,7 +219,7 @@ function decisions(ls, from, to) {
   const out = [];
   let cur = null;
   for (const b of blocks(ls, from, to)) {
-    const m = b.type === "p" ? /^\*\*(D-\d+[′″']*)\s*(?:·|\u2014|-|:)\s*(.*?)\*\*\s*(.*)$/.exec(b.text) : null;
+    const m = b.type === "p" ? /^\*\*([A-Z]{1,2}-\d+[′″']*)\s*(?:·|\u2014|-|:)\s*(.*?)\*\*\s*(.*)$/.exec(b.text) : null;
     if (m) {
       cur = { id: m[1], question: plain(m[2]), parts: [m[3]] };
       out.push(cur);

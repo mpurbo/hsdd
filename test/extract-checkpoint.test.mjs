@@ -132,6 +132,24 @@ test("an older plan: bold-label parts, a table agenda, lanes from owners", () =>
   assert.equal(p.details[0].title, "fix the test");
 });
 
+// A plan that hsdd-auto started names its decisions by the letter of the sync, and a later plan keeps that form.
+test("an Agenda's decisions are read whatever the letter of their id: A-1 in Sync A, B-2 in Sync B", () => {
+  const p = parsePlan(toLines([
+    "## Sync A · region, Mon (gating)", "", "### Agenda", "",
+    "**A-1 · Which region hosts the sessions?** (F-3)", "", "- (a) eu-west", "- (b) ap-southeast", "", "**Lands in:** ADR-002.", "",
+    "## Sync B · rollout, Thu (gating)", "", "### Agenda", "",
+    "**B-2 · Does the rollout wait for the audit?**", "", "- (a) yes", "- (b) no", "", "**Lands in:** the phase plan.", "",
+    "## Step tables", "", "| ID | Owner | Action | Depends | ☐ |", "|---|---|---|---|---|",
+    "| C-2 | API | Record the region. | Sync A (A-1) | ☐ |", "| C-3 | API | Start the rollout. | B-2, C-2 | ☐ |",
+  ].join("\n")));
+  assert.deepEqual(p.syncs.map((s) => [s.id, s.decisions.map((d) => [d.id, d.question, d.landsIn])]), [
+    ["A", [["A-1", "Which region hosts the sessions?", "ADR-002."]]],
+    ["B", [["B-2", "Does the rollout wait for the audit?", "the phase plan."]]],
+  ]);
+  assert.equal(p.syncs[0].decisions[0].text, "(F-3)\n\n- (a) eu-west\n- (b) ap-southeast");
+  assert.deepEqual(p.steps.map((s) => s.id), ["C-2", "C-3"]);
+});
+
 test("atlas rows resolve short node names; the total row is skipped", () => {
   assert.deepEqual(m.atlas.map((a) => [a.node, a.done, a.live, a.warn]), [["acme.api", 2, 3, false], ["acme.web.console", 1, 3, true], ["acme.ops", 0, 0, false]]);
 });

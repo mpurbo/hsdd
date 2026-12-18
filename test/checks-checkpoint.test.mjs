@@ -22,6 +22,12 @@ test("schema: codingMethod accepts vanilla and rejects other", () => {
   assert.equal(validate(SCHEMA, withMethod("other")).length, 1);
 });
 
+test("schema: a decision id is one or two capital letters, a hyphen and a number", () => {
+  const withId = (id) => { const m = completedCheckpoint(); m.plan.syncs[0].decisions[0].id = id; return m; };
+  for (const id of ["D-1", "A-1", "B-12", "AB-3", "D-49′"]) assert.deepEqual(validate(SCHEMA, withId(id)), [], id);
+  for (const id of ["Q1", "d-1", "D-x"]) assert.equal(validate(SCHEMA, withId(id)).length, 1, id);
+});
+
 test("errors: unparsed items and duplicate steps", () => {
   assert.match(crossCheckCheckpoint(extractCheckpoint(TREE)).errors[0], /^1 unparsed item\(s\) remain/);
   const m = completedCheckpoint();
@@ -63,6 +69,31 @@ test("dependsRefs: syncs, decisions standing for their sync, steps, unresolved",
   const r = dependsRefs("Sync A (D-1), C-5, C-9", new Set(["C-5"]), new Set(["A"]), new Map([["D-1", "A"]]));
   assert.deepEqual(r, { steps: ["C-5"], syncs: ["A"], decisions: ["D-1"], unresolved: ["C-9"] });
   assert.deepEqual(dependsRefs("none", new Set(), new Set(), new Map()), { steps: [], syncs: [], decisions: [], unresolved: [] });
+});
+
+test("dependsRefs: a decision of any letter stands for its sync; an id that no agenda defines is a step or unresolved", () => {
+  const home = new Map([["A-1", "A"], ["B-2", "B"]]);
+  const syncs = new Set(["A", "B"]);
+  assert.deepEqual(dependsRefs("Sync A (A-1), C-2", new Set(["C-2"]), syncs, home), { steps: ["C-2"], syncs: ["A"], decisions: ["A-1"], unresolved: [] });
+  assert.deepEqual(dependsRefs("B-2, A-3", new Set(), syncs, home), { steps: [], syncs: ["B"], decisions: ["B-2"], unresolved: ["A-3"] });
+  // C-2 is a step and no agenda defines it, so it stays a step.
+  assert.deepEqual(dependsRefs("C-2 and A-1", new Set(["C-2"]), syncs, home), { steps: ["C-2"], syncs: ["A"], decisions: ["A-1"], unresolved: [] });
+});
+
+test("dependsRefs: a D-n decision reads as before, and once", () => {
+  const home = new Map([["D-1", "A"]]);
+  assert.deepEqual(dependsRefs("Sync A (D-1), D-1, D-7, C-5", new Set(["C-5"]), new Set(["A"]), home), { steps: ["C-5"], syncs: ["A"], decisions: ["D-1"], unresolved: ["D-7"] });
+});
+
+test("a plan whose decisions are A-n gives the checks and the graph of the same plan with D-n", () => {
+  const m = completedCheckpoint();
+  const toA = (t) => t.replace(/\bD-(\d+)/g, "A-$1");
+  for (const s of m.plan.syncs) s.decisions = s.decisions.map((d) => ({ ...d, id: toA(d.id) }));
+  for (const s of m.plan.steps) s.depends = toA(s.depends);
+  assert.ok(m.plan.steps.some((s) => /\bA-1\b/.test(s.depends)), "a step depends on A-1");
+  const [a, d] = [crossCheckCheckpoint(m), crossCheckCheckpoint(completedCheckpoint())];
+  assert.deepEqual(a.findings, d.findings);
+  assert.deepEqual(planGraph(m), planGraph(completedCheckpoint()));
 });
 
 test("planGraph: edges from depends, entry and unblocks; collapse batches by lane and layer", () => {
