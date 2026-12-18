@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, cpSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { extractPlan, phaseList, splitTitle, codingMethod } from "../skills/hsdd-summary/scripts/extract-plan.mjs";
@@ -275,4 +275,45 @@ test("a dash range in Collides with stays a range; a reason after a space-dash i
   assert.deepEqual(m.phases.find((p) => p.id === "x.c.1").collidesWith, ["x.a.1", "x.a.2", "x.a.3"]);
   assert.deepEqual(m.phases.find((p) => p.id === "x.c.2").collidesWith, ["x.a.2"]);
   assert.ok(!m.unparsed.some((u) => u.path.endsWith("/collidesWith")), "no unparsed collision entry");
+});
+
+function copyTree() {
+  const dir = mkdtempSync(join(tmpdir(), "hsdd-w-"));
+  cpSync(TREE, dir, { recursive: true });
+  return dir;
+}
+// The forms of the v0.19 marker (specification 7.3), each written on the Dependencies line of acme.api.3 in
+// place of the fixture's v0.18 marker. Markup around the id does not change the reading. The v0.18 form is
+// the fixture as it is, read in "dependencies and collisions from the summary table" above.
+const WAIT_FORMS = [
+  ["the bare id", "waits on OQ1", ["OQ1"]],
+  ["a code span", "waits on `OQ1`", ["OQ1"]],
+  ["bold", "waits on **OQ1**", ["OQ1"]],
+  ["a square bracket", "waits on [OQ1]", ["OQ1"]],
+  ["a round bracket", "waits on (OQ1)", ["OQ1"]],
+  ["a comma list", "waits on OQ-B7, OQ-B9", ["OQ-B7", "OQ-B9"]],
+  ["a comma list of code spans", "waits on `OQ-B7`, `OQ-B9`", ["OQ-B7", "OQ-B9"]],
+  ["words between the marker and the id", "waits on the API (see OQ1)", []],
+  ["another form of the verb", "waiting on OQ1", []],
+  ["underscores, which the reader of ids does not take", "waits on __OQ1__", []],
+];
+for (const [name, form, expected] of WAIT_FORMS) {
+  test(`the v0.19 marker with ${name}: ${form}`, () => {
+    const dir = copyTree();
+    const f = join(dir, "hsdd/spec/acme.api.md");
+    const old = readFileSync(f, "utf8");
+    assert.ok(old.includes("- **Dependencies:** api.2; contingent (OQ1)"));
+    writeFileSync(f, old.replace("contingent (OQ1)", form));
+    assert.ok(readFileSync(f, "utf8").includes(`- **Dependencies:** api.2; ${form}\n`), "the edit applied");
+    const p = extractPlan(dir).phases.find((x) => x.id === "acme.api.3");
+    assert.deepEqual(p.contingentOn, expected);
+  });
+}
+test("a sentence with 'waits on' and no open-question id right after it marks nothing", () => {
+  const dir = copyTree();
+  const f = join(dir, "hsdd/spec/acme.web.console.md");
+  writeFileSync(f, readFileSync(f, "utf8").replace("- **Scope:**", "- **Scope:** the page waits on the API (see OQ2);"));
+  assert.ok(readFileSync(f, "utf8").includes("the page waits on the API"), "the edit applied");
+  const p = extractPlan(dir).phases.find((x) => x.node === "acme.web.console");
+  assert.deepEqual(p.contingentOn, []);
 });

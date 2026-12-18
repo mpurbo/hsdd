@@ -165,7 +165,10 @@ export function stepRefsIn(text, stepIds) {
 }
 
 // A Depends cell -> the steps, syncs (with sections) and decisions it names.
-// A decision stands for the sync whose agenda defines it.
+// A decision stands for the sync whose agenda defines it. A D-n id is a
+// decision, or unresolved when no agenda defines it. An id of another letter
+// is a decision when an agenda defines it (A-1 in a plan that hsdd-auto
+// started), also when a step has the same id; else a step or unresolved.
 export function dependsRefs(text, stepIds, syncIds, decisionHome) {
   const out = { steps: [], syncs: [], decisions: [], unresolved: [] };
   const t = String(text ?? "").replace(/`/g, "");
@@ -181,7 +184,13 @@ export function dependsRefs(text, stepIds, syncIds, decisionHome) {
     } else out.unresolved.push(m[0]);
   }
   const rest = t.replace(/\bSync\s+[^\s,;()·]+/gi, " ").replace(/\bD-\d+[′″']*/g, " ");
-  for (const m of rest.matchAll(STEP_REF)) (stepIds.has(m[0]) ? out.steps : out.unresolved).push(m[0]);
+  for (const m of rest.matchAll(STEP_REF)) {
+    const home = decisionHome.get(m[0]);
+    if (home) {
+      out.decisions.push(m[0]);
+      out.syncs.push(home);
+    } else (stepIds.has(m[0]) ? out.steps : out.unresolved).push(m[0]);
+  }
   for (const k of Object.keys(out)) out[k] = [...new Set(out[k])];
   return out;
 }

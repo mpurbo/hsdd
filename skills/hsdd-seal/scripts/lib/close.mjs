@@ -54,6 +54,21 @@ export function closeIntake(text, { done, dropped, today, release, phaseIds, cit
   return { text: finish(ls), action: "open" };
 }
 
+// The index just after the last non-blank line of a list header (spec 2.1),
+// or -1 when the header is not a list. The header starts after the title line;
+// it is a list when its first non-blank line is a list item, and it runs while
+// lines are list items, indented continuations or blank.
+export function listHeaderEnd(ls) {
+  let i = ls.length && /^# /.test(ls[0]) ? 1 : 0;
+  while (i < ls.length && !ls[i].trim()) i++;
+  if (i >= ls.length || !/^[-*] /.test(ls[i])) return -1;
+  let end = i + 1;
+  for (let j = i + 1; j < ls.length && (!ls[j].trim() || /^(?:[-*] |\s+\S)/.test(ls[j])); j++) {
+    if (ls[j].trim()) end = j + 1;
+  }
+  return end;
+}
+
 export function tickMilestone(text, { done, dropped, today, release, phaseIds }) {
   const m = parseMilestone(text, phaseIds);
   if (m.sealed) return { text, sealed: true, open: [], absorbed: [] };
@@ -75,9 +90,14 @@ export function tickMilestone(text, { done, dropped, today, release, phaseIds })
   const sealed = m.gates.length > 0 && open.length === 0;
   if (sealed) {
     const first = headings(ls).find((h) => h.level === 2);
-    let at = first ? first.line : ls.length;
-    while (at > 0 && !ls[at - 1].trim()) at--;
-    ls.splice(at, 0, "", `- **Sealed:** ${today}`);
+    const listEnd = listHeaderEnd(ls);
+    if (listEnd >= 0) {
+      ls.splice(listEnd, 0, `- **Sealed:** ${today}`);
+    } else {
+      let at = first ? first.line : ls.length;
+      while (at > 0 && !ls[at - 1].trim()) at--;
+      ls.splice(at, 0, "", `- **Sealed:** ${today}`);
+    }
   }
   return { text: finish(ls), sealed, open, absorbed };
 }

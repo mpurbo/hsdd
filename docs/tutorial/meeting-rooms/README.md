@@ -20,6 +20,15 @@ the skills they were recorded with, so they show those defects, and the
 walkthrough's hints say where a run with the released skills differs.
 [`CHANGELOG.md`](../../../CHANGELOG.md) lists each change.
 
+The progress reports, the execution plans and the atlas under
+`hsdd/management/` of `template/` and `execute/` were written again on
+2026-12-18 in the form of HSDD v0.19.0. Each dated document keeps its date,
+its IDs, its facts and its ticks; only the form is the newer one. The atlas
+is written by the v0.19.0 script, run inside this repository, so its
+`Baselines` item names a commit of this repository, not the commit of the
+run's own repository that the progress report names. The walkthrough's
+checkpoint stage shows these files. Everything else is as the run left it.
+
 ## The three folders
 
 | Folder | What it is | Use it to |

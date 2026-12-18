@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TREE } from "./helpers/plan-fixture.mjs";
 import { toLines } from "../skills/hsdd-summary/scripts/md.mjs";
-import { extractCheckpoint, chainFiles, headerFields, parsePlan, modeOf, lanesFor } from "../skills/hsdd-summary/scripts/extract-checkpoint.mjs";
+import { extractCheckpoint, chainFiles, headerFields, parsePlan, parseAtlas, modeOf, lanesFor } from "../skills/hsdd-summary/scripts/extract-checkpoint.mjs";
 
 const m = extractCheckpoint(TREE, { specSha: "abc1234" });
 
@@ -20,6 +20,47 @@ test("chain: newest first, both naming schemes, the atlas", () => {
 test("header lines with several fields separated by middots", () => {
   const h = headerFields(toLines("# T\n\n**Date:** 2026-10-02 · **Supersedes:** [a](a.md)\n**Method:** full pass\n\n## Bottom line"));
   assert.deepEqual(h, { Date: "2026-10-02", Supersedes: "[a](a.md)", Method: "full pass" });
+});
+
+test("a list header gives the fields of a paragraph header", () => {
+  const h = headerFields(toLines("# T\n\n- **Date:** 2026-10-02\n- **Supersedes:** [a](a.md)\n- **Repo baselines:**\n  - `api@abc1234` (branch `main`)\n  - `web@def5678` (branch `main`)\n- **Mode:** full\n\n## Bottom line"));
+  assert.deepEqual(h, { Date: "2026-10-02", Supersedes: "[a](a.md)", "Repo baselines": "`api@abc1234` (branch `main`) · `web@def5678` (branch `main`)", Mode: "full" });
+});
+
+test("a paragraph header that hsdd-seal extended with a list item is read whole", () => {
+  const h = headerFields(toLines("# T\n\n**Date:** 2026-09-01 · **Audience:** stakeholders\n**Campaign:** 2.4\n\n- **Sealed:** 2026-11-03\n\n## Milestones"));
+  assert.deepEqual(h, { Date: "2026-09-01", Audience: "stakeholders", Campaign: "2.4", Sealed: "2026-11-03" });
+});
+
+test("the atlas table of v0.19 is read: Phases is the live count, Phases minus Done is what remains", () => {
+  const rows = parseAtlas(toLines("| Node | Phases | Done | In progress | Planned | Waiting |\n|---|---:|---:|---:|---:|---:|\n| `acme.api` | 3 | 2 | 0 | 0 | 1 |\n| **Total** | **3** | **2** | **0** | **0** | **1** |"));
+  assert.deepEqual(rows.map((r) => [r.node, r.live, r.done, r.warn]), [["acme.api", 3, 2, false]]);
+  assert.equal(rows[0].remaining, "1");
+});
+
+test("a v0.19 atlas row with no number in Phases has nothing as what remains, not NaN", () => {
+  const rows = parseAtlas(toLines("| Node | Phases | Done | In progress | Planned | Waiting |\n|---|---:|---:|---:|---:|---:|\n| `acme.ops` | n/a | 0 | 0 | 0 | 0 |"));
+  assert.equal(rows[0].remaining, "");
+});
+
+test("a blank line between a header field and its nested items keeps the items in the field", () => {
+  const h = headerFields(toLines("# T\n\n- **Repo baselines:**\n\n  - `api@abc1234` (branch `main`)\n  - `web@def5678` (branch `main`)\n- **Mode:** full\n\n## Bottom line"));
+  assert.deepEqual(h, { "Repo baselines": "`api@abc1234` (branch `main`) · `web@def5678` (branch `main`)", Mode: "full" });
+});
+
+test("a header list may use the * marker, for its fields and for nested items", () => {
+  const h = headerFields(toLines("# T\n\n* **Generated:** 2026-10-02\n* **Baselines:**\n  * `api@abc1234` (branch `main`)\n  * `web@def5678` (branch `main`)\n\n## The tree"));
+  assert.deepEqual(h, { Generated: "2026-10-02", Baselines: "`api@abc1234` (branch `main`) · `web@def5678` (branch `main`)" });
+});
+
+test("a waiver table with both a Disposition and a Reason column is read from Disposition", () => {
+  const p = parsePlan(toLines("## Step tables\n\n### Waived\n\n| Finding | Disposition | Reason |\n|---|---|---|\n| F-5 | Closed by C-6. | The reviewer signed. |"));
+  assert.deepEqual(p.waivers.map((w) => [w.finding, w.text]), [["F-5", "Closed by C-6."]]);
+});
+
+test("a waiver table with a Reason column and no Disposition column is read from Reason", () => {
+  const p = parsePlan(toLines("## Step tables\n\n### Waived\n\n| Finding | Reason |\n|---|---|\n| F-5 | The reviewer signed. |"));
+  assert.deepEqual(p.waivers.map((w) => [w.finding, w.text]), [["F-5", "The reviewer signed."]]);
 });
 
 test("progress: bottom line, the read, gates with items, trigger arms", () => {
@@ -89,6 +130,24 @@ test("an older plan: bold-label parts, a table agenda, lanes from owners", () =>
   assert.deepEqual(p.steps.map((s) => s.lanes), [["API"], []]);
   assert.equal(p.details[0].id, "C-4");
   assert.equal(p.details[0].title, "fix the test");
+});
+
+// A plan that hsdd-auto started names its decisions by the letter of the sync, and a later plan keeps that form.
+test("an Agenda's decisions are read whatever the letter of their id: A-1 in Sync A, B-2 in Sync B", () => {
+  const p = parsePlan(toLines([
+    "## Sync A · region, Mon (gating)", "", "### Agenda", "",
+    "**A-1 · Which region hosts the sessions?** (F-3)", "", "- (a) eu-west", "- (b) ap-southeast", "", "**Lands in:** ADR-002.", "",
+    "## Sync B · rollout, Thu (gating)", "", "### Agenda", "",
+    "**B-2 · Does the rollout wait for the audit?**", "", "- (a) yes", "- (b) no", "", "**Lands in:** the phase plan.", "",
+    "## Step tables", "", "| ID | Owner | Action | Depends | ☐ |", "|---|---|---|---|---|",
+    "| C-2 | API | Record the region. | Sync A (A-1) | ☐ |", "| C-3 | API | Start the rollout. | B-2, C-2 | ☐ |",
+  ].join("\n")));
+  assert.deepEqual(p.syncs.map((s) => [s.id, s.decisions.map((d) => [d.id, d.question, d.landsIn])]), [
+    ["A", [["A-1", "Which region hosts the sessions?", "ADR-002."]]],
+    ["B", [["B-2", "Does the rollout wait for the audit?", "the phase plan."]]],
+  ]);
+  assert.equal(p.syncs[0].decisions[0].text, "(F-3)\n\n- (a) eu-west\n- (b) ap-southeast");
+  assert.deepEqual(p.steps.map((s) => s.id), ["C-2", "C-3"]);
 });
 
 test("atlas rows resolve short node names; the total row is skipped", () => {

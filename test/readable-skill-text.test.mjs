@@ -322,7 +322,8 @@ test("hsdd-phase-plan's Scope paragraphs carry 6.1 to 6.3", () => {
     "**An assumption on an open question.** A plan that proceeds on an assumed answer to an open question that is not a gap in a contract writes the assumption in the Scope item that depends on it and marks it `(assumed, {OQ-id})`.",
     "The id makes the item a citation, so the resolved-question sweep of `hsdd-reconcile` finds it.",
     "When the answer differs from the assumption, that sweep routes the item back to this skill: a rewrite of an unshipped phase, or a new phase after a shipped one.",
-    "A phase that must not start before the answer is still a contingent phase",
+    // v0.19 chapter 7 (§7.2) supersedes the last words of this sentence of 6.3.
+    "A phase that must not start before the answer is still a waiting phase",
   ]) has(PLAN_SKILL, s);
 });
 

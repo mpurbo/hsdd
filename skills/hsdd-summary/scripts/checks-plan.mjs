@@ -119,7 +119,7 @@ export function crossCheckPlan(model) {
     for (const id of p.citesOq) if (!oqHome.has(id)) add(p.node, "oq-undefined", `${p.id} cites ${id}, which no spec defines`, { phase: p.id, oq: id });
     for (const id of p.contingentOn) {
       const home = oqHome.get(id);
-      if (home && home.q.status !== "RESOLVED") add(p.node, "contingent", `${p.id} is contingent on ${id} (${home.q.status})`, { phase: p.id, oq: id });
+      if (home && home.q.status !== "RESOLVED") add(p.node, "contingent", `${p.id} waits on ${id} (${home.q.status})`, { phase: p.id, oq: id });
     }
   }
 

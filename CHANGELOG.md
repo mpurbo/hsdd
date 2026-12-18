@@ -7,6 +7,141 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-17
+
+The four management files are written for the people who read them. The
+progress report, the execution plan and the milestone document are written
+from template files that hold the text that is the same in every document,
+so a model writes only the parts that need judgement, and a document no
+longer explains the method to a reader who knows it. A script writes the
+atlas, and no model writes any part of it. The header of each file is a
+list, so a renderer shows one field on each line. A document generated from
+this release on says that a phase "waits on" an open question. Every script
+that reads these files reads the form that a document had before this
+release and the new form, and an upgrade rewrites no existing document.
+`hsdd-auto` is unchanged.
+
+Specification: `spec/hsdd-spec-v0_19.md`. Design record:
+`docs/superpowers/specs/2026-12-17-readable-management-files-design.md`.
+
+### Upgrading from 0.18.0
+
+Reinstall the fourteen skills. Copy `hsdd-checkpoint`'s `scripts/` directory
+to `hsdd/scripts/checkpoint/` once; when the directory is missing, the first
+checkpoint after the upgrade makes the copy and commits it with its
+documents. As after any release, copy again each scripts directory that the
+project has: `hsdd/scripts/summary/`, `hsdd/scripts/seal/`,
+`hsdd/scripts/sweep/` and `hsdd/scripts/jira/`. Each holds a file that this
+release changes. No existing artifact is rewritten. A management file
+written before this release keeps its header and its sections, and every
+reader still reads it. A phase plan written before this release keeps its
+marker of a waiting phase; a new plan writes `waits on OQ-B7`, and both
+markers are read. The next checkpoint overwrites `hsdd/management/atlas.md`
+with the script's output.
+
+### Added
+
+- **Three templates.** `skills/hsdd-checkpoint/templates/progress.md`,
+  `skills/hsdd-checkpoint/templates/execution-plan.md` and
+  `skills/hsdd-milestone/templates/milestones.md` hold the shape of each
+  written document: its fixed text, a slot for each value that the tree
+  gives, and a note for each part that the model writes. Each skill reads
+  its template before it writes.
+- **The atlas script.** `node hsdd/scripts/checkpoint/atlas.mjs --date
+  YYYY-MM-DD [--repo PATH]...` writes `hsdd/management/atlas.md` whole: the
+  tree with the status of each phase (`planned`, `in progress`, `done`,
+  `waits on {OQ-id}` or `dropped`), the contracts, and the ADR coverage
+  from each ADR's `affects`. The same tree, repositories and date give the
+  same bytes. It reads the spec repo's main branch through git and makes no
+  network call. `hsdd-checkpoint` copies it in a new Setup, fetches the
+  main branch, runs it at step 5 and never edits its output. Something in
+  the atlas that looks wrong is a finding, and its fix goes in the tree.
+- **`## Writing a Management File`** in `hsdd-checkpoint` and
+  `hsdd-milestone`: the rules for the parts that a model writes. A document
+  adds nothing about the method, states a fact once, keeps each written
+  part inside its note, and uses the words "waits on", "cannot be checked"
+  and "need a new plan". One quality gate in each skill checks that each
+  document is its template.
+- **A condition and several prompts in a step detail.** A step that does
+  not run as soon as its Depends cell is met opens its detail block with a
+  `**When:**` line, one sentence that states the condition. A step that
+  needs more than one prompt holds them in one code block, one prompt on
+  each line, in the order to run them. A condition is never written in an
+  Unblocks line, in an Action cell or after the prompt.
+- **Tests**: each template equal to its block of the specification; the
+  atlas script against a golden file; the checkpoint page over a progress
+  report and an execution plan in each form; and a guard that the skills,
+  the templates and the text that the scripts print no longer hold the word
+  that "waits on" replaces. The scripts keep the names of their own
+  identifiers that hold it.
+
+### Changed
+
+- **The header of a management file is a list**, one field per item.
+  `Repo baselines` and the atlas's `Baselines` hold one repository per
+  item. A seal adds `Sealed` as the last item. A header written before this
+  release stays as it is, and the chain integrity check accepts both forms.
+- **The progress report.** `Method` is `Mode`. The Bottom line opens with
+  one sentence, then a table of ten rows with fixed labels. The gate status
+  table lists only the items that are not met, and the section ends with
+  two lines, `Late for two reports in a row` and `Dates need a new plan`. A
+  milestone is late when it missed its target date by more than the slip
+  tolerance. The dates need a new plan when a milestone is late in two
+  reports in a row (the slip trigger) or when the phase totals moved (the
+  scope trigger). The phase totals moved when the gates of the milestone
+  document no longer hold the plan: a planned phase of a node that the
+  gates name is in no gate, or a gate names a phase that is dropped. The
+  section `What is done` opens with the rule: A phase is done when its
+  verification document is merged to the main branch with a sign-off.
+- **The execution plan** opens with a Legend: a table of the codes that the
+  plan uses and where each is defined, then the three ways to run a step.
+  The Legend replaces the operating-model preamble. The plan no longer has
+  a paragraph on which team works on which nodes, because the Ownership
+  split shows it, or on where a prompt is run. The Owner column of each
+  step table still names who runs the step.
+- **The milestone document.** A `Rate` item gives the rate used for
+  planning, which the dates come from. `## Launch window` holds the launch
+  gate, the slip tolerance and the optimistic, base and pessimistic cases.
+  One fixed sentence says that a box is ticked when the verification document of its phase is
+  merged to the main branch. A gate may also hold a decision line, for a
+  decision of the project's own organisation that a phase of the gate waits
+  on; its box is ticked when its open question is resolved. The section
+  for the phases that wait on an external answer is
+  `## Waiting on an external answer`, with fixed columns. `Audience`,
+  `Execution detail`, `## How to read this`, `## Tracking` and the
+  overview diagram are gone; the user's guide
+  explains what they said.
+- **"Waits on."** A phase plan marks a waiting phase `waits on OQ-B7`, and
+  a `request` entry lists its phases under `waiting phases:`.
+  `hsdd-phase-plan`, `hsdd-reconcile`, `hsdd-config`, `hsdd-milestone`,
+  `hsdd-checkpoint` and `hsdd-summary` write the new words, and the plan
+  page shows "Waits on". `extract-plan.mjs` reads both markers and gives
+  the same model.
+- **The checkpoint page** reads both forms of every management file: a list
+  header, the new atlas table and the `Reason` column of the waivers. A
+  decision's options show as a list, and a reached milestone with no items
+  says `Every gate item is met.`
+- **The checkpoint page reads a decision id of any letter**: one or two
+  capital letters, a hyphen and a number, such as `A-1` in a plan that
+  `hsdd-auto` started. `extract-checkpoint.mjs` reads such a decision in the
+  Agenda of its sync, `graph.mjs` reads a Depends cell that names it, and
+  the schema of the checkpoint model accepts it. Before, only `D-n` was
+  read, so such a sync showed an empty agenda and each Depends cell that
+  named one of its decisions was an unresolved reference.
+- **The tutorials.** On the owner's request, the progress reports,
+  execution plans and atlases of the `simple-login-update` and
+  `meeting-rooms` tutorials are written again in the new form. Each keeps
+  its date, its IDs, its facts, its ticks and its links, and each atlas is
+  the script's output. The specs, the phase plans and the records of the
+  runs stay as recorded.
+- **`hsdd-seal`** adds the `Sealed` line as the last item of a list header.
+  Under an older header it adds the line as before.
+- **The user's guide** explains what the milestone document no longer says
+  about itself, shows a milestone document and the header of a progress
+  report, says that a script writes the atlas, and has the note "From
+  0.18.0 to 0.19.0". The README and the interactive guide use the new
+  words.
+
 ## [0.18.0] - 2026-12-15
 
 A fourteenth skill, `hsdd-jira`, publishes the open phases of a spec tree

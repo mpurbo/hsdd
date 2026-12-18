@@ -226,6 +226,13 @@ function cpStakeholderTop(ctx) {
   return { title: `Progress on ${m.project.date}`, crumbs: [{ label: `Progress on ${m.project.date}`, href: href(ctx.a) }], body: body.s, diagrams: [] };
 }
 
+// A part of a decision's text: its options as a list when every line is a
+// "- " item (the v0.19 form), else a paragraph (the v0.18 "Live options:" line).
+function decisionPart(t) {
+  const lines = t.split("\n");
+  return lines.every((l) => l.startsWith("- ")) ? { type: "ul", items: lines.map((l) => ({ checked: null, text: l.slice(2) })) } : { type: "p", text: t };
+}
+
 function cpSync(ctx, s) {
   const p = ctx.m.plan.syncPoints.find((x) => x.id === s.id);
   const g = planGraph(ctx.m);
@@ -236,7 +243,7 @@ function cpSync(ctx, s) {
       ${p ? html`<p class="muted">${p.when}${p.who ? ` · ${p.who}` : ""}</p>` : ""}
       ${s.why ? html`<p class="explain">${inline(s.why)}</p>` : ""}</header>
     ${section("Entry", s.entry.length ? checklist(s.entry) : html`<p class="muted">None stated.</p>`)}
-    ${section("Agenda", html`${s.decisions.map((d) => html`<article class="card decision"><h3>${d.id} · ${d.question}</h3>${renderBlocks(d.text.split(/\n\n/).map((t) => ({ type: "p", text: t })))}${d.landsIn ? html`<p><strong>Lands in:</strong> ${inline(d.landsIn)}</p>` : ""}</article>`)}`)}
+    ${section("Agenda", html`${s.decisions.map((d) => html`<article class="card decision"><h3>${d.id} · ${d.question}</h3>${renderBlocks(d.text.split(/\n\n/).map(decisionPart))}${d.landsIn ? html`<p><strong>Lands in:</strong> ${inline(d.landsIn)}</p>` : ""}</article>`)}`)}
     ${section("Exit", s.exit.length ? checklist(s.exit) : html`<p class="muted">None stated.</p>`)}
     ${section("Unblocks", html`<ul>${s.unblocks.map((u) => html`<li>${u.lane ? html`<strong>${u.lane}:</strong> ` : ""}${inline(u.text)}</li>`)}</ul>`)}
     ${waiting.length ? section("Steps waiting on this sync", html`<p>${waiting.map((id) => stepChip(ctx, id))}</p>`) : ""}
@@ -314,7 +321,7 @@ function cpMilestone(ctx, x) {
     <header class="page-head"><p class="eyebrow">Milestone${x.date ? ` · ${x.date}` : ""}</p><h1>${ctx.stake ? capitalize(x.name || "a milestone") : `${x.id} · ${x.name}`}</h1>
       <p>${x.fraction ? html`${bar(x.fraction)} ${x.fraction[0]} / ${x.fraction[1]}` : html`<span class="badge status-done">reached</span>`}${!ctx.stake && v && v.prev ? html` <span class="muted">(was ${v.prev[0]} / ${v.prev[1]})</span>` : ""}</p>
       ${ctx.stake ? html`<p class="explain">${prose(ctx, `cp:milestone:${x.id}`)}</p>` : ""}</header>
-    ${ctx.stake ? "" : x.items.length ? section("Gate items", renderBlocks([{ type: "ul", items: x.items.map((it) => ({ checked: it.met, text: it.text })) }])) : section("Gate", html`<p>${inline(x.raw)}</p>`)}
+    ${ctx.stake ? "" : x.items.length ? section("Gate items", renderBlocks([{ type: "ul", items: x.items.map((it) => ({ checked: it.met, text: it.text })) }])) : section("Gate", html`<p>${x.reached ? "Every gate item is met." : inline(x.raw)}</p>`)}
     ${ctx.stake ? "" : src(ctx.m.files.progress, x.line)}`;
   return { title: ctx.stake ? capitalize(x.name || "a milestone") : x.id, crumbs: [ctx.stake ? { label: `Progress on ${ctx.m.project.date}`, href: href(ctx.a) } : home(ctx), { label: ctx.stake ? capitalize(x.name || "a milestone") : x.id, href: href(ctx.a, "milestone", x.id) }], body: body.s, diagrams: [] };
 }

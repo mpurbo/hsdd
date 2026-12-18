@@ -798,8 +798,12 @@ step 2 of the Procedure.
    unresolved `request` naming it, warn and recommend `hsdd-reconcile` first.
    An emission line that reads `No governance changes.` and holds no entry
    gives no warning.
-   If the phase is listed under a request's `contingent phases`, stop and
+   If the phase is listed under a request's `waiting phases`, stop and
    require explicit human confirmation before proceeding.
+
+   In a `request` entry written before v0.19 the sub-item that lists the
+   phases has another label. Read the sub-item that lists phase ids as
+   `waiting phases:`, whichever label it has.
 7. **Template check.** If `hsdd/templates/verification.md` is missing, copy
    `templates/verification.md` verbatim from this skill now, whatever the
    method, and say so in the report. If it exists but has no `## Learnings`
@@ -904,7 +908,7 @@ review gate is not passed while an Outstanding item lacks a disposition**
       Plan check has a replay item only when the phase produces a contract;
       Rule 8 names every project document that exists; no discipline skill
       is named; no plan file was written.
-- [ ] Every stop (missing ADR, missing default gate, contingent phase) was
+- [ ] Every stop (missing ADR, missing default gate, waiting phase) was
       honored; every warning is in the report.
 - [ ] `hsdd/templates/verification.md` exists after the switch and has
       `## Learnings` (copied in step 7 if missing, replaced if it was a
@@ -926,7 +930,7 @@ review gate is not passed while an Outstanding item lacks a disposition**
 | "The links are enough; the agent can open the contract" | Push, not pull. A link is for provenance; the text the phase depends on is inline. |
 | "The phase uses this contract's fixtures, so I'll head it `consumes`" | The heading repeats the Phase block. A contract missing from Consumes and Produces is `referenced`, whatever the phase does with it; a phase that should consume it is a plan change, through hsdd-phase-plan. |
 | "The ADR is referenced but has no file; I'll paraphrase it" | A referenced ADR with no file was never materialized. Author it with hsdd-adr. If the decision is unknown, author it `proposed` with a TODO; never invent an `accepted` decision. |
-| "The contract is provisional but close enough" | Provisional means reconcile has not confirmed both sides; open `request` entries may still reshape it. Warn, and stop for phases contingent on an open request. |
+| "The contract is provisional but close enough" | Provisional means reconcile has not confirmed both sides; open `request` entries may still reshape it. Warn, and stop for phases that wait on an open request. |
 | "The config conflict looks meaningful, I'll hand-merge both phase blocks" | The phase block is ephemeral working state. Take either side and re-run the switch. |
 | "The derivative is close enough to the generic file" | The equality check exists because close enough is how two methods drift apart. Rewrite it until `diff` prints nothing. |
 | "A design.md can't hurt for this gate-only phase" | It costs a full artifact plus review attention for a phase with nothing to decide. The tier sets the artifact profile; follow it. |

@@ -59,7 +59,7 @@ test("findings on the fixture tree", () => {
     "acme.api provisional-contract session@v2 is provisional: reconcile has not confirmed its phase ids",
     "acme.web.console adr-missing ADR-003 is cited, but no ADR file exists",
     "acme.api adr-proposed ADR-002 is proposed: not binding until accepted",
-    "acme.api contingent acme.api.3 is contingent on OQ1 (OPEN)",
+    "acme.api contingent acme.api.3 waits on OQ1 (OPEN)",
     "acme.api collision-ordered acme.api.2 and acme.api.3 edit the same files; a dependency already orders them",
   ]) assert.ok(got.includes(line), line);
   assert.ok(!got.some((l) => /user-store@v1 is named/.test(l)), "an external contract with a file is not unwritten");

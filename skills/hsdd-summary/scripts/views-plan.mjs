@@ -275,7 +275,7 @@ function planPhase(ctx, p) {
       ${row("Governed by", p.governedBy.length ? raw(p.governedBy.map((id) => chip(id, href(ctx.a, "adrs")).s).join(" ")) : null)}
       ${row("Depends on", phaseChips(p.dependsOn))}
       ${row("Collides with", phaseChips(p.collidesWith))}
-      ${row("Contingent on", p.contingentOn.length ? raw(p.contingentOn.map((id) => chip(`${id} (${oqs.find((q) => q.id === id)?.status ?? "undefined"})`, null, "warn").s).join(" ")) : null)}
+      ${row("Waits on", p.contingentOn.length ? raw(p.contingentOn.map((id) => chip(`${id} (${oqs.find((q) => q.id === id)?.status ?? "undefined"})`, null, "warn").s).join(" ")) : null)}
     </dl>`)}
     ${sourceLink(p.sourceFile, p.line)}`;
   return { title: `${p.heading}: ${p.name}`, crumbs: [...crumbsTo(ctx, p.node), { label: p.heading, href: href(ctx.a, "phase", p.id) }], body: body.s, diagrams: [] };

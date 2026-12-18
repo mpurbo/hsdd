@@ -862,7 +862,7 @@
             "properties": {
               "id": {
                 "type": "string",
-                "pattern": "^D-\\d+"
+                "pattern": "^[A-Z]{1,2}-\\d+"
               },
               "question": {
                 "type": "string"

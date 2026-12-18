@@ -176,7 +176,7 @@ test("opsPrune honours the owner removing a directory from the plan", () => {
 });
 
 // Task 7: the close step
-import { MILESTONES } from "./helpers/seal-fixture.mjs";
+import { MILESTONES, MILESTONES_V19, MILESTONES_V19_NESTED } from "./helpers/seal-fixture.mjs";
 import { writeFileSync } from "node:fs";
 import { closeIntake, tickMilestone, opsClose } from "../skills/hsdd-seal/scripts/lib/close.mjs";
 
@@ -240,6 +240,41 @@ test("tickMilestone seals when every gate with known phases is ticked", () => {
   assert.ok(r.text.indexOf("- **Sealed:** 2026-11-03") < r.text.indexOf("\n## "));
   const again = tickMilestone(r.text, { done: DONE, dropped: DROPPED, today: "2026-11-03", release: "2.4.0", phaseIds: MS_IDS });
   assert.equal(again.text, r.text);
+});
+
+test("tickMilestone adds the Sealed line as the last item of a list header, with no blank line before it", () => {
+  const text = MILESTONES_V19.replace(/^- \[ \] .*acme\.api\.10.*\n/m, "");
+  const r = tickMilestone(text, { done: DONE, dropped: DROPPED, today: "2026-11-03", release: "2.4.0", phaseIds: MS_IDS });
+  assert.equal(r.sealed, true);
+  assert.ok(r.text.includes("- **Basis:** none. No progress report exists yet.\n- **Sealed:** 2026-11-03\n\n## Launch window"));
+  assert.equal(tickMilestone(r.text, { done: DONE, dropped: DROPPED, today: "2026-11-03", release: "2.4.0", phaseIds: MS_IDS }).text, r.text);
+});
+
+test("tickMilestone puts the Sealed item after the nested lines of a list header", () => {
+  const text = MILESTONES_V19_NESTED.replace(/^- \[ \] .*acme\.api\.10.*\n/m, "");
+  const r = tickMilestone(text, { done: DONE, dropped: DROPPED, today: "2026-11-03", release: "2.4.0", phaseIds: MS_IDS });
+  assert.ok(r.text.includes("  - `acme@abc1234`\n- **Sealed:** 2026-11-03\n\n## Launch window"));
+});
+
+const SEAL_ARGS = { done: DONE, dropped: DROPPED, today: "2026-11-03", release: "2.4.0", phaseIds: MS_IDS };
+const noOpen = (t) => t.replace(/^- \[ \] .*acme\.api\.10.*\n/m, "");
+
+test("tickMilestone keeps the Sealed item in the list when an HTML comment follows the list header", () => {
+  const text = noOpen(MILESTONES_V19).replace("\n\n## Launch window", "\n\n<!-- generated -->\n\n## Launch window");
+  const r = tickMilestone(text, SEAL_ARGS);
+  assert.ok(r.text.includes("- **Basis:** none. No progress report exists yet.\n- **Sealed:** 2026-11-03\n\n<!-- generated -->\n\n## Launch window"));
+});
+
+test("tickMilestone keeps the Sealed item in the list when a prose line follows the list header", () => {
+  const text = noOpen(MILESTONES_V19).replace("\n\n## Launch window", "\n\nA note for the reader.\n\n## Launch window");
+  const r = tickMilestone(text, SEAL_ARGS);
+  assert.ok(r.text.includes("- **Basis:** none. No progress report exists yet.\n- **Sealed:** 2026-11-03\n\nA note for the reader.\n\n## Launch window"));
+});
+
+test("tickMilestone treats a paragraph header followed by a bullet list as a v0.18 header", () => {
+  const text = noOpen(MILESTONES).replace("\n\n## How to read this", "\n\n- first\n- second\n\n## How to read this");
+  const r = tickMilestone(text, SEAL_ARGS);
+  assert.ok(r.text.includes("- first\n- second\n\n- **Sealed:** 2026-11-03\n\n## How to read this"));
 });
 
 test("tickMilestone keeps a gate open when it names a phase that is neither done nor dropped", () => {

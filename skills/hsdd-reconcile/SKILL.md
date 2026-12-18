@@ -34,8 +34,8 @@ one place. Collisions are design decisions and belong to the human.
   sections need draining.
 - A phase plan just finished in a serial flow (one node: reconcile is fast).
 - `hsdd-config` warned that a consumed contract is still
-  `phase_ids: provisional` or `status: draft`, or that a phase is contingent
-  on an open `request`.
+  `phase_ids: provisional` or `status: draft`, or that a phase waits on an
+  open `request`.
 - A checkpoint plan step names contracts to mark or discharge as
   grandfathered, a retired node, migrated consumers, a `deprecated` version
   past its sunset, or a `draft` contract whose artifact now exists. These
@@ -65,8 +65,12 @@ edits governance files); this skill performs the semantic merge.
    marking or discharge, step 9's migrated consumers and retirement, the
    resolved-question sweep),
    then step 12 when any of them changed a contract, and stop. Entries may
-   carry rationale sub-bullets, and `contingent phases: none` means nothing
+   carry rationale sub-bullets, and `waiting phases: none` means nothing
    blocks; read both accordingly.
+
+   In a `request` entry written before v0.19 the sub-item that lists the
+   phases has another label. Read the sub-item that lists phase ids as
+   `waiting phases:`, whichever label it has.
 3. **Detect collisions before applying anything.** Group entries by contract
    id. A collision is: two nodes claiming the same artifact or package,
    contradictory `confirm` entries, an `amend` conflicting with another node's
@@ -101,7 +105,7 @@ edits governance files); this skill performs the semantic merge.
    to the contract file under hsdd-contract rules (a breaking change writes
    the next version in a new file beside the old one, with a migration note
    naming its mode). Hand cross-cutting answers to hsdd-adr.
-   State which assumption held so contingent phases can start.
+   State which assumption held so waiting phases can start.
    When the answer changes what the schema or a fixture states, apply it to
    the contract's body, its schema and its fixtures in the same change: a
    body that disagrees with its schema between two runs is the worse state.
@@ -195,11 +199,11 @@ edits governance files); this skill performs the semantic merge.
     and detail subsection in the owning spec (`RESOLVED (date)`, pointing at
     the landing artifact), then grep the OQ id across the tree — specs,
     contracts, ADRs, phase plans — and update every citation that still
-    treats it as open (contingency markers, "pending OQ-x" prose). Report
-    the swept locations. A Scope item marked `(assumed, {OQ-id})` whose
-    assumption differs from the answer is not rewritten here: route it to
-    `hsdd-phase-plan`, which rewrites an unshipped phase or appends a phase
-    after a shipped one.
+    treats it as open (the marker of a phase that waits on it, "pending OQ-x"
+    prose). Report the swept locations. A Scope item marked
+    `(assumed, {OQ-id})` whose assumption differs from the answer is not
+    rewritten here: route it to `hsdd-phase-plan`, which rewrites an
+    unshipped phase or appends a phase after a shipped one.
 14. **Align.** An operation of its own, run standalone with no pending
     section present, like the steps step 2 names; step 13's sweep of resolved
     open questions and its trigger words are unchanged. See Align Mode below.
@@ -236,7 +240,7 @@ steps.
 | Entry | Target | Rule |
 |-------|--------|------|
 | `confirm` | contract frontmatter; node header and the specs above it | apply; flip `phase_ids` to `final` when both sides are confirmed; a version the node's header does not list joins it and every copy above (the version ripple) |
-| `request` | contract body (or a new ADR) | human resolves; skill applies; contingent phases unblock |
+| `request` | contract body (or a new ADR) | human resolves; skill applies; waiting phases unblock |
 | `amend` | contract body | producer-side enrichment; backward-compatible keeps the version, breaking goes to the human and bumps it |
 | `note` | `hsdd/conventions.md` | apply only if it changes a convention; drop derived facts; check a note that opens `needs from` against the named node's spec, the ADRs and its plan before dropping it (step 10) |
 | grandfather step (from a checkpoint plan step) | contract frontmatter | mark: add `validation: grandfathered` to listed `stable` contracts without artifacts, never to a `draft`, never to a new contract, never to one whose history carried the key; discharge: remove the key from a listed contract whose artifact now exists |

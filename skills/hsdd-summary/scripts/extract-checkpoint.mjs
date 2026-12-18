@@ -55,14 +55,26 @@ function stripModes(text) {
   return MODES.reduce((t, [e]) => t.split(e).join(""), String(text)).trim();
 }
 
-// "**Date:** x · **Supersedes:** [y](y)" lines before the first "##".
+// The header before the first "##": "**Date:** x · **Supersedes:** [y](y)"
+// lines (v0.18) or "- **Date:** x" list items (v0.19), in any mix. A field
+// with no value takes the indented list items under it, joined by " · ".
 export function headerFields(ls) {
   const first = headings(ls).find((h) => h.level === 2);
   const out = {};
+  let open = null;
   for (const l of ls.slice(0, first ? first.line : ls.length)) {
-    for (const part of l.split(/\s·\s(?=\*\*)/)) {
+    if (!l.trim()) continue;
+    const nested = /^\s+[-*]\s+(.*)$/.exec(l);
+    if (nested && open) {
+      out[open] = out[open] ? `${out[open]} · ${nested[1].trim()}` : nested[1].trim();
+      continue;
+    }
+    open = null;
+    for (const part of l.replace(/^[-*]\s+/, "").split(/\s·\s(?=\*\*)/)) {
       const m = /^\s*\*\*([^*]+?):\*\*\s*(.*)$/.exec(part);
-      if (m) out[m[1].trim()] = m[2].trim();
+      if (!m) continue;
+      out[m[1].trim()] = m[2].trim();
+      open = m[2].trim() ? null : m[1].trim();
     }
   }
   return out;
@@ -195,7 +207,9 @@ function syncId(text) {
 
 // An Agenda's decisions, in either form: a paragraph led by
 // "**D-49 · question?**" (the bold may wrap lines) followed by its options,
-// or a table with ID and Decision columns.
+// or a table with ID and Decision columns. The id may have any one or two
+// capital letters: a plan that hsdd-auto started names its decisions by the
+// letter of the sync (A-1, B-2), and a later plan keeps that form.
 function decisions(ls, from, to) {
   const t = tables(ls, from, to).find((x) => column(x, "id") >= 0 && column(x, "decision") >= 0);
   if (t) {
@@ -205,7 +219,7 @@ function decisions(ls, from, to) {
   const out = [];
   let cur = null;
   for (const b of blocks(ls, from, to)) {
-    const m = b.type === "p" ? /^\*\*(D-\d+[′″']*)\s*(?:·|\u2014|-|:)\s*(.*?)\*\*\s*(.*)$/.exec(b.text) : null;
+    const m = b.type === "p" ? /^\*\*([A-Z]{1,2}-\d+[′″']*)\s*(?:·|\u2014|-|:)\s*(.*?)\*\*\s*(.*)$/.exec(b.text) : null;
     if (m) {
       cur = { id: m[1], question: plain(m[2]), parts: [m[3]] };
       out.push(cur);
@@ -279,8 +293,9 @@ export function parsePlan(ls) {
           line: r.line + 1,
         });
       }
-    } else if (column(t, "finding") >= 0 && column(t, "disposition") >= 0) {
-      for (const r of t.rows) waivers.push({ finding: plain(r.cells[column(t, "finding")] ?? ""), text: r.cells[column(t, "disposition")] ?? "", line: r.line + 1 });
+    } else if (column(t, "finding") >= 0 && (column(t, "disposition") >= 0 || column(t, "reason") >= 0)) {
+      const cw = column(t, "disposition") >= 0 ? column(t, "disposition") : column(t, "reason");
+      for (const r of t.rows) waivers.push({ finding: plain(r.cells[column(t, "finding")] ?? ""), text: r.cells[cw] ?? "", line: r.line + 1 });
     } else if (column(t, "id") >= 0 && t.rows.some((r) => STEP_ID.test(plain(r.cells[0] ?? "")))) {
       const missing = [column(t, "owner") < 0 ? "Owner" : null, column(t, "action") < 0 ? "Action" : null].filter(Boolean);
       skippedTables.push({ line: t.line + 1, missing: missing.join(" and ") });
@@ -345,12 +360,22 @@ export function parsePlan(ls) {
   };
 }
 
+// The atlas summary table. A v0.18 table has a Live column and lists what
+// remains in Planned; the v0.19 table counts the live phases in Phases, and
+// what remains is Phases minus Done, or "" when either cell has no number.
 export function parseAtlas(ls) {
   const t = tables(ls).find((x) => column(x, "node") >= 0 && column(x, "done") >= 0);
   if (!t) return [];
-  const [cn, cl, cd, cr] = ["node", "live", "done", "planned"].map((n) => column(t, n));
+  const [cn, cl, cd, cr, cp] = ["node", "live", "done", "planned", "phases"].map((n) => column(t, n));
+  const v19 = cl < 0 && cp >= 0;
+  const num = (cell) => Number(plain(cell ?? "").match(/\d+/)?.[0] ?? NaN);
   return t.rows
-    .map((r) => ({ node: plain(r.cells[cn] ?? ""), live: Number(plain(r.cells[cl] ?? "").match(/\d+/)?.[0] ?? NaN), done: Number(plain(r.cells[cd] ?? "").match(/\d+/)?.[0] ?? NaN), warn: /⚠/.test(r.cells[cd] ?? ""), remaining: cr >= 0 ? r.cells[cr] ?? "" : "", line: r.line + 1 }))
+    .map((r) => {
+      const live = num(r.cells[v19 ? cp : cl]);
+      const done = num(r.cells[cd]);
+      const left = Number.isNaN(live - done) ? "" : String(live - done);
+      return { node: plain(r.cells[cn] ?? ""), live, done, warn: /⚠/.test(r.cells[cd] ?? ""), remaining: v19 ? left : cr >= 0 ? r.cells[cr] ?? "" : "", line: r.line + 1 };
+    })
     .filter((r) => !/^total$/i.test(r.node));
 }
 
